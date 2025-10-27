@@ -15,9 +15,10 @@ import { ListItemRequest } from '../../../core/types/schema';
 import { ORDER_CURSOR_DEFAULTS, ORDER_SORT_CFG } from './order.config';
 import { OrderStatus, PositionSide } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
+import { PositionMode } from '@prisma/client';
 
-const getFee = (leverage: number) => {
-  return Math.floor(leverage / 100);
+const getFee = (leverage: number, mode: PositionMode) => {
+  return mode === 'CRYPTO_MARKET' ? Math.floor(leverage / 100) : 0;
 };
 
 export const createOrder = async (data: unknown) => {
@@ -30,7 +31,7 @@ export const createOrder = async (data: unknown) => {
         currency: 'USD',
         amount: cmd.marginUsd,
       });
-      const fee = getFee(cmd.leverage);
+      const fee = getFee(cmd.leverage, cmd.mode);
       if (fee > 0) {
         await reserveFunds(tx, {
           userId: cmd.userId,
