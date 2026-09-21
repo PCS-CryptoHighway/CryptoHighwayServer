@@ -1,3 +1,63 @@
+## 2026-09-21 · 🔴 "Sinyaller nereden geliyor?" — ÖLÇÜLDÜ: gerçek piyasadan, ama 11 GÜN ÖNCEKİ piyasadan
+
+Kısa cevap: **gerçek piyasa verisinden türetiliyor — ama tek seferlik.** Sinyal canlı
+akmıyor; 10 Eylül gecesi çekilmiş bir piyasa karesinden hesaplanıp veritabanına yazılmış
+ve o gün bu gün öylece duruyor.
+
+### Zinciri baştan sona (canlıdan okundu, 2026-09-21)
+
+**1. Veri kaynağı gerçek:** CoinGecko'nun herkese açık fiyat ucu. BTC · ETH · SOL
+(dördüncü coin yok). Uydurma sayı yok.
+
+**2. Hesap deterministik:** sepetin ağırlıklı değişimi üç pencerede ölçülüyor
+(1 saat · 24 saat · 7 gün), üç puana çevriliyor ve altı "mercek" (INTRADAY · MOMENTUM ·
+WEEKLY · CONFIRMATION · STRUCTURE · BLEND) o puanlardan türüyor. Ekranda gördüğün
+MTPI = 24 saatlik puan, LTPI = 7 günlük puan, trend çubuğu = merceğin puanı.
+Yön eşiği ±0.15: üstü LONG, altı SHORT, arası "yön yok".
+
+**3. Yazma TEK SEFERLİKTİ.** Canlıda **43 sinyal satırı** var:
+- **42 satır → 10 Eylül 2026, 22:31 UTC** (tek bir betik koşumu, saniye saniye)
+- **1 satır → 13 Nisan 2026** (ilk sinyal)
+- **11 gündür yeni satır YOK.**
+
+**4. Otomatik yenileyen hiçbir şey yok.** Sunucuda sinyal içeriğini yazan yalnız dört
+yol var: seed (test), yönetim ucu (yeni panel), korpus betiği, bir de elle çalıştırılan
+yazma aracı. Zamanlanmış işlerin hiçbiri sinyal üretmiyor. `activeMission` işçisi 5
+saniyede bir canlı fiyat çekiyor ama **açık pozisyon için** (kâr/zarar, likidasyon,
+TP/SL) — sinyalin metnine dokunmuyor.
+
+**5. "Dün güncellendi" izi YANILTICI.** Oyuncunun gördüğü satırın `updatedAt`i bugün
+17:06 görünüyor — ama onu ilerleten şey piyasa değil **sayaç**: o sinyal 12 kez
+"execute" edilmiş, 2 tepki almış. İçerik 10 Eylül'den beri aynı.
+
+### Ve asıl sert kısım — sinyal bugün TERSİNİ söylüyor
+
+Aynı formülü bugünün canlı verisine uyguladım:
+
+| | Ekranda duran (10 Eylül) | Bugün (21 Eylül, aynı formül) |
+|---|---|---|
+| sepet 1 saat | −0.19% | **+0.39%** |
+| sepet 24 saat | −0.91% | **+6.24%** |
+| sepet 7 gün | −4.20% | **+10.01%** |
+| piyasa | BEARISH | **BULLISH** |
+| trend | DOWNTREND | **UPTREND** |
+| yön | **SHORT** | **LONG** |
+
+Yani oyuncu ekranda "SHORT, düşüş" görüyor; piyasa gerçekte yükselişte. Bu bir hesap
+hatası değil — **kare donmuş**. Ve o donmuş SHORT sinyali 12 kez işletilmiş.
+
+### Bundan sonra ne olacak
+
+Artık yazma yolu senin elinde: **panelden** (adres bir üstteki cevapta) yazdığın her
+şey doğrudan bu satıra gider. Panel iki düğme veriyor: yeni sinyal (yeni satır, sayaçlar
+sıfır) · mevcut sinyali güncelle (sayaçlar korunur).
+
+⚠ **Bir engel daha var, bilerek söylüyorum:** uygulama sinyali **24 saat önbellekte**
+tutuyor. Panelden değiştirdiğin sinyal, uygulamayı kapatmamış bir oyuncuda 24 saate
+kadar eski kalabilir. Panel işe yarasın diye sıradaki kalem bu.
+
+---
+
 ## 2026-09-21 · ✅ SİNYAL PANELİ CANLIDA — adres, anahtar, iki düğme
 
 **Adres (tarayıcıdan aç):**
