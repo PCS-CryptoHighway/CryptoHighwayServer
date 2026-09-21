@@ -87,6 +87,7 @@ import huntRouter from './features/hunt/hunt.route';
 import tallyRouter from './features/tally/tally.route';
 import dailyChallengeAdminRouter from './features/daily-challenge/daily-challenge.admin.route';
 import kpiAdminRouter from './features/analytics/kpi.admin.route';
+import intelPanelRouter from './features/mission/intel-panel.route';
 import { resolveLocale } from './middleware/resolveLocale';
 import landingRouter from './features/app/landing.route';
 
@@ -244,6 +245,10 @@ app.use('/caravan', caravanPublicRouter);
 // X-Admin-Secret header. iOS app bu route'lara erişmez.
 app.use('/admin', dailyChallengeAdminRouter);
 app.use('/admin', kpiAdminRouter); // Ö-5 — X-Admin-Secret kapılı KPI panosu
+// 21.304 — sinyal paneli: Reader'ın her gün elle doldurduğu form. Aynı
+// X-Admin-Secret kapısı; `authenticator`dan ÖNCE, çünkü Firebase+ADMIN rolü
+// taşıyan kullanıcı prod'da YOK (ölçüldü).
+app.use('/admin', intelPanelRouter);
 
 app.use(authenticator);
 // 2. KATMAN — buradan sonrası kimliği doğrulanmış trafiktir; sınır artık IP'ye

@@ -73,6 +73,7 @@ import { Prisma } from '@prisma/client';
 import prisma from '../src/core/config/db';
 import { ILAN_EDILEN_COINLER, type IlanEdilenCoin } from '../src/features/market/coin-kapsami';
 import { createSignalCommandSchema } from '../src/features/mission/mission.schema';
+import { YASAK_KALIPLAR } from '../src/features/mission/yasak-dil';
 
 // ── Sabitler (kural tablosunun kod karşılığı) ──────────────────────────────
 
@@ -141,13 +142,9 @@ export const MERCEKLER: ReadonlyArray<Mercek> = [
  * Para vaadi + aciliyet — EN/TR. Yorum değil KOD: her metin buradan geçer.
  * Liste yalnız genişler.
  */
-export const YASAK_KALIPLAR: ReadonlyArray<RegExp> = [
-  /guarantee/i, /\bprofit/i, /earn\s+(real\s+)?money/i, /real\s+money/i, /get\s+rich/i, /risk[\s-]*free/i,
-  /sure\s+thing/i, /can'?t\s+lose/i, /financial\s+advice/i, /\bROI\b/, /\bwin\s+big/i,
-  /last\s+chance/i, /limited[\s-]*time/i, /\bhurry\b/i, /act\s+now/i, /don'?t\s+miss/i, /count\s*down/i, /ends?\s+soon/i,
-  /garanti/i, /kâr/i, /\bkar\b/i, /kazanç/i, /gerçek\s+para/i, /zengin\s+ol/i, /risksiz/i, /yatırım\s+tavsiyesi/i,
-  /son\s+şans/i, /sınırlı\s+süre/i, /\bacele\b/i, /kaçırma/i, /geri\s+sayım/i,
-];
+// 21.304 — liste artık TEK KAYNAKTA (`src/features/mission/yasak-dil.ts`): panel de
+// aynı taramadan geçsin diye taşındı. Burada yalnız yeniden dışa vurulur; kopya YOK.
+export { YASAK_KALIPLAR };
 
 // ── Yardımcılar ────────────────────────────────────────────────────────────
 
