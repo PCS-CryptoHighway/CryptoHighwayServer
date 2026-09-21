@@ -17,7 +17,14 @@ const t = jwt.sign(
   fs.readFileSync(process.env.ASC_KEY_PATH ?? `secrets/AuthKey_${process.env.ASC_KEY_ID}.p8`),
   { algorithm: 'ES256', keyid: process.env.ASC_KEY_ID },
 );
-const g = async (u: string) => { const r = await fetch(API + u, { headers: { Authorization: `Bearer ${t}` } }); return { s: r.status, j: await r.json().catch(() => null) }; };
+// ⚠ `fetch(...).json()` `unknown` döner; `?.` ile daraltılınca TS onu `{}` yapar ve
+// `.data` erişimi tip kapısında patlar. ASC gövdesi şemasız JSON'dur — biçim BURADA
+// bilinemez, o yüzden zarf açıkça `any` ilan edilir (sessiz `as` DEĞİL: cast bir iddiadır).
+type AscGovde = { data?: any[]; included?: any[]; errors?: any[] } | null;
+const g = async (u: string): Promise<{ s: number; j: AscGovde }> => {
+  const r = await fetch(API + u, { headers: { Authorization: `Bearer ${t}` } });
+  return { s: r.status, j: (await r.json().catch(() => null)) as AscGovde };
+};
 (async () => {
   const b = await g('/v1/bundleIds?filter[identifier]=com.pcs.cryptohighway&include=bundleIdCapabilities&limit=5');
   console.log('bundleIds HTTP', b.s);
