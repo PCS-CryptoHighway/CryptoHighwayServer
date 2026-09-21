@@ -1,0 +1,41 @@
+SİNYAL CANLI HABERİ · MUTASYON KARNESİ (21.307)
+
+M0 · dokunulmamış ağaç → YEŞİL  (Tests:       14 passed, 14 total)
+M1 · YAYINCI LİTERALE DÖNER: ad iki uçta ayrı yazılır
+    ✓ KIRMIZI — Tests:       2 failed, 12 passed, 14 total
+    kendi testi kırıldı mı ('KANAL ADI TEK KAYNAKTAN'): EVET
+      ✕ 🔴 ② KANAL ADI TEK KAYNAKTAN — iki uçta iki literal yazılmaz (1 ms)
+      ✕ 🔴 ① YAYINCI (metin): iki yazma yolunda da çağrı DURUYOR (1 ms)
+      ● SİNYAL CANLI HABERİ · zincir › 🔴 ② KANAL ADI TEK KAYNAKTAN — iki uçta iki literal yazılmaz
+      ● SİNYAL CANLI HABERİ · zincir › 🔴 ① YAYINCI (metin): iki yazma yolunda da çağrı DURUYOR
+M2 · İKİNCİ YAYIN YOLU SUSAR: panelin 'güncelle' düğmesi haber vermez
+    ✓ KIRMIZI — Tests:       2 failed, 12 passed, 14 total
+    kendi testi kırıldı mı ('GÜNCELLEME yazılınca da HABER GİDER'): EVET
+      ✕ 🔴 ① YAYINCI (metin): iki yazma yolunda da çağrı DURUYOR (1 ms)
+      ✕ 🔴 GÜNCELLEME yazılınca da HABER GİDER (panelin ikinci düğmesi) (9 ms)
+      ● SİNYAL CANLI HABERİ · zincir › 🔴 ① YAYINCI (metin): iki yazma yolunda da çağrı DURUYOR
+      ● SİNYAL CANLI HABERİ · yayın GERÇEKTEN gidiyor mu › 🔴 GÜNCELLEME yazılınca da HABER GİDER (panelin ikinci düğmesi)
+M3 · FANOUT YANLIŞ KANALI DİNLER: kanal yine abonesiz kalır
+    ✓ KIRMIZI — Tests:       1 failed, 13 passed, 14 total
+    kendi testi kırıldı mı ('FANOUT'): EVET
+      ✕ 🔴 ③ FANOUT: wssOnline kanala ABONE olur ve kareyi gönderir (1 ms)
+      ● SİNYAL CANLI HABERİ · zincir › 🔴 ③ FANOUT: wssOnline kanala ABONE olur ve kareyi gönderir
+M4 · TİP KAPISI SÖKÜLÜR: tanınmayan olay kare üretir
+    ✓ KIRMIZI — Tests:       1 failed, 13 passed, 14 total
+    kendi testi kırıldı mı ('TANINMAYAN TİP'): EVET
+      ✕ 🔴 TANINMAYAN TİP hiçbir şey göndertmez (1 ms)
+      ● SİNYAL CANLI HABERİ · zincir › 🔴 TANINMAYAN TİP hiçbir şey göndertmez
+M5 · KİMLİK KAPISI SÖKÜLÜR: kimliksiz haber geçer
+    ✓ KIRMIZI — Tests:       1 failed, 13 passed, 14 total
+    kendi testi kırıldı mı ('KİMLİKSİZ HABER'): EVET
+      ✕ 🔴 KİMLİKSİZ HABER hiçbir şey göndertmez (istemci neyi çekeceğini bilemez)
+      ● SİNYAL CANLI HABERİ · zincir › 🔴 KİMLİKSİZ HABER hiçbir şey göndertmez (istemci neyi çekeceğini bilemez)
+M6 · KARE SİNYALİ TAŞIR: ikinci gerçek doğar
+    ✓ KIRMIZI — Tests:       1 failed, 13 passed, 14 total
+    kendi testi kırıldı mı ('KARE SATIR TAŞIMAZ'): EVET
+      ✕ 🔴 KARE SATIR TAŞIMAZ — yalnız "değişti" haberi (2 ms)
+      ● SİNYAL CANLI HABERİ · zincir › 🔴 KARE SATIR TAŞIMAZ — yalnız "değişti" haberi
+KONTROL · yalnız yorum (yeşil KALMALI)
+    ✓ YEŞİL — Tests:       14 passed, 14 total
+
+SONUÇ: ✓ tüm mutasyonlar kendi testini kırdı, kontrol yeşil

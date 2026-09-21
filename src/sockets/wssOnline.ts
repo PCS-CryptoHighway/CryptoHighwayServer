@@ -65,6 +65,7 @@ const MARKET_PRICE_UPDATE_CHANNEL = 'market:price_update';
 // ayrı yazmak, birini değiştirip diğerini unutmak demektir ve o gün yayın
 // SESSİZCE hiçbir yere gitmez.
 import { LEADERBOARD_UPDATE_CHANNEL, LEADERBOARD_WS_TOPIC } from '../features/leaderboard/leaderboard.channel';
+import { SIGNAL_UPDATE_CHANNEL, sinyalKaresi } from '../features/mission/signal.channel';
 const LIVE_EVENT_LEADERBOARD_CHANNEL = 'liveEvent:leaderboard'; // FAZ-4 canlı fanout
 
 interface ClientInfo {
@@ -973,6 +974,31 @@ export async function initializeRedisSubscriptionsForWs(wss: WebSocketServer) {
       }
     });
     logger.info(`WS: subscribed ${MARKET_PRICE_UPDATE_CHANNEL}`);
+
+    // 🔴 SİNYAL DEĞİŞTİ HABERİ — kanal 21.307'ye kadar ABONESİZDİ (2026-09-21).
+    // `mission.service` sinyal yazıldığında `signal:update`e yayın yapıyordu
+    // ve yorumu "Socket.IO broadcast" diyordu; ama bu depoda Socket.IO yok ve
+    // o kanalı DİNLEYEN kimse yoktu. Yayın redis'e düşüp orada bitiyordu.
+    // Görünen sonuç: panelden yazılan yeni sinyal, uygulaması açık duran
+    // oyuncuya ulaşmıyor; oyuncu 24 saatlik önbellekteki ESKİ kartı görüyordu.
+    //
+    // ⚠ TOPIC KAPISI YOK — bilinçli. `liveEvents`/`leaderboard` emsallerinde
+    // kare yalnız o ekrana abone olana gider; ama sinyal ANA EKRANIN kartıdır
+    // ve istemcide böyle bir topic HİÇ YOK. `has('signal')` yazsaydım kapı
+    // doğduğu gün ölürdü — canlı sıralamada tam olarak bu yaşandı. Kare 3
+    // alanlık bir "değişti" haberidir; sinyalin kendisi istemcinin kendi
+    // ucundan (dilini ve oturumunu bilerek) çekilir.
+    await subscriber.subscribe(SIGNAL_UPDATE_CHANNEL, message => {
+      if (clients.size === 0) return;
+      const frame = sinyalKaresi(message);
+      if (!frame) return; // tanınmayan gövde: sessizce yutulmaz, HİÇBİR ŞEY gönderilmez
+      clients.forEach(({ ws }) => {
+        if (ws.readyState === WebSocket.OPEN) {
+          try { ws.send(frame); } catch {}
+        }
+      });
+    });
+    logger.info(`WS: subscribed ${SIGNAL_UPDATE_CHANNEL}`);
 
     // FAZ-4 — Live Event leaderboard canlı fanout. `liveEvents` topic'ine
     // abone client'lara top-N snapshot yayımlanır. Yalnız kozmetik/gösterim:

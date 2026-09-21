@@ -1,5 +1,6 @@
 import prisma from '../../core/config/db';
 import { publisher } from '../../core/config/redis';
+import { SIGNAL_UPDATE_CHANNEL } from './signal.channel';
 import { HttpError } from '../../core/types/error';
 import { prismaProblems } from '../../utils/problems';
 import { validate } from '../../utils/validate';
@@ -358,8 +359,9 @@ export const createSignal = async (data: unknown) => {
       sendNotificationEventBulk(payloads).catch(err => logger.error('signal.create.notif.failed', { err }));
     }
 
-    // Socket.IO broadcast: signal created
-    publisher.publish('signal:update', JSON.stringify({
+    // CANLI HABER: kanal 21.307'ye kadar ÖLÜYDÜ (kimse abone değildi).
+    // Artık `wssOnline` dinliyor ve bağlı oyunculara 'değişti' karesi gider.
+    publisher.publish(SIGNAL_UPDATE_CHANNEL, JSON.stringify({
       type: 'CREATED',
       signalId: result.id,
       ts: new Date().toISOString(),
@@ -461,8 +463,9 @@ export const updateCurrentSignal = async (data: unknown) => {
       sendNotificationEventBulk(payloads).catch(err => logger.error('signal.update.notif.failed', { err }));
     }
 
-    // Socket.IO broadcast: signal updated
-    publisher.publish('signal:update', JSON.stringify({
+    // CANLI HABER: kanal 21.307'ye kadar ÖLÜYDÜ (kimse abone değildi).
+    // Artık `wssOnline` dinliyor ve bağlı oyunculara 'değişti' karesi gider.
+    publisher.publish(SIGNAL_UPDATE_CHANNEL, JSON.stringify({
       type: 'UPDATED',
       signalId: result.id,
       ts: new Date().toISOString(),
