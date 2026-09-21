@@ -1,3 +1,62 @@
+## 2026-09-21 · ✅ SİNYAL PANELİ CANLIDA — adres, anahtar, iki düğme
+
+**Adres (tarayıcıdan aç):**
+https://api.cryptohighway.app/admin/intel/panel
+
+Sayfa herkese açık ama **veri kapılı**: yukarıdaki "anahtar" kutusuna anahtarı
+yazmadan hiçbir şey okuyamaz/yazamazsın. Anahtar sayfaya gömülü DEĞİL, tarayıcının
+oturum belleğinde durur (sekmeyi kapatınca gider).
+
+### Anahtarı nasıl alırsın (değeri hiçbir yere basılmadan)
+Anahtar yalnız sunucuda duruyor (senin Mac'inde yok). Şu tek satırı buraya yaz —
+anahtarı **ekrana basmadan doğrudan panoya** kopyalar, sen de panele yapıştırırsın:
+
+```
+! ssh -i ~/.ssh/cryptohighway-server.pem ubuntu@api.cryptohighway.app "grep -m1 '^ADMIN_API_SECRET=' /home/ubuntu/CryptoHighwayServer/.env | cut -d= -f2-" | tr -d '\r\n' | pbcopy && echo "panoya kopyalandı"
+```
+
+Ölçtüm: anahtar sunucuda **tanımlı** (kapı 401 diyor). Tanımsız olsaydı panel 503 der
+ve "senin anahtarınla ilgisi yok, kapı kurulmamış" yazardı — bu ikisini bugün ayırdım,
+çünkü eskiden ikisi de aynı 401'i veriyordu ve sen kendi anahtarını suçlardın.
+
+### Panel ne yapıyor
+Panel **sinyal ekranının aynası**. Her kutunun rozeti var:
+- 👁 **ekranda görünür** — oyuncunun gördüğü şey
+- 🔒 **görünmez ama sunucu kuralı** — ekranda çizilmiyor, ama davranışı belirliyor
+- ⚙ **görünmez ama zorunlu** — boş bırakırsan oyundaki kart komple bozulur
+
+Sırası ekrandaki sırayla: pozisyon yönü · açıklama (EN + TR) · Execute açık/kapalı ·
+piyasa satırı · trend çubuğu · MACRO/MTPI/LTPI · **varlıklar tablosu (hangi coin, yüzde
+kaç)** · execute kuralları · uyarı/gerekçe metinleri. Sağda **canlı önizleme** var:
+oyuncunun göreceği biçimi taklit eder (yüzde yazımı, USDT→"CASH", makro hükmü).
+
+**"Hepsini sat" düğmesi:** tek satır `USDT 100` yazar — sunucu bunu satış sinyali sayar
+ve açık pozisyonları kapatır.
+
+### İki düğme — farkı
+- **Yeni sinyal yayınla:** yeni satır doğar, sayaçlar sıfırdan başlar, geçmişte kart olur.
+- **Mevcut sinyali güncelle:** aynı satır kalır, `executeCount`/tepki sayaçları **korunur**.
+
+⚠ Her iki kaydetme de **açık oturumdaki oyunculara bildirim gönderir** — günde çok kez
+kaydetmek rahatsız eder. Panel bunu kaydetmeden önce yazıyor.
+
+### Kaydettirmediği şeyler (kapı, sen yanlışlıkla bozmayasın diye)
+yüzdeler tam sayı ve **toplam 100** · MTPI/LTPI/trend **−1 … +1** arası · zorunlu görünmez
+alanlar boş kalamaz · sembol büyük harfe çevrilir (`btc` → `BTC`, yoksa ekranda "Spot btc"
+yazardı) · **para vaadi dili** ("garantili kâr", "risksiz") yazılamaz. Reddedince **sebebini
+listeler**, "kaydedilmedi" deyip susmaz.
+
+### Bunu bilerek bırakıyorum (sıradaki aday)
+Uygulama sinyali **24 saat önbellekte** tutuyor. Panelden gün ortasında değiştirdiğinde,
+uygulamayı kapatmamış oyuncuda eski sinyal 24 saate kadar kalabilir. Panel işe yarasın
+diye sıradaki kalem bu.
+
+**Kaldıraç:** bugün her şey spot; sinyalde kaldıraç alanı yok. "40 yılda bir 3x" için
+üç katman birlikte gerekiyor (veri + emir + ekran rozeti); panele şimdi kutu koysaydım
+dolu ama ölü bir alan olurdu. Ayrı tur.
+
+---
+
 ## 2026-09-19 · ⚠ "1 Apple giriş hatası" YANLIŞTI — düzeltme: 45 günde 57 (gerçek telefon)
 
 Sorduğun cümleyi ben yazdım ve **eksikti**: yalnız son 14 güne bakmıştım. 45 güne bakınca

@@ -1,4 +1,4 @@
-# DURUM.md — save point (son güncelleme: 2026-09-15)
+# DURUM.md — save point (son güncelleme: 2026-09-21)
 
 > **Yeni oturum buradan devam eder.** Bu dosyayı oku, `AKTİF GÖREV`in
 > altındaki `SONRAKİ ADIM`ı al ve yürüt — soru sorma, plan yapma, başla.
@@ -29,6 +29,41 @@
 
 ---
 ---
+
+---
+
+## ⟶ SONRAKİ ADIM (2026-09-21 · 🎛 **SİNYAL PANELİ CANLIDA — sinyali artık Reader elle yazıyor**)
+
+**DURUM:** `https://api.cryptohighway.app/admin/intel/panel` **HTTP 200, canlı** (DEPLOY OK,
+18:58Z · pm2 restart 17 · health ok). Sayfa sinyal ekranının aynası: 39 alan, varlık tablosu,
+execute kuralları, TR kutuları, canlı önizleme, iki düğme (**yayınla** = yeni satır + sayaç
+sıfır · **güncelle** = aynı satır, sayaçlar korunur) ve "Hepsini sat" kısayolu.
+Anahtar alma reçetesi (değer hiçbir yere basılmadan, panoya): **CEVAPLAR.md tepesi**.
+
+**Ölçüldü:** `ADMIN_API_SECRET` sunucuda **tanımlı** — canlı env okuma izni reddedildiği için
+bu, kapının kendisini konuşturarak kanıtlandı: kapı artık **401 = anahtarın yanlış** ile
+**503 = kapı hiç kurulmamış**ı ayırıyor (eskiden ikisi de 401'di; Reader kendi anahtarını
+suçlardı). Canlı yanıt 401 ⇒ anahtar orada.
+
+**Yayını üç kez durduran şey panel DEĞİLDİ** (üçü de kapıların doğru çalışması):
+1. `scripts/` tip kapısı — dünkü Apple-giriş ölçüm betiğinde ASC gövdesi `{}` olarak
+   daraltılıyordu → `AscGovde` tipi ADIYLA ilan edildi (`b3803cd`).
+2. Build kapısı **yalancı kırmızı** verdi: build başarılıydı, betik `/tmp/build.log`a
+   yazamadığı için "BUILD KIRIK" dedi; sabit yol iki eşzamanlı yayında birbirini de ezerdi
+   → `mktemp` (`a26bd89`).
+3. `HttpError` **tek-dil kanonu** (windows-1254 kazasından mühürlü): yeni 503 mesajım
+   Türkçeydi → İngilizceye çekildi, Türkçe açıklama panel sayfasında kaldı (`932ae16`).
+
+**Kanıt:** 14/14 test · mutasyon **7/7 + kontrol** yeşil (M7 yeni: `!beklenen` dalı sökülünce
+anahtar TANIMSIZKEN yazım açılıyor) · source-encoding + panel birlikte 18/18 ·
+`tsc -p tsconfig.scripts.json` exit 0. Hüküm **21.305**.
+
+**SONRAKİ ADIM:** iOS **24 saatlik sinyal önbelleği**. Panelden gün ortasında değişen sinyal,
+uygulamayı kapatmamış oyuncuda 24 saate kadar eski kalıyor — panel işe yarasın diye sıradaki
+kalem bu. (Ayrıca kuyrukta: sıfır yalanı · `%22.0`/`Spot btc` ekran kusurları · kilit sebebinin
+yazılmaması · geçmiş kartının kilidi baypas etmesi · LONG→SHORT × açık döngü · kaldıraç Faz 2.)
+
+**Beklemede:** 1.3 (build 397) Apple incelemesinde — sonuç gelmedi.
 
 ---
 
