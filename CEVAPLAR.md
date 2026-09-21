@@ -1,3 +1,54 @@
+## 2026-09-22 · 🔑 PANELE NASIL GİRİLİR — adres, anahtar, ve yetkinin kimde olduğu
+
+### Adres
+**https://api.cryptohighway.app/admin/intel/panel**
+Tarayıcıdan aç (telefondan da açılır). Sayfa açılır ama **veri gelmez** — üstteki
+küçük kutuya anahtarı yazana kadar hiçbir şey okuyamaz/yazamazsın.
+
+### Giriş bir ÜYELİK değil, bir ANAHTAR
+Burada e-posta/şifre, Google, Apple girişi **yok**. Oyunun kendi hesabıyla da
+girilmiyor. Tek kapı: sunucunun üzerinde duran bir **yönetim anahtarı**
+(`ADMIN_API_SECRET`). Panelin tepesindeki kutuya yapıştırıyorsun, o kadar.
+
+- Anahtar sayfanın içine **gömülü değil**; tarayıcının oturum belleğinde durur.
+  Sekmeyi kapatınca silinir, ertesi gün yeniden yapıştırırsın.
+- Anahtarı bilen herkes yazabilir. Yani yetki **kişide değil, anahtarda**.
+  Kimseyle paylaşma; paylaşırsan o kişi de sinyal yazabilir.
+
+**Anahtarı almak için** (ekrana basmadan doğrudan panoya kopyalar):
+
+```
+! ssh -i ~/.ssh/cryptohighway-server.pem ubuntu@api.cryptohighway.app "grep -m1 '^ADMIN_API_SECRET=' /home/ubuntu/CryptoHighwayServer/.env | cut -d= -f2-" | tr -d '\r\n' | pbcopy && echo "panoya kopyalandı"
+```
+
+Ölçtüm: anahtar sunucuda **tanımlı** (kapı 401 diyor). Tanımsız olsaydı panel
+503 der ve "senin anahtarınla ilgisi yok, kapı kurulmamış" yazardı.
+
+### Peki oyundaki hesabımın yetkisi ne?
+Sorduğun için ölçtüm — ve **kendi eski cümlemi düzeltmem gerekti.**
+
+Panelin kod yorumuna *"canlıda ADMIN rolü taşıyan kullanıcı yok"* yazmıştım.
+**Yanlıştı:** ben SEED'i (test verisini) ölçüp CANLI hakkında hüküm vermişim.
+Canlı sayım:
+
+| | |
+|---|---|
+| toplam kullanıcı | **127** |
+| USER | 126 |
+| **ADMIN** | **1 → senin hesabın: `decision` · uzayzihin@gmail.com (13 Nisan'dan beri)** |
+| SUPER_ADMIN | 0 |
+
+Yani yönetim yetkisi **zaten senin hesabında**. Sunucunun `/intel` yönetim
+uçları senin kimliğinle çalışır. Panelin anahtarla açılmasının sebebi "yetkin
+yok" değil: tarayıcıdan oyunun giriş sistemini taşımak ayrı bir kurulum ister
+(bugün yok) ve panel tek kişinin kullandığı iç bir yüzey.
+
+**İstersen ayrı bir tur olarak** paneli kendi hesabınla (e-posta girişiyle)
+açılır hâle getirebilirim — o zaman anahtar taşımana gerek kalmaz. Şimdilik
+anahtar yolu çalışıyor ve bugünden kullanılabilir.
+
+---
+
 ## 2026-09-21 · ✅ BAYAT KART KAPANDI — yazdığın sinyal artık oyuncuya ULAŞIYOR
 
 Panel canlıydı ama bir engel vardı: **yazdığın sinyal, oyunu açık tutan oyuncuya

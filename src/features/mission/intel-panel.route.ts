@@ -9,9 +9,16 @@
  * yazılmış. Panel bu boşluğu kapatır.
  *
  * ═══ KAPI: `X-Admin-Secret` (Firebase DEĞİL) ═══════════════════════════
- * `/intel` uçları Firebase kimliği + ADMIN rolü ister; prod'da ADMIN rolü
- * taşıyan kullanıcı YOK (seed: 12 kullanıcının 12'si `role-user`). Bu yüzden
- * panel, deponun ZATEN kullandığı ikinci yönetim kapısına oturur:
+ * ⚠ DÜZELTME (2026-09-22): bu blok önce *"prod'da ADMIN rolü taşıyan kullanıcı
+ * YOK (seed: 12 kullanıcının 12'si role-user)"* diyordu. YANLIŞTI — SEED'i
+ * ölçüp PROD hakkında hüküm vermişim. Canlı sayım: 127 kullanıcı · ADMIN 1
+ * (Reader'ın kendi hesabı `decision`) · SUPER_ADMIN 0. Yani `/intel` uçları
+ * Reader'ın kimliğiyle ÇALIŞIR.
+ *
+ * Panelin anahtar kapısında kalmasının sebebi bu yüzden "rol yok" değil, şu:
+ * tarayıcıdan Firebase kimliği taşımak için web SDK + oturum akışı gerekir
+ * (bugün yok) ve panel yalnız tek bir kişinin kullandığı bir iç yüzeydir.
+ * Panel, deponun ZATEN kullandığı ikinci yönetim kapısına oturur:
  * `daily-challenge.admin.route.ts` ve `kpi.admin.route.ts` ile aynı desen —
  * `authenticator`'dan ÖNCE mount, `ADMIN_API_SECRET` env'i yoksa uç KAPALI.
  *
