@@ -1,3 +1,51 @@
+## 2026-09-21 · ✅ BAYAT KART KAPANDI — yazdığın sinyal artık oyuncuya ULAŞIYOR
+
+Panel canlıydı ama bir engel vardı: **yazdığın sinyal, oyunu açık tutan oyuncuya
+gitmiyordu.** Kapandı. İki yarısı var, biri bugünden canlı, öteki sonraki sürümde.
+
+### Ne bozuktu (ölçüldü, uydurma yok)
+
+1. **Sunucu haber veriyordu ama kimse dinlemiyordu.** Sinyal yazılınca sunucu
+   "değişti" diye bir yayın yapıyor — ve o yayına **abone olan hiç kimse yoktu**.
+   Yayın boşluğa düşüyordu: hata yok, uyarı yok, sadece sessizlik.
+2. **Uygulama kartı 24 saat saklıyordu.** Onu kıran tek şey ekranı aşağı
+   çekmekti. Önbelleği temizleyen fonksiyonlar vardı ama **hiçbir yerden
+   çağrılmıyordu** — ölü koddu.
+
+Yani sen panelden sinyali değiştirsen bile, oyunu kapatmamış bir oyuncu eski
+kartı görmeye devam ediyordu.
+
+### Şimdi ne var — üç ağ (biri koparsa öteki tutar)
+
+1. **Anında haber:** sen kaydettiğin an sunucu bağlı oyunculara "sinyal
+   değişti" diyor, uygulama kartı yeniden çekiyor.
+2. **Öne dönüşte tazeleme:** oyuncu uygulamaya geri döndüğünde kart her
+   hâlükârda yenileniyor (internet kopmuş olabilir, haber düşebilir).
+3. **Saklama süresi 24 saat → 10 dakika.** Bu bir "sürekli sorgulama" değil:
+   istek yalnız ekran açıldığında gidiyor, yani pil/veri maliyeti yok, tazelik var.
+
+⚠ **Haber içerik TAŞIMIYOR, sadece "değişti" diyor.** Metni uygulamaya kareden
+basmak ikinci bir gerçek üretirdi (dil, oturum, çeviri sunucuda çözülüyor).
+
+### Ne zaman işe yarayacak
+
+- **Sunucu yarısı BUGÜNDEN CANLI** — kanıt: sunucu günlüğünde
+  `WS: subscribed signal:update`.
+- **Uygulama yarısı yeni build ister.** Şu an incelemedeki 1.3 (397) bu üç ağı
+  TAŞIMIYOR. Yani bugün panelden yazdığın sinyal, oyunu açık tutan oyuncuda hâlâ
+  geç görünebilir; tam kapanma sonraki sürümle olur. Bunu saklamıyorum.
+
+### Kanıt
+
+Sunucu: 14/14 test · 6/6 mutasyon + kontrol yeşil · DEPLOY OK.
+Uygulama: derleme başarılı · nöbet Y1–Y5 temiz · 5/5 mutasyon + kontrol yeşil.
+
+İki kez kendi nöbetim beni yakaladı, ikisini de düzelttim: bir mutasyon
+"çağrı duruyor" diye yeşil kalmıştı (çağrı susturulmuştu ama metinde
+görünüyordu), bir tanesi de komşu bloğa bakıp tatmin olmuştu.
+
+---
+
 ## 2026-09-21 · 🔴 "Sinyaller nereden geliyor?" — ÖLÇÜLDÜ: gerçek piyasadan, ama 11 GÜN ÖNCEKİ piyasadan
 
 Kısa cevap: **gerçek piyasa verisinden türetiliyor — ama tek seferlik.** Sinyal canlı

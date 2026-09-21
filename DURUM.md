@@ -32,6 +32,40 @@
 
 ---
 
+## ⟶ SONRAKİ ADIM (2026-09-21 · 🔌 **BAYAT KART KAPANDI — ölü kanal bağlandı, iOS üç ağla tazeliyor**)
+
+**DURUM:** Panelden yazılan sinyal artık oyuncuya ULAŞIYOR. Sunucu yarısı **canlı**
+(DEPLOY OK 21:06Z; canlı kanıt: `WS: subscribed signal:update`). iOS yarısı dalda,
+**yeni build ister** — incelemedeki 397 bunu taşımıyor.
+
+**Neydi:** (a) `mission.service` `signal:update` yayını yapıyordu, o kanala **hiç kimse
+abone değildi** (13 subscribe çağrısının hiçbiri değil) — yayın sessizce boşluğa
+düşüyordu. (b) iOS `signalTTL` **24 saat**ti ve `invalidateCurrent`/`invalidateAll`
+hiçbir yerden çağrılmıyordu: ölü kod. Kartı kıran tek şey ekranı aşağı çekmekti.
+
+**Ne yapıldı:** kanal adı tek kaynağa (`signal.channel.ts`), şekil eşleşmesi saf
+`sinyalKaresi`ye (yayın `{type,signalId,ts}` basıyor — `PubSubEvent` ZARFI DEĞİL;
+zarf bekleyen bir fanout derlenir ve hiç eşleşmezdi), `wssOnline` abone + fanout
+(topic kapısı bilinçli YOK). iOS: soket haberi → `forceRefresh`, öne dönüşte
+tazeleme, TTL 24 sa → **10 dk**. Kare SATIR TAŞIMAZ.
+
+**Kanıt:** sunucu 14/14 test · 6/6 mutasyon + kontrol · iOS BUILD SUCCEEDED ·
+nöbet Y1–Y5 temiz · 5/5 mutasyon + kontrol. Hüküm **21.307**.
+
+**Üç yanılgı kayda geçti:** `void 0 &&` mutasyonu TS2873 ile derlenmiyor → jest
+asılıyor (zaman aşımı kanıt değil) · test çağrının METNİNİ sayıyordu, koştuğunu
+değil → davranış süiti · iOS nöbeti 600 karakterlik sabit pencereyle KOMŞU bloğa
+bakıp tatmin oluyordu (kayan ikiz) → pencere `.store(in:`de bitiyor.
+
+**SONRAKİ ADIM:** sıfır yalanı (veri yokken MTPI/LTPI "0.00" ve makro hüküm
+"Neutral" görünüyor) — panelden yazılan gerçek ile ekranın sustuğu yer arasındaki
+son sessiz fark. Ardından ekran kusurları (`%22.0` · `Spot btc` · kilit sebebinin
+yazılmaması · geçmiş kartının kilidi baypas etmesi).
+
+**Beklemede:** 1.3 (build 397) Apple incelemesinde.
+
+---
+
 ## ⟶ SONRAKİ ADIM (2026-09-21 · 🎛 **SİNYAL PANELİ CANLIDA — sinyali artık Reader elle yazıyor**)
 
 **DURUM:** `https://api.cryptohighway.app/admin/intel/panel` **HTTP 200, canlı** (DEPLOY OK,
