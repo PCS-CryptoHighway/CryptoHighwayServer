@@ -1,43 +1,48 @@
 SİNYAL PANELİ · MUTASYON KARNESİ (21.304)
 
-M0 · dokunulmamış ağaç → YEŞİL  (Tests:       13 passed, 13 total)
+M0 · dokunulmamış ağaç → YEŞİL  (Tests:       14 passed, 14 total)
 M1 · YÖNETİM KAPISI SÖKÜLÜR: anahtarsız yazım
-    ✓ KIRMIZI — Tests:       2 failed, 11 passed, 13 total
+    ✓ KIRMIZI — Tests:       2 failed, 12 passed, 14 total
     kendi testi kırıldı mı ('anahtarsız istek 401'): EVET
       ✕ 🔴 anahtarsız istek 401 — ve HİÇBİR satır doğmaz (31 ms)
       ✕ 🔴 yanlış anahtar 401 (5 ms)
       ● /admin/intel — kapı › 🔴 anahtarsız istek 401 — ve HİÇBİR satır doğmaz
       ● /admin/intel — kapı › 🔴 yanlış anahtar 401
+M7 · KURULUM ARIZASI 401'İN ARKASINA SAKLANIR: anahtar YOKKEN yazıma izin
+    ✓ KIRMIZI — Tests:       1 failed, 13 passed, 14 total
+    kendi testi kırıldı mı ('sunucuda anahtar YOKSA 503'): EVET
+      ✕ 🔴 sunucuda anahtar YOKSA 503 — "anahtarın yanlış" ile "kapı hiç kurulmamış" AYRI şeydir (3 ms)
+      ● /admin/intel — kapı › 🔴 sunucuda anahtar YOKSA 503 — "anahtarın yanlış" ile "kapı hiç kurulmamış" AYRI şeydir
 M2 · TOPLAM-100 KAPISI SÖKÜLÜR
-    ✓ KIRMIZI — Tests:       1 failed, 12 passed, 13 total
+    ✓ KIRMIZI — Tests:       1 failed, 13 passed, 14 total
     kendi testi kırıldı mı ('toplam 100 değilse'): EVET
-      ✕ 🔴 toplam 100 değilse yazılmaz (4 ms)
+      ✕ 🔴 toplam 100 değilse yazılmaz (5 ms)
       ● /admin/intel — ekranın görünmez kuralları › 🔴 toplam 100 değilse yazılmaz
 M3 · ÖLÇEK KAPISI SÖKÜLÜR: [-1,+1] dışına izin
-    ✓ KIRMIZI — Tests:       1 failed, 12 passed, 13 total
+    ✓ KIRMIZI — Tests:       1 failed, 13 passed, 14 total
     kendi testi kırıldı mı ('ölçek dışı MTPI'): EVET
-      ✕ 🔴 ölçek dışı MTPI reddedilir (halka dolu ama yazı "3.70" derdi) (5 ms)
+      ✕ 🔴 ölçek dışı MTPI reddedilir (halka dolu ama yazı "3.70" derdi) (4 ms)
       ● /admin/intel — ekranın görünmez kuralları › 🔴 ölçek dışı MTPI reddedilir (halka dolu ama yazı "3.70" derdi)
 M4 · GÖRÜNMEZ ZORUNLU ALAN KAPISI SÖKÜLÜR
-    ✓ KIRMIZI — Tests:       1 failed, 12 passed, 13 total
+    ✓ KIRMIZI — Tests:       1 failed, 13 passed, 14 total
     kendi testi kırıldı mı ('GÖRÜNMEYEN zorunlu alan'): EVET
       ✕ 🔴 ekranda GÖRÜNMEYEN zorunlu alan boşsa yazılmaz (iOS kartı "UNKNOWN"a düşerdi) (5 ms)
       ● /admin/intel — ekranın görünmez kuralları › 🔴 ekranda GÖRÜNMEYEN zorunlu alan boşsa yazılmaz (iOS kartı "UNKNOWN"a düşerdi)
 M5 · YASAK DİL TARAMASI SÖKÜLÜR
-    ✓ KIRMIZI — Tests:       2 failed, 11 passed, 13 total
+    ✓ KIRMIZI — Tests:       2 failed, 12 passed, 14 total
     kendi testi kırıldı mı ('yasak dil yazılamaz'): EVET
       ✕ 🔴 yasak dil yazılamaz (para vaadi) (4 ms)
       ✕ 🔴 yasak dil TÜRKÇE alanda da yakalanır (4 ms)
       ● /admin/intel — para etiği › 🔴 yasak dil yazılamaz (para vaadi)
       ● /admin/intel — para etiği › 🔴 yasak dil TÜRKÇE alanda da yakalanır
 M6 · TR YAZIMI SÖKÜLÜR: panelde yazılan Türkçe hiçbir yere düşmez
-    ✓ KIRMIZI — Tests:       2 failed, 11 passed, 13 total
+    ✓ KIRMIZI — Tests:       2 failed, 12 passed, 14 total
     kendi testi kırıldı mı ('TR metin GERÇEKTEN yazılır'): EVET
-      ✕ 🔴 ASIL İDDİA: TR metin GERÇEKTEN yazılır ve okuma ucundan geri gelir (5 ms)
-      ✕ 🔴 güncelleme SAYAÇLARI KORUR ve yeni satır açmaz (42 ms)
+      ✕ 🔴 ASIL İDDİA: TR metin GERÇEKTEN yazılır ve okuma ucundan geri gelir (6 ms)
+      ✕ 🔴 güncelleme SAYAÇLARI KORUR ve yeni satır açmaz (43 ms)
       ● /admin/intel — TR metin ve okuma › 🔴 ASIL İDDİA: TR metin GERÇEKTEN yazılır ve okuma ucundan geri gelir
       ● /admin/intel/current — güncelleme › 🔴 güncelleme SAYAÇLARI KORUR ve yeni satır açmaz
 KONTROL · yalnız yorum (yeşil KALMALI)
-    ✓ YEŞİL — Tests:       13 passed, 13 total
+    ✓ YEŞİL — Tests:       14 passed, 14 total
 
 SONUÇ: ✓ tüm mutasyonlar kendi testini kırdı, kontrol yeşil

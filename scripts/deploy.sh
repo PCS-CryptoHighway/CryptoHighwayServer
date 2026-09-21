@@ -132,7 +132,16 @@ if [ "${1:-}" != "--server" ]; then
 
   echo "== 2/6 lokal build (Mac, 6GB heap burada güvenli) =="
   rm -rf dist
-  npm run build > /tmp/build.log 2>&1 || { echo "!! BUILD KIRIK:"; tail -30 /tmp/build.log; exit 1; }
+  # 🔴 GÜNLÜK YOLU SABİTKEN KAPI YALAN SÖYLER (2026-09-21).
+  # Sabit `/tmp/build.log` iki ayrı arıza üretiyordu:
+  #   1) /tmp yazıma kapalıysa yönlendirme başarısız olur ve `npm run build`
+  #      BAŞARILI olsa bile satır sıfırdan farklı döner → "BUILD KIRIK" basılır.
+  #      Yayın, var olmayan bir kusurla durur (yalancı kırmızı; 21.304'te oldu).
+  #   2) Aynı anda iki yayın koşarsa ikisi AYNI dosyaya yazar; `tail` ÖTEKİ
+  #      koşumun hatasını basabilir — yanlış iz sürülür.
+  # `mktemp` TMPDIR'i dinler ve her koşuma kendi dosyasını verir.
+  BUILD_LOG="$(mktemp -t chw-build 2>/dev/null || echo "${TMPDIR:-/tmp}/chw-build.$$.log")"
+  npm run build > "$BUILD_LOG" 2>&1 || { echo "!! BUILD KIRIK:"; tail -30 "$BUILD_LOG"; exit 1; }
   test -f dist/app.js
   # 🔴 KAPI, DENETLEMEDİĞİ ŞEYİ DENETLİYOR SANIYORDU (2026-08-22).
   # Yıllardır tek satır vardı: `test -f dist/app.js`. Ama `app.js` yalnız

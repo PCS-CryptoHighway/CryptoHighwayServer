@@ -12,6 +12,7 @@ testin adı da denetlenir):
   M4  görünmez zorunlu alan kapısı  → iOS kartı komple "UNKNOWN"a düşer
   M5  yasak dil taraması sökülür    → "Guaranteed profit" oyuncuya gider
   M6  TR yazımı sökülür             → panelde yazılan Türkçe hiçbir yere düşmez
+  M7  kurulum arızası 401'e saklanır→ anahtar TANIMSIZKEN yazım açılır (kapı yok)
 
 KONTROL: yalnız yorum değişir — yeşil KALMALI.
 
@@ -62,9 +63,16 @@ MUTASYONLAR = [
     (
         "M1 · YÖNETİM KAPISI SÖKÜLÜR: anahtarsız yazım",
         ROTA,
-        "  if (!beklenen || req.headers['x-admin-secret'] !== beklenen) {",
-        "  if (!beklenen && req.headers['x-admin-secret'] !== beklenen) {",
+        "  if (req.headers['x-admin-secret'] !== beklenen) {",
+        "  if (req.headers['x-admin-secret'] !== beklenen && Boolean(0)) {",
         "anahtarsız istek 401",
+    ),
+    (
+        "M7 · KURULUM ARIZASI 401'İN ARKASINA SAKLANIR: anahtar YOKKEN yazıma izin",
+        ROTA,
+        "  if (!beklenen) {",
+        "  if (!beklenen && Boolean(0)) {",
+        "sunucuda anahtar YOKSA 503",
     ),
     (
         "M2 · TOPLAM-100 KAPISI SÖKÜLÜR",

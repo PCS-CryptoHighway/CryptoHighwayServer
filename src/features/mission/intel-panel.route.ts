@@ -36,9 +36,20 @@ const router = Router();
 /** Panelin kimliğiyle yazılan satırların denetim izi. */
 const PANEL_KULLANICI = process.env.ADMIN_PANEL_USER_ID ?? 'intel-panel';
 
+/**
+ * ⚠ İKİ AYRI ARIZA TEK 401'İN ARKASINA SAKLANIYORDU (2026-09-21).
+ * İlk yazımda kapı `!beklenen || yanlışAnahtar` idi: sunucuda anahtar TANIMSIZ
+ * olsa da, Reader'ın yazdığı anahtar YANLIŞ olsa da aynı yanıt dönüyordu.
+ * Dışarıdan ikisi ayırt edilemez ⇒ panel 401 der, Reader anahtarını suçlar,
+ * oysa kapı hiç kurulmamıştır. Bu, bu defterin "vakum başarı" sınıfıdır:
+ * kapı KAPALI görünerek SAĞLIKLI görünür. Ayrıldı — 503 kurulum arızasıdır.
+ */
 function kapi(req: { headers: Record<string, unknown> }): void {
   const beklenen = process.env.ADMIN_API_SECRET;
-  if (!beklenen || req.headers['x-admin-secret'] !== beklenen) {
+  if (!beklenen) {
+    throw new HttpError(503, 'ADMIN_API_SECRET sunucuda tanımlı değil — panel kapalı (kurulum eksik)');
+  }
+  if (req.headers['x-admin-secret'] !== beklenen) {
     throw new HttpError(401, 'Unauthorized');
   }
 }

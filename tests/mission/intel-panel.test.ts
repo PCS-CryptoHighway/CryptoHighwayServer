@@ -82,6 +82,22 @@ describe('/admin/intel — kapı', () => {
     expect(res.status).toBe(401);
     expect(await prisma.mission.count()).toBe(0);
   }, 30000);
+
+  it('🔴 sunucuda anahtar YOKSA 503 — "anahtarın yanlış" ile "kapı hiç kurulmamış" AYRI şeydir', async () => {
+    // Canlıda ölçülemeyen tek şey buydu: env okuma izni yok, ve iki arıza aynı
+    // 401'i veriyordu. Panel 401 deyince Reader kendi anahtarını suçlar; oysa
+    // sunucuda ADMIN_API_SECRET hiç tanımlı olmayabilir. Kapı artık konuşuyor.
+    const yedek = process.env.ADMIN_API_SECRET;
+    delete process.env.ADMIN_API_SECRET;
+    try {
+      const res = await panel('/admin/intel', 'post').send(govde());
+      expect(res.status).toBe(503);
+      expect(String(res.body.message)).toContain('ADMIN_API_SECRET');
+      expect(await prisma.mission.count()).toBe(0);
+    } finally {
+      process.env.ADMIN_API_SECRET = yedek;
+    }
+  }, 30000);
 });
 
 describe('/admin/intel — ekranın görünmez kuralları', () => {

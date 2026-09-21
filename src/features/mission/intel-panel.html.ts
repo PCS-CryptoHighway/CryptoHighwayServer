@@ -417,7 +417,12 @@ export const panelHtml = (): string => `<!doctype html>
     el('baglantiDurumu').textContent = 'okunuyor…';
     istek('/admin/intel/current', 'GET').then(function (c) {
       if (!c.ok) {
-        el('baglantiDurumu').innerHTML = '<span class="hata">HTTP ' + c.kod + (c.kod === 401 ? ' — anahtar yanlış ya da sunucuda tanımsız' : '') + '</span>';
+        // İki arıza AYRI konuşur (bkz. rota dosyasındaki kapı notu):
+        // 401 = yazdığın anahtar yanlış · 503 = sunucuda anahtar hiç tanımlı değil.
+        var sebep = c.kod === 401 ? ' — yazdığın anahtar yanlış'
+          : c.kod === 503 ? ' — sunucuda anahtar TANIMLI DEĞİL: kapı kurulmamış (senin anahtarınla ilgisi yok)'
+          : '';
+        el('baglantiDurumu').innerHTML = '<span class="hata">HTTP ' + c.kod + sebep + '</span>';
         return;
       }
       var s = c.j.data;
