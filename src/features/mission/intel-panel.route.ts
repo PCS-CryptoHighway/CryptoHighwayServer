@@ -47,7 +47,10 @@ const PANEL_KULLANICI = process.env.ADMIN_PANEL_USER_ID ?? 'intel-panel';
 function kapi(req: { headers: Record<string, unknown> }): void {
   const beklenen = process.env.ADMIN_API_SECRET;
   if (!beklenen) {
-    throw new HttpError(503, 'ADMIN_API_SECRET sunucuda tanımlı değil — panel kapalı (kurulum eksik)');
+    // ⚠ Mesaj İNGİLİZCE: `HttpError` gövdeleri tek dilde (tests/app/source-encoding.test.ts
+    // §2 — TR diakritiği taşıyan mesaj sürüme girmez). Türkçe açıklamayı panel
+    // sayfası 503'e bakarak kendisi yazar; sunucu mesajı kanonda kalır.
+    throw new HttpError(503, 'ADMIN_API_SECRET is not configured on this server - panel disabled');
   }
   if (req.headers['x-admin-secret'] !== beklenen) {
     throw new HttpError(401, 'Unauthorized');

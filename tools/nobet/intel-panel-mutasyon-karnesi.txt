@@ -4,7 +4,7 @@ M0 · dokunulmamış ağaç → YEŞİL  (Tests:       14 passed, 14 total)
 M1 · YÖNETİM KAPISI SÖKÜLÜR: anahtarsız yazım
     ✓ KIRMIZI — Tests:       2 failed, 12 passed, 14 total
     kendi testi kırıldı mı ('anahtarsız istek 401'): EVET
-      ✕ 🔴 anahtarsız istek 401 — ve HİÇBİR satır doğmaz (31 ms)
+      ✕ 🔴 anahtarsız istek 401 — ve HİÇBİR satır doğmaz (35 ms)
       ✕ 🔴 yanlış anahtar 401 (5 ms)
       ● /admin/intel — kapı › 🔴 anahtarsız istek 401 — ve HİÇBİR satır doğmaz
       ● /admin/intel — kapı › 🔴 yanlış anahtar 401
@@ -16,7 +16,7 @@ M7 · KURULUM ARIZASI 401'İN ARKASINA SAKLANIR: anahtar YOKKEN yazıma izin
 M2 · TOPLAM-100 KAPISI SÖKÜLÜR
     ✓ KIRMIZI — Tests:       1 failed, 13 passed, 14 total
     kendi testi kırıldı mı ('toplam 100 değilse'): EVET
-      ✕ 🔴 toplam 100 değilse yazılmaz (5 ms)
+      ✕ 🔴 toplam 100 değilse yazılmaz (4 ms)
       ● /admin/intel — ekranın görünmez kuralları › 🔴 toplam 100 değilse yazılmaz
 M3 · ÖLÇEK KAPISI SÖKÜLÜR: [-1,+1] dışına izin
     ✓ KIRMIZI — Tests:       1 failed, 13 passed, 14 total
@@ -39,7 +39,7 @@ M6 · TR YAZIMI SÖKÜLÜR: panelde yazılan Türkçe hiçbir yere düşmez
     ✓ KIRMIZI — Tests:       2 failed, 12 passed, 14 total
     kendi testi kırıldı mı ('TR metin GERÇEKTEN yazılır'): EVET
       ✕ 🔴 ASIL İDDİA: TR metin GERÇEKTEN yazılır ve okuma ucundan geri gelir (6 ms)
-      ✕ 🔴 güncelleme SAYAÇLARI KORUR ve yeni satır açmaz (43 ms)
+      ✕ 🔴 güncelleme SAYAÇLARI KORUR ve yeni satır açmaz (47 ms)
       ● /admin/intel — TR metin ve okuma › 🔴 ASIL İDDİA: TR metin GERÇEKTEN yazılır ve okuma ucundan geri gelir
       ● /admin/intel/current — güncelleme › 🔴 güncelleme SAYAÇLARI KORUR ve yeni satır açmaz
 KONTROL · yalnız yorum (yeşil KALMALI)
