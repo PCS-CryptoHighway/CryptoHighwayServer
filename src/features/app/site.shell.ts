@@ -23,6 +23,7 @@
  * yasası). Betimleyici her şey çevrilir.
  */
 import { Request } from 'express';
+import { jsonLdGrafi, jsonLdBetigi } from './seo';
 
 export type Lang = 'en' | 'tr';
 
@@ -292,6 +293,7 @@ ${alternatifler}
 <meta name="twitter:title" content="${g.ogTitle}">
 <meta name="twitter:description" content="${g.metaDesc}">
 <meta name="twitter:image" content="${ogUrl}">
+${jsonLdBetigi(jsonLdGrafi(lang, kanonik, g.title, g.metaDesc))}
 <style>${CSS}</style>
 </head>
 <body>

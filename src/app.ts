@@ -90,9 +90,13 @@ import kpiAdminRouter from './features/analytics/kpi.admin.route';
 import intelPanelRouter from './features/mission/intel-panel.route';
 import { resolveLocale } from './middleware/resolveLocale';
 import landingRouter from './features/app/landing.route';
+import { wwwYonlendir } from './features/app/seo';
 
 const app = express();
 app.set('trust proxy', 1);
+// 2026-09-28 — www.cryptohighway.app kökle BİREBİR aynı içeriği 200 ile
+// veriyordu (kopya site). Her şeyden ÖNCE: kopya yüzey hiçbir katmana ulaşmaz.
+app.use(wwwYonlendir);
 // 2026-07-07 — iOS APIClient yalnız 2xx kabul eder (APIClient.swift:189);
 // Express'in otomatik ETag'i eşleşmede 304 + BOŞ gövde döndürüyordu → client
 // response'u decode edemiyor, pair listesi hiç dolmuyordu ("Select Pair boş"

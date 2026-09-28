@@ -30,6 +30,7 @@
 import { Router, Request, Response } from 'express';
 import { pickLang, renderPage, withLang, Lang } from './site.shell';
 import { recordSiteView } from './site-telemetry';
+import { llmsMetni } from './seo';
 
 const router = Router();
 
@@ -394,6 +395,12 @@ ${girdiler}
 </urlset>
 `,
   );
+});
+
+// /llms.txt (2026-09-28) — canlıda 401'di: robots.txt'in 08-19'daki sorununun
+// aynısı (eşleşmeyen yol authenticator'a düşüyor). Metin ve dayanak: seo.ts.
+router.get('/llms.txt', (_req: Request, res: Response) => {
+  res.type('text/plain').send(llmsMetni());
 });
 
 router.get('/how', sayfa('/how', HOW, howBody));

@@ -113,6 +113,7 @@ export const TARAYICIDA_KALIR = [
   '/terms',
   '/robots.txt',
   '/sitemap.xml',
+  '/llms.txt',
 ] as const;
 
 /** Apple AASA belgesi (components biçimi — iOS 13+). */
