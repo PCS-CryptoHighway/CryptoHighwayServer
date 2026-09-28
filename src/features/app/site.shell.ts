@@ -109,13 +109,21 @@ const NAV: Record<Lang, Array<[string, string]>> = {
  */
 const SUPPORT_EMAIL = 'support@cryptohighway.app';
 
+/**
+ * Zincir bağı (2026-09-28, Recla şef fişi 20260928-2120): CryptoHighway ücretsiz dikkat halkası;
+ * imza, oyunu yapan şirkete (pcssoft.org) ve aynı şirketin ürünü Recla'ya (recla.app) bağlanır.
+ * Metin yalnız olgu: şirketin adı ve öbür ürününün adı. Yeni iddia yok.
+ */
+const PCS = '<a href="https://pcssoft.org/" rel="noopener">Pcs Yazılım</a>';
+const RECLA = '<a href="https://recla.app/" rel="noopener">Recla</a>';
+
 const FOOTER: Record<Lang, { links: Array<[string, string]>; sig: string; contact: string }> = {
   en: {
     links: [
       ['/privacy', 'Privacy Policy'],
       ['/terms', 'Terms of Use'],
     ],
-    sig: 'CryptoHighway · a Pcs Yazılım game',
+    sig: `CryptoHighway · a ${PCS} game · also by Pcs Yazılım: ${RECLA}`,
     contact: `Support: <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> — we read every message.`,
   },
   tr: {
@@ -123,7 +131,7 @@ const FOOTER: Record<Lang, { links: Array<[string, string]>; sig: string; contac
       ['/privacy?lang=tr', 'Gizlilik Politikası'],
       ['/terms?lang=tr', 'Kullanım Şartları'],
     ],
-    sig: 'CryptoHighway · bir Pcs Yazılım oyunu',
+    sig: `CryptoHighway · bir ${PCS} oyunu · Pcs Yazılım'ın öbür ürünü: ${RECLA}`,
     contact: `Destek: <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> — her mesajı okuyoruz.`,
   },
 };
