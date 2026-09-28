@@ -23,7 +23,7 @@
  * yasası). Betimleyici her şey çevrilir.
  */
 import { Request } from 'express';
-import { jsonLdGrafi, jsonLdBetigi } from './seo';
+import { jsonLdGrafi, jsonLdBetigi, SOSYAL } from './seo';
 
 export type Lang = 'en' | 'tr';
 
@@ -117,6 +117,11 @@ const SUPPORT_EMAIL = 'support@cryptohighway.app';
  */
 const PCS = '<a href="https://pcssoft.org/" rel="noopener">Pcs Yazılım</a>';
 const RECLA = '<a href="https://recla.app/" rel="noopener">Recla</a>';
+
+/** Sosyal hesaplar satırı (2026-09-29): liste ve ölçüm dayanağı seo.ts `SOSYAL`. */
+const SOSYAL_SATIRI = SOSYAL.map(
+  h => `<a href="${h.url}" rel="me noopener">${h.ad} ${h.etiket}</a>`,
+).join(' · ');
 
 const FOOTER: Record<Lang, { links: Array<[string, string]>; sig: string; contact: string }> = {
   en: {
@@ -301,7 +306,7 @@ ${jsonLdBetigi(jsonLdGrafi(lang, kanonik, g.title, g.metaDesc))}
   <div class="lang"><a href="${altHref}">${altLabel}</a></div>
   <nav class="site">${nav}</nav>
 ${g.body}
-  <footer>${links}<br>${f.contact}<br>${f.sig}</footer>
+  <footer>${links}<br>${f.contact}<br>${SOSYAL_SATIRI}<br>${f.sig}</footer>
 </div>
 ${g.script ?? ''}
 </body>

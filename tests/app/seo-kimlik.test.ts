@@ -11,7 +11,7 @@
  */
 import app from '../../src/app';
 import request from 'supertest';
-import { APP_TANIM, APP_STORE_URL, PCS_ORG_ID } from '../../src/features/app/seo';
+import { APP_TANIM, APP_STORE_URL, PCS_ORG_ID, SOSYAL, PCS_INSTAGRAM } from '../../src/features/app/seo';
 
 const SAYFALAR = ['/', '/how', '/honest', '/founders'] as const;
 const DILLER = ['en', 'tr'] as const;
@@ -43,7 +43,10 @@ describe('seo — JSON-LD kimlik grafiği', () => {
 
     const uyg = graf.find(d => turu(d, 'MobileApplication'))!;
     expect(turu(uyg, 'VideoGame')).toBe(true);
-    expect(uyg.sameAs).toEqual([APP_STORE_URL]);
+    expect(uyg.sameAs).toEqual([APP_STORE_URL, ...SOSYAL.map(h => h.url)]);
+    expect(kurum.sameAs).toEqual(['https://www.linkedin.com/company/pcssoft/', PCS_INSTAGRAM]);
+    // Sosyal hesaplar alt bilgide görünür (2026-09-29): her hesap bir <a href>, JSON-LD ile aynı liste.
+    for (const h of SOSYAL) expect(res.text).toContain(`<a href="${h.url}" rel="me noopener">`);
     expect(uyg.publisher).toEqual({ '@id': PCS_ORG_ID });
     expect(uyg.description).toBe(APP_TANIM[lang]);
     expect(uyg).not.toHaveProperty('aggregateRating');

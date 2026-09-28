@@ -40,6 +40,24 @@ export const KOK = 'https://cryptohighway.app';
 export const APP_STORE_ID = '6758083635';
 export const APP_STORE_URL = `https://apps.apple.com/app/id${APP_STORE_ID}`;
 
+/**
+ * Oyunun sosyal hesapları (2026-09-29, Bağlantı robotu · Recla şef fişi 20260929-0124).
+ * Her biri tarayıcıda ölçüldü (29 Eyl 01:3x): IG @cryptohighway.app (profil "CryptoHighway •
+ * Satoshi's Keyboard", bio App Store bağlantısı) · X @CryptoHighwayAp · TikTok @cryptohighway.app ·
+ * YouTube @Crypto.Highway (başlık "CryptoHighway - YouTube"; kırmızı örnek: var olmayan @ad 404).
+ * Kaynak: Bilinc/orkestra/plan-anlik/20260928-HESAP-HARITASI (DÜZELTME 29 Eyl 00:5x).
+ * Ölçülmeyen hesap buraya yazılmaz. Sıra = alt bilgideki sıra.
+ */
+export const SOSYAL: ReadonlyArray<{ ad: string; etiket: string; url: string }> = [
+  { ad: 'Instagram', etiket: '@cryptohighway.app', url: 'https://www.instagram.com/cryptohighway.app/' },
+  { ad: 'X', etiket: '@CryptoHighwayAp', url: 'https://x.com/CryptoHighwayAp' },
+  { ad: 'TikTok', etiket: '@cryptohighway.app', url: 'https://www.tiktok.com/@cryptohighway.app' },
+  { ad: 'YouTube', etiket: '@Crypto.Highway', url: 'https://www.youtube.com/@Crypto.Highway' },
+];
+
+/** Şirketin kendi Instagram hesabı (pcssoft.org prototip/sosyal-bag ile aynı; ölçüldü 29 Eyl). */
+export const PCS_INSTAGRAM = 'https://www.instagram.com/pcssoft/';
+
 /** pcssoft.org'un KENDİ Organization düğümü (canlı ölçüm, 28 Eyl). */
 export const PCS_ORG_ID = 'https://pcssoft.org/#organization';
 
@@ -65,8 +83,8 @@ function kurum(): Dugum {
     alternateName: 'PCSsoft',
     legalName: 'PCS Yazılım Organizasyon Limited Şirketi',
     url: 'https://pcssoft.org/',
-    // pcssoft.org ve recla.app #kurum'daki sameAs ile aynı (ölçüldü).
-    sameAs: ['https://www.linkedin.com/company/pcssoft/'],
+    // pcssoft.org #organization sameAs ile aynı (prototip/sosyal-bag: LinkedIn + IG @pcssoft).
+    sameAs: ['https://www.linkedin.com/company/pcssoft/', PCS_INSTAGRAM],
   };
 }
 
@@ -83,7 +101,7 @@ export function jsonLdGrafi(lang: Lang, kanonik: string, sayfaAdi: string, acikl
     alternateName: 'CryptoHighway: Trade Sim Game',
     description: APP_TANIM[lang],
     url: `${KOK}/`,
-    sameAs: [APP_STORE_URL],
+    sameAs: [APP_STORE_URL, ...SOSYAL.map(h => h.url)],
     installUrl: APP_STORE_URL,
     operatingSystem: 'iOS 17.6+',
     applicationCategory: 'GameApplication',
