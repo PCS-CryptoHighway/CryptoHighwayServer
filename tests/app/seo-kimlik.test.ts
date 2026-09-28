@@ -76,6 +76,8 @@ describe('seo — /llms.txt', () => {
 
   it('yatırım/kazanç vaadi yok', async () => {
     const res = await request(app).get('/llms.txt');
+    // 200 şartı: yoksa 401 JSON gövdesi bu testi boşuna geçirir (mutasyonla görüldü).
+    expect(res.status).toBe(200);
     expect(res.text).not.toMatch(/\b(profit|returns?|earn money|get rich|yield|guaranteed)\b/i);
   });
 });
