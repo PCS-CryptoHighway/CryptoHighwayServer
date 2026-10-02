@@ -1,3 +1,128 @@
+## 2026-10-03 · 📋 RECLA'NIN BİLGİ İSTEĞİ — 12 sorunun ölçülmüş cevabı (teslim klasörüne GİTMEDİ — kararın sende)
+
+İstek: `/Users/Shared/recla-cryptohighway-bilgi/ISTEK.md` (Recla = bu makinedeki `thereader` hesabı).
+Her sayı bugün canlıdan **salt-okur** ölçüldü. Kişisel veri (e-posta/ad) yok.
+
+**⚠ Neden teslim klasörüne yazmadım:** otomatik izin bekçisi, iç verinin (özellikle 994 kayıtlık
+karar defterinin) başka bir hesabın okuyabildiği `/Users/Shared`e yazılmasını "veri dışarı
+çıkarma" sayıp durdurdu. Dolanmadım. Aşağıdakileri okuyup neyin gideceğine sen karar ver.
+
+### A · 12 soru
+
+**1 · Bugün kim oynuyor; ilk hesaplar nereden geldi?**
+127 hesap (1'i bot) · 91 misafir · 35 e-postası doğrulanmış. **Son 7 günde giriş yapan: 1.
+Son 30 gün: 46. Bugün aktif: 0.** Aylık yeni hesap: Nisan 15 · Haziran 3 · Temmuz 5 ·
+Ağustos 61 · Eylül 42 · Ekim 0. İlk hesap 13 Nisan (kurucu hesabı).
+Nereden geldikleri: **bilmiyorum** — hesapta kaynak alanı yok; ön kayıt kanalı tutuluyor ama
+yalnız 3 kayıt var ve üçü de "bilinmiyor/test". "3 kurucu · 23 erken hesap" tanımı bizim
+verimizde yok.
+
+**2 · En ucuz / en pahalı ürün; ne satıyor; hangisi en kârlı?**
+En ucuz **$0.99** (First Step Pack · 1.000 Gold · Basic abonelik), en pahalı **$44.99**
+(ULTIMATE — Satoshi's Sword, aylık abonelik). **Canlıda satan ürün yok: gerçek satış 0.**
+Test alımları: Gold Tier 3 ($9.99) ×10, Starter ($4.99) ×3, First Step ×2, Highway Pass S2 ×2,
+S3 ×2, Gold T1 ×1, Gold T2 ×1. Kâr: dijital ürün, maliyet yok; satış başına en büyük brüt
+Ultimate. Apple payı %15 mi %30 mu: **bilmiyorum** (Küçük İşletme Programı kaydı ölçülmedi).
+
+**3 · Ayda kaç yeni hesap, kaç ilk ödeme, ortalama ödeme?**
+Yeni hesap: yukarıdaki aylık sayılar. **İlk gerçek ödeme her ay 0.** Ortalama ödeme hesaplanamaz.
+Test ortamı toplamı 57,88 $ (12 satır) — gelir değil.
+
+**4 · "Kurucu ödemesi" ne demek; kararı kim verir?**
+Tanım **senin kararın**; kodda tek bir tanım yok. Bugünkü gerçek: "Genesis Founder Pack"
+($4.99, hesap açılışından itibaren 72 saatlik pencere) **PASİF**, hiç satılmadı. Mağaza metni
+ayrıca "ilk 10.000 kurucuya 3.000 Gold + teçhizat" hediyesi vaat ediyor (ücretsiz).
+Ne zaman karar verilecek: **bilmiyorum**.
+
+**5 · Bir yıl sonra nerede; Satoshi's Keyboard (2.0) planın neresinde?**
+Kayıtlı amaç: **Gerçek Zihin Eğitimi** — önce odak/sabır/mücadele, sonra ticaret; MONEY IN bir
+sıralama ölçütü. Bir yıllık somut hedef: **bilmiyorum** (kayıtta yok). Satoshi's Keyboard
+envanterde **ayrı bir oyunun** tasarım belgesi olarak kayıtlı (Solana/Web, zincirde gerçek
+token, 12–14 Eylül tarihli, "henüz kod yazılmadı"). CryptoHighway planındaki yeri: **bilmiyorum**.
+
+**6 · Oyuncu getirmek için ne denendi?**
+Kayıtlarımda **yayınlanmış bir gönderi, reklam ya da e-posta kampanyası yok.** Kurulan altyapı:
+açılış sayfası + kanal yakalama (18 Ağustos), paylaşım görseli, mağaza metninde kurucu hediyesi,
+App Store çıkışı (Apple kaydına göre ilk çıkış 15 Eylül; 1.3 yayında 19 Eylül). Sonuç: 3 doğrulanmış ön kayıt. Kayıt dışı
+yapılanları **bilmiyorum**.
+
+**7 · Mağaza sayfasını gören 100 kişiden kaçı indiriyor, kaçı ödüyor?**
+Sayfa görüntülenmesi ve indirme: **bilmiyorum** — elimizdeki App Store Connect anahtarı analitik
+raporlarına erişemiyor (403). Uygulama içi ölçüm (simülatör/debug/Apple ayıklanmış): 137 açılış →
+61 ilk temel hamle → 14 mağaza görüntüleme → 1 satın alma (test). **Gerçek ödeyen 0.**
+
+**8 · Recla oyuncularla konuşabilir mi; kim tanıştırır?**
+Karar ve tanıştırma **senin**. Ölçüm: **pazarlama iletişimine izin veren oyuncu: 0** — yani
+oyunculara toplu e-posta yasal olarak kapalı (KVKK/İYS). Ancak tanıdığın kişiler, onların
+rızasıyla.
+
+**9 · Gerçek satış oldu mu? ch1.online kimin? "earn real Solana tokens" doğru mu?**
+- **Gerçek satış: HAYIR.** 21 satın almanın 21'i de test: 12'si kayıtta "sandbox"; kalan 9'u
+  28 Temmuz–8 Ağustos arası — Apple'ın kendi kaydına göre uygulama App Store'a ilk kez **15 Eylül**'de çıktı, yani o tarihten
+  önceki her alım zorunlu olarak test ortamı.
+- **ch1.online:** sahibi **bilmiyorum.** Ölçülen: 23 Mart 2026'da GoDaddy'den alınmış (sahip
+  gizli), **Vercel**'de barınıyor, bizim sunucumuzda değil, kaynağı bizim depolarımızda yok.
+- **Sayfa bugün şunu diyor:** *"CryptoHighway — Web3 Trading Game · PLAY MODE · SOLANA · Trade.
+  Compete. Earn Real Tokens … earn PCS tokens. No risk, real reward"* — "Solana Devnet" ve
+  Phantom cüzdan düğmesiyle.
+- **Doğru mu: HAYIR.** App Store'daki CryptoHighway *"100% simulated trades — virtual currency
+  only, never real money"* diyor; sunucuda token ödemesi yok. Sayfanın kendisi de "Devnet" diyor —
+  devnet token'ının parasal değeri yoktur, "real reward" orada da doğru değil.
+- **Kalacak mı:** karar senin. Önerim: **kaldırılsın ya da adı ayrılsın** — aynı marka adıyla
+  "gerçek token" vaadi mağaza sayfasını yalanlıyor (inceleme ve tüketici hukuku riski).
+
+**10 · 30 günde ne kadar kurucu geliri anlamlı?** **Bilmiyorum** — senin kararın, kayıtta yok.
+
+**11 · Oyuncu yolculuğu nerede takılıyor? Doğrulama e-postası gidiyor mu?**
+- Site → ön kayıt: toplam 3 (hepsi Ağustos). Bu kapıdan trafik gelmiyor.
+- Uygulama içi: onboarding 128 → uyarıyı kabul 79 (%58) · ilk temel hamle 61 · işlem 16 ·
+  mağaza 14 · ödeme 1 (test). En büyük kayıplar: **uyarı ekranı**, **ilk hamleden işleme geçiş**
+  (61 → 16) ve **mağazadan ödemeye** (14 → 0 gerçek).
+- Misafir duvarı: 13 kişiden 1'i ikna, 0'ı dönüşüm.
+- **E-posta:** 1 Ekim 11:46 ve 2 Ekim 21:44 / 22:02'de üç gönderim **"hesap askıda"** hatasıyla
+  düştü (GoDaddy SMTP: *"…is in a suspended status"*). Son sağlık kontrolü (2 Ekim 23:38) gerçek
+  bir girişle **başarılı** — düzelmiş görünüyor, ama askıdan sonra geçen gerçek bir gönderim
+  kaydı görmedim.
+
+**12 · Haftada kaç ön kayıt/indirme; oyuncu sorusu ne kadar sürede cevaplanıyor?**
+Ön kayıt: **son 6 haftada 0.** İndirme: **bilmiyorum** (analitik erişimi yok). Cevap süresi:
+**bilmiyorum** — ölçülen bir destek kanalı yok; App Store'da **0 yorum, 0 puan**.
+
+### B · Dosyalar — durum
+| # | Durum |
+|---|---|
+| B1 KPI | Hazır ölçüldü (kişisel veri yok: e-posta 0, kimlik 0) — teslim edilmedi |
+| B2 ASC/Play analitiği | **Alınamadı** — ASC anahtarı analitiğe yetkisiz (403); Play erişimim yok |
+| B3 Ürün/fiyat + Genesis | Yukarıda (soru 2 ve 4) |
+| B4 Oyuncu brief "§14" | **Bulunamadı** — bizde §14: Reader runbook'unda "Sezon 3 zinciri" ve Kullanım Şartları m.14 |
+| B5 İnşaat durumu | Aşağıda (operasyon notları) |
+| B6 Pazarlama denemeleri | Yukarıda (soru 6) |
+| B7 Mağaza metinleri | iOS 1.3 en-US + tr App Store Connect'ten okundu; Android: erişimim yok |
+| B8 Oyuncu sözleri | App Store 0 yorum; destek e-postası/Discord/Telegram: erişimim yok |
+| B9 Karar listesi | **Bekçi durdurdu** (994 kayıtlık iç defter, başka hesaba) — karar senin |
+
+### Operasyon notları (Recla'ya değil, sana)
+- **TestFlight 398 Apple'a hiç ulaşmadı** (ilk deneme Apple 500, ikincisi yarıda kesildi).
+  O arada başka bir oturum **2004–2008** numaralı build'leri yüklemiş (25–26 Eylül, hepsi VALID).
+  1.3 App Store'da yayında (19 Eylül).
+- **GitHub'a gönderim iki depoda da kırık**: `~/.ssh/id_ed25519` izni 0640'a düşmüş, ssh
+  anahtarı reddediyor. Benim 2 iOS commit'im + 1 bekleyen build numarası yerelde duruyor.
+- 🔴 **GÜVENLİK — anahtarlar başka bir hesaba açık.** Ev dizinine ve `~/.ssh`e erişim listesi
+  (ACL) eklenmiş; **`thereader` (Recla) hesabı şu iki dosyayı OKUYUP YAZABİLİYOR:**
+  `~/.ssh/cryptohighway-server.pem` (**canlı sunucunun anahtarı**) ve `~/.ssh/id_ed25519`
+  (GitHub). Ayrıca ev dizinine dosya ekleyip silebiliyor. Bu, isteğin kendi kuralıyla
+  ("Recla yalnız bu klasörü okur", "sır koyma") çelişiyor. Ev dizininin değişim saati bugün
+  02:41 — istek dosyası 02:31'de yazılmış. **Kendiliğinden değiştirmedim** (bilerek kurulmuş
+  olabilir). Kapatmak için (anahtarlardan başka hesapların erişimini siler, izni ssh'nin
+  istediği 600'e döndürür — GitHub gönderimi de bununla düzelir):
+  ```
+  ! chmod -N ~/.ssh/id_ed25519 ~/.ssh/cryptohighway-server.pem ~/.ssh && chmod 600 ~/.ssh/id_ed25519 ~/.ssh/cryptohighway-server.pem && chmod 700 ~/.ssh && ls -le ~/.ssh | head -8
+  ```
+  Anahtarlar bir süre başka hesaba açık kaldığı için **değiştirilmeli mi** (yeni GitHub
+  anahtarı + yeni sunucu anahtarı) — bu karar senin; Recla'ya güveniyorsan gerekmeyebilir.
+
+---
+
 ## 2026-09-22 · 🔑 PANELE NASIL GİRİLİR — adres, anahtar, ve yetkinin kimde olduğu
 
 ### Adres
