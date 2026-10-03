@@ -1,3 +1,25 @@
+## 2026-10-03 · 📮 POSTA — P1 push · P2 askı sonrası e-posta (sonuç Recla kayıt klasöründe)
+
+**P1 · Push yeniden denendi.** Anahtar izni 600'e dönmüş, GitHub artık tanıyor.
+`~/.ssh` erişimi senin kararınla olduğu gibi kaldı (21.309).
+- **Sunucu: GÖNDERİLDİ** (`be64920..e84681c`).
+- **iOS: REDDEDİLDİ** — deponun kendi nöbetleri, 335'ten **2 kırmızı** (önceki denemede 4'tü):
+  `build_borcu` (bu daldan TestFlight build'i atılmadı) ve `paralel_kulvar --strict` (bu
+  makinede swiftc bir sınama programını bağlayamıyor; benim dosyalarımla ilgisiz, önceden var).
+  Nöbetleri atlamadım. 3 commit yerelde bekliyor.
+- Push öncesi iki yarım iş kapandı: bayat `398` build numarası geri alındı (Apple'da yok;
+  başka oturum 2004–2008 yüklüyor) ve sinyal nöbetinin yeşili artık sayı basıyor.
+
+**P2 · Askı sonrası ilk gerçek e-posta: GİTTİ.** Gerçek doğrulama postalarıyla aynı yol,
+alıcı **yalnız support@cryptohighway.app**. 00:41:33 UTC · mesaj kimliği
+`<995f698e-f033-8dc2-b46a-345d8b09f0fc@cryptohighway.app>` · sunucu `250 … mail accepted
+for delivery` · 4,7 sn. **Sınır:** sunucunun kabul ettiğini gördüm; gelen kutusuna düştüğünü
+göremiyorum — support@ kutusunda "CryptoHighway SMTP deneme" konulu mektuba bakmak gerek.
+
+Sonuç dosyası (Recla okur): `/Users/Shared/recla-komut/kayit/claude-ustareader-2026-10-03.md`
+
+---
+
 ## 2026-10-03 · 📋 RECLA'NIN BİLGİ İSTEĞİ — 12 sorunun ölçülmüş cevabı (Reader onayıyla SÜZÜLMÜŞ kopya teslim edildi: teslim/cevap-recla.md · 03:04 — operasyon notları ve B9 hariç)
 
 İstek: `/Users/Shared/recla-cryptohighway-bilgi/ISTEK.md` (Recla = bu makinedeki `thereader` hesabı).
