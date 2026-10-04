@@ -1,3 +1,20 @@
+## 2026-10-05 · ✅ PLAN KLASÖRÜ TAM — kalan 9 dosya da yerinde (27 `.md`)
+
+**İstediğin:** *"koy — 9 dosyanın hepsini aynı yolla geri koy (cp -n, üzerine yazma yok), sonra
+ls -l ~/.claude/plans/*.md göster."*
+
+- Geri koymadan önce ayar yeniden okundu: `cleanupPeriodDays` = **3650**.
+- **"Hangi sürüm" sorusu yok:** 9 dosyanın her biri için bütün kopyalar bayt bayt aynı —
+  6'sı yedek klasörü = git = iOS deposundaki ayna = uzayzihin; 3'ü git = ayna = uzayzihin.
+- `cp -n` (üzerine yazma yok): 6'sı yedek klasöründen, 3'ü git'ten çıkarılan kopyadan.
+  **9/9** kaynağıyla bayt bayt aynı.
+- Plan deposu artık git'e göre **tam**: silinmiş dosya kalmadı. Tek fark `selam-vast-kay.md` —
+  sinyal paneli planının bugünkü hâli git'e hiç kaydedilmemiş (21 Eylül'den beri yalnız
+  diskte). Dokunmadım; söylersen kaydederim.
+- `ls -l ~/.claude/plans/*.md` → **27 dosya** (18 + 9). ARSIV hâlâ yalnız yedek klasöründe.
+
+---
+
 ## 2026-10-05 · 🛡 PLAN KLASÖRÜ — silen mekanizma kapatıldı, 12 dosya yerinde
 
 **Sıra senin dediğin gibi yürüdü: önce ayar, ayar doğrulanınca dosyalar.**
