@@ -1,3 +1,15 @@
+## 2026-10-05 · 💾 selam-vast-kay.md kayda girdi — plan deposu tamamen temiz
+
+**İstediğin:** *"kaydet — selam-vast-kay.md'yi plan deposuna commit et, yalnız o dosya."*
+
+- Kayıt `c685cd5`: **yalnız** `selam-vast-kay.md` (151 satır eklendi, 174 çıktı).
+- Kaydedilen: **SİNYAL PANELİ** planı (21 Eylül). Önceki hâli — **SAHİCİLİK SALDIRISI** planı
+  (15 Eylül) — kaybolmadı, git geçmişinde duruyor.
+- Plan deposu: **69 kayıt**, git'e göre fark **sıfır** — diskteki her plan dosyası kayıtta.
+- Hatırlatma: bu deponun uzak kopyası yok; koruma hâlâ yalnız bu diskte.
+
+---
+
 ## 2026-10-05 · ✅ PLAN KLASÖRÜ TAM — kalan 9 dosya da yerinde (27 `.md`)
 
 **İstediğin:** *"koy — 9 dosyanın hepsini aynı yolla geri koy (cp -n, üzerine yazma yok), sonra
