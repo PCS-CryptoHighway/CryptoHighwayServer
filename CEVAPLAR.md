@@ -1,3 +1,27 @@
+## 2026-10-05 · ☁️ PLAN DEPOSU GitHub'da — son kayıt 78fc73b, iki taraf eşit
+
+**İstediğin:** *"SSH'ye çevir: origin'i git@github.com:PCS-CryptoHighway/sk-plans.git yap, git push
+-u origin HEAD, sonra git ls-remote origin ile GitHub'daki son kaydın 78fc73b olduğunu göster."*
+
+- `origin` → `git@github.com:PCS-CryptoHighway/sk-plans.git` (SSH). Şifre/token devreye girmedi,
+  anahtar parola sormadı.
+- Gönderim: `HEAD -> master` (yeni dal), çıkış 0. Yerel `master` artık `origin/master`'ı izliyor.
+- `git ls-remote origin`:
+
+      78fc73b18dcdf6d52c85d873859ebcee43ba9dc4	HEAD
+      78fc73b18dcdf6d52c85d873859ebcee43ba9dc4	refs/heads/master
+
+  Yerel son kayıt `78fc73b18dcdf6d52c85d873859ebcee43ba9dc4` — **birebir aynı**. İki tarafta da
+  70 kayıt; `master...origin/master` (ileride/geride kayıt yok).
+- Gönderimden önce yeni kayıt (`78fc73b`) da tarandı: 1 eşleşme — **yanlış alarm**. Eşleşen,
+  benim deftere yazdığım tarif cümlesi (`adres://ad:parola@`); "parola" kelimesinin kendisi.
+  Gerçek sır yok.
+
+**Bundan sonra:** plan deposuna düşen her kayıt GitHub'a da gönderilir ve `ls-remote` ile
+eşitliği doğrulanır.
+
+---
+
 ## 2026-10-05 · 🔐 PLAN DEPOSU → GitHub: GİRİŞ GEREKİYOR (hiçbir şey gönderilmedi)
 
 **Adım adım:**
