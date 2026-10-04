@@ -1,3 +1,48 @@
+## 2026-10-05 · 🛡 PLAN KLASÖRÜ — silen mekanizma kapatıldı, 12 dosya yerinde
+
+**Sıra senin dediğin gibi yürüdü: önce ayar, ayar doğrulanınca dosyalar.**
+
+| Adım | Sonuç | Kanıt |
+|---|---|---|
+| 1 · `"cleanupPeriodDays": 3650` | eklendi | yedek `~/.claude/settings.json.yedek-2026-10-05` (sha256 eski dosyayla aynı) · değişen **tek satır** (+29 bayt) · öteki **22 ayar birebir aynı** · python3 okuması **3650** |
+| 2 · 12 dosya plan klasörüne | `cp -n` — üzerine yazma yok | **12/12** yedekle bayt bayt aynı |
+| 3 · ARSIV | yalnız `/Users/Shared/sk-plans-yedek` (646.876 bayt) | plan klasöründe yok |
+| 4 · `ls -l ~/.claude/plans/*.md` | **18 dosya** | 12 geri gelen (tarihleri bugün 00:58) + 6 hiç gitmeyen |
+
+### Kök sebep — tahminin doğru, artık kodla kesin (eminim)
+Claude Code'un kendi programının içine baktım (sürüm 2.1.289; 4 Ekim 23:23'te kendiliğinden
+güncellenmiş — plan klasöründeki son silme 11 dakika sonra, 23:34):
+- Kesim tarihi = **şimdi − `cleanupPeriodDays` gün**; ayar yoksa 30.
+- Plan temizliği `~/.claude/plans` içindeki **her `.md`'yi**, son değişiklik tarihi kesimden
+  eskiyse siler. Her oturum açılışında çalışır, ekrana bir şey yazmaz — kayıtlarda silme
+  komutu bulunmamasının sebebi bu.
+- Yalnız klasörün kendisindeki `.md`'lere bakıyor: alt klasörler (`fazlar/`) ve
+  `defter-hukumleri.jsonl` bu temizliğe girmiyor.
+- 3650 ile kesim ~Ekim 2016'ya çekildi. Programın kendi ipucu metni de aynı sayıyı öneriyor
+  ("3650 for ~10 years").
+
+**Ayarı ezen başka dosya yok:** ev dizini + `/Users/Shared` tarandı (10 ayar dosyası); anahtar
+yalnız bizimkinde, kurumsal ayar yok.
+
+### Bu ayar olmasaydı
+Kalan 6 dosya da sıradaydı (dokunulmazlarsa): üç tasarım planı (10 Eylül) **10 Ekim'de**,
+`vizyon-her-yuzey` 15 Ekim'de, `PLAN.md` 18 Ekim'de, `selam-vast-kay` 21 Ekim'de giderdi.
+
+### Bedeli ve bilmediğim
+- Aynı ayar konuşma kayıtlarını da 10 yıl tutar: bugün **3.858 kayıt, 3,7 GB**. En eskisi
+  22 Nisan — yani 30 günlük kural kayıtları zaten silmiyormuş; **nedenini ölçmedim**. Disk
+  dolarsa bu sayı düşürülür.
+- 10 Eylül'de F26'nın üç kaynağının iz bırakmadan kaybolması da büyük olasılıkla aynı
+  temizlikti — **doğrulamadım**.
+
+### Hâlâ plan klasörü dışında (istemedin, dokunmadım)
+Yedek klasöründe duran 6 dosya plan klasöründe yok: **continue-nifty-pnueli** (onayladığın
+plan, T14) · **selam-snug-tower** (para kazanma ana planı) · continue-adaptive-nebula ·
+selam-bubbly-quiche · selam-polymorphic-sonnet · selam-rippling-raccoon. Ayrıca yalnız
+git'te: kusak-0-pr · play-listeleme-uyum-paketi. Söylersen aynı yolla (`cp -n`) geri koyarım.
+
+---
+
 ## 2026-10-05 · 🗂 PLAN YEDEĞİ — 19 dosyanın 19'u bulundu (`/Users/Shared/sk-plans-yedek/`)
 
 **Sonuç:** istediğin 19 dosyanın hepsi yedek klasöründe. Kopyalama `cp -n -p` ile yapıldı:
