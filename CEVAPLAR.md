@@ -1,3 +1,37 @@
+## 2026-10-05 · 🗂 PLAN YEDEĞİ — 19 dosyanın 19'u bulundu (`/Users/Shared/sk-plans-yedek/`)
+
+**Sonuç:** istediğin 19 dosyanın hepsi yedek klasöründe. Kopyalama `cp -n -p` ile yapıldı:
+üzerine yazma yok, taşıma yok, silme yok.
+
+| Kaynak | Dosya |
+|---|---|
+| Plan klasöründen doğrudan | 6: continue-nifty-pnueli · continue-adaptive-nebula · selam-bubbly-quiche · selam-polymorphic-sonnet · selam-rippling-raccoon · selam-snug-tower |
+| Plan klasöründen silinmişti → **git geçmişinden** tam içerikle | 12: canli-rapor-money-in · before-recla-plan · gercek-zihin-egitimi · giris-zinciri-scout · icerik-uretimi · kulliyat-sindirim · piksel-plani · referans-analizi-43 · selam-nifty-canyon (+3 ajan) |
+| **Oturum kaydından yeniden kuruldu** | 1: ARSIV-continue-nifty-pnueli |
+
+**12 dosyanın sürümü kesin en günceli:** git, iOS deposundaki `Yedek/plans-aynasi` ve
+`uzayzihin` hesabının plan klasörü — üç ayrı kopya **bayt bayt aynı** (sha256 eşit).
+
+**ARSIV'in hikâyesi (oturum kaydından):** 3 Eylül 02:26'da plan bölünürken
+`continue-nifty-pnueli.md`'nin başına 14 satırlık arşiv başlığı eklenip ARSIV yapıldı. 4 Eylül'de
+senin T14 hükmün (*"hayır planları karıştırma, continue-nifty-pnueli.md buna dokunma"*) üzerine plan
+`tail -n +15` ile asıl adına geri taşındı ve ARSIV kaldırıldı. Yeniden kurulan dosya = o başlık
+(kayıttaki betikten birebir) + bugünkü plan gövdesi → **646.876 bayt, kayıtlı boyutla birebir**;
+ters sınama da tutuyor.
+
+### ⚠ Bilmen gerekenler
+- **Plan klasöründen dosyalar kayboluyor, hâlâ:** başlarken 14 dosya eksikti, bir saat sonra 21.
+  Son değişiklik 4 Ekim 23:34. Ben hiçbir şey silmedim (yalnız kopyaladım ve okudum).
+  Kopyaların bir kısmı `uzayzihin` hesabının plan klasöründe duruyor. Kimin kaldırdığını
+  **bilmiyorum**; ölçülen: plan klasörünün erişim listesinde `thereader` hesabının ve `admin`
+  grubunun **dosya silme yetkisi** var.
+- **Bu bilgisayarda Time Machine de yerel anlık yedek de yok.** Plan dosyalarının emniyet ağı
+  yalnız git, onun da uzak kopyası yok.
+- Bu hesabın plan klasöründe artık yalnız 6 `.md` var; hafızamın "önce bunu aç" dediği
+  `canli-rapor-money-in.md` de gitmiş. İstersen 12 dosyayı git'ten yerine geri koyarım.
+
+---
+
 ## 2026-10-03 · 📮 POSTA — P1 push · P2 askı sonrası e-posta (sonuç Recla kayıt klasöründe)
 
 **P1 · Push yeniden denendi.** Anahtar izni 600'e dönmüş, GitHub artık tanıyor.
