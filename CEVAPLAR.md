@@ -1,3 +1,33 @@
+## 2026-10-05 · 🔐 PLAN DEPOSU → GitHub: GİRİŞ GEREKİYOR (hiçbir şey gönderilmedi)
+
+**Adım adım:**
+1. `git remote -v` → **boştu**: önceden `origin` yoktu, dokunulacak bir şey yoktu.
+2. `origin` eklendi: `https://github.com/PCS-CryptoHighway/sk-plans.git`.
+3. `git push -u origin HEAD` → **"Repository not found"** (çıkış 128). Git'in giriş sormasını
+   kapattım; şifre/token yazılmadı.
+4. `ls-remote`: uzak depo **boş** — eşitlik henüz yok. Yerelde son kayıt `78fc73b`.
+
+**Ne demek:** depo özel; GitHub bu Mac'in HTTPS girişini (anahtar zinciri) bu depoya yetkili
+görmedi — ya giriş yok ya da başka bir hesaba ait. Hangisi olduğunu anahtar zincirine bakmadan
+ayıramam; bakmadım.
+
+**Gönderimden önce yapılan:** deponun bütün geçmişi sır için tarandı (47,7 MB) — **0 bulgu**;
+her tarama kalıbı sahte sırla sınandı (parolalı adres kalıbı ilk hâlinde kördü, düzeltildi).
+Kararın hüküm defterinde: 21.312.
+
+### Seçenek A — senin terminalinde, verdiğin HTTPS adresiyle
+    cd ~/.claude/plans && git push -u origin HEAD
+GitHub kullanıcı adı + **token** ister (hesap şifresini kabul etmez). Hiç sormadan yine
+"Repository not found" derse: anahtar zincirinde bu depoya yetkisi olmayan bir hesabın girişi
+kayıtlı demektir.
+
+### Seçenek B — giriş gerektirmez (senin onayınla)
+Bu Mac'in SSH anahtarı (sunucu deposunu gönderen anahtar) yeni depoyu **okuyabiliyor** —
+sınadım. "SSH'ye çevir" dersen adresi `git@github.com:PCS-CryptoHighway/sk-plans.git` yapar ve
+gönderirim; şifre/token hiç devreye girmez. Yazma izni ancak gönderimde kesinleşir.
+
+---
+
 ## 2026-10-05 · 💾 selam-vast-kay.md kayda girdi — plan deposu tamamen temiz
 
 **İstediğin:** *"kaydet — selam-vast-kay.md'yi plan deposuna commit et, yalnız o dosya."*
