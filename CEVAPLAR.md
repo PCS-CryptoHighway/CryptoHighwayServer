@@ -39,7 +39,8 @@ Kalan 6 dosya da sıradaydı (dokunulmazlarsa): üç tasarım planı (10 Eylül)
 Yedek klasöründe duran 6 dosya plan klasöründe yok: **continue-nifty-pnueli** (onayladığın
 plan, T14) · **selam-snug-tower** (para kazanma ana planı) · continue-adaptive-nebula ·
 selam-bubbly-quiche · selam-polymorphic-sonnet · selam-rippling-raccoon. Ayrıca yalnız
-git'te: kusak-0-pr · play-listeleme-uyum-paketi. Söylersen aynı yolla (`cp -n`) geri koyarım.
+git'te 3 dosya: KARNE · kusak-0-pr · play-listeleme-uyum-paketi (plan deposu `git status`:
+9 eksik). Söylersen aynı yolla (`cp -n`) geri koyarım.
 
 ---
 
