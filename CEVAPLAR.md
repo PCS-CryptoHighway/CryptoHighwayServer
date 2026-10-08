@@ -1,3 +1,22 @@
+## 2026-10-08 · 🔎 CANLI SAYIM — rozet pasifi sahipliği + LFA hasat (salt okur)
+
+Araç: `tools/prod-yaz/pasif-sahiplik-oku.js` (yalnız toplam basar). Birim P1X (oyunun sanal parası).
+
+| Soru | Sonuç |
+|---|---|
+| 1 · UserBadge satırı / pasif dolu | **4 / 4** — hepsi LFA (slot 1): OMEGATSU_MASTER 2 · PRISM_REFRACTOR 1 · ULTIMATE_MASTER 1 |
+| 2 · Sahipsiz pasif | **0** |
+| 3 · LFA'da ≥3 eşya kuşanan | **5** |
+| 4 · Son 30 gün hasat ödemesi | **206** ödeme, 5 kullanıcı · kayıtlı tutar min 1 · medyan 3.810.767.106.033 · p95 8.904.782.303.631 · max 59.335.232.926.166 · toplam 946.596.507.869.059 |
+| 4 · Ham ödül dağılımı | **ölçülemedi** — kayıt bonuslu tutarı tutuyor (yukarıdaki sayılar bonuslu) |
+| 4 · ULTIMATE_MASTER bonuslu ödeme / ek tutar | **ölçülemedi** — bonus payı ve ödeme anındaki kuşanım kayda düşmüyor. Tahmin (bugünkü kuşanıma göre): **0 ödeme / 0** — bonusu olan 2 kullanıcının 30 günde hasadı yok |
+| 5 · Sahipsiz pasiflilerin ek tutarı | **0** (sahipsiz pasifli kullanıcı yok) |
+
+Kodda görülen kayıt boşluğu: `lfa.service.ts` hasat ödemesini yalnız bonuslu tutarla yazıyor;
+açıklamadaki "combo consumed" sayısı da bonuslu tutar. Ham ödül hiçbir yerde saklanmıyor.
+
+---
+
 ## 2026-10-05 · ☁️ PLAN DEPOSU GitHub'da — son kayıt 78fc73b, iki taraf eşit
 
 **İstediğin:** *"SSH'ye çevir: origin'i git@github.com:PCS-CryptoHighway/sk-plans.git yap, git push
