@@ -32,7 +32,40 @@
 
 ---
 
-## ⟶ SONRAKİ ADIM (2026-11-24 · 🧾 **SİNYAL EKRANI KUSURLARI KAPANDI — yüzde · etiket · kilit sebebi · kilit baypası**)
+## ⟶ SONRAKİ ADIM (2026-11-24 · 🚪 **PUSH KAPISI: 7 KIRMIZIDAN 5'İ KAPANDI — kalan ikisi Reader'da**)
+
+**DURUM:** iOS `inis/gorsel-1` GitHub'ın **8 kayıt önünde**, hiçbiri gönderilmedi
+(son `a479ea62`). Tam nöbet takımı: 337 nöbetten **2 kırmızı**, ikisi de Reader kararı.
+
+**Kapananlar (bu tur):**
+- `strings_doctor` C8 **90→71** (19 ham `Text("…")` → `AppLocale.t`; cihaz dilinden çözülüyordu,
+  uygulama dilini dinlemiyordu) · C12 **5→1** (MarketProvenanceLine'ın kayıtlı "BİLEREK
+  ÇEVRİLMEZ" kararı 8 satırlık pencerede görünmüyordu → `[K-BLOK]`/`[K]`) · C4 710→701 · C20 değişmedi.
+- `paralel_kulvar --strict` — **"swiftc bağlayamıyor" tanısı YANLIŞTI**: çıktı sabit
+  `/tmp/pk_guard_probe`'a yazılıyordu, dosyanın sahibi `uzayzihin` (bugün 04:56) → bu hesap
+  üzerine yazamıyordu. Her koşum kendi geçici klasörü. Mutasyon 25/25.
+- `dinamik_tip` 2095→2092 (kilit sebebi metinleri ölçekli punto) · `olu_tap` (pencere yazısı
+  doğrudan kilide bağlı) · `para_yuzeyi_dili` **18→7 kilitlendi** · `doktrin_sesi` D6 2→0
+  ("Apple ID" → "Apple Account / Apple Hesabı"; ⚠ bu kırmızı oturumdan ÖNCE de vardı).
+
+**Kalan iki kırmızı — READER:**
+1. **C12 "THE DEEP ASKS FOR A KEYBOARD · THE DŌJŌ DROPS THEM"** — halka adları ambargosu
+   (§11 S3) Reader'ın açık sorusu. Üç yol: (a) İngilizce kalsın + mühür, (b) TR'ye çevrilsin,
+   (c) halka adı çıksın, cümle yeniden yazılsın. Karar gelene dek mühürsüz.
+2. **`build_borcu` — İKİ PARALEL iOS HATTI.** ASC (salt okur, bugün): 1.3 **READY_FOR_SALE**
+   (19 Eylül) · Apple'a **2009–2017** yüklenmiş, son **2017 dün (23 Kasım)**, hepsi VALID. Ama
+   GitHub'da HİÇBİR iOS dalı 19 Eylül'den beri ilerlemedi ve benim dalım 2008'in ötesinde build
+   almadı → o build'ler GitHub'da olmayan bir kopyadan çıkıyor (kaynağı bulunamadı;
+   `/Users/thereader/.../CryptoHighway-SatoshisKeyboard-IOS` değil — o 1.2 · build 272).
+   Bu daldan 2018 yüklemek o hattın işini taşımayan bir "en yeni build" doğurur →
+   **build ALINMADI**. Reader: hangi hat asıl?
+
+**BACKLOG'a:** Kullanım Koşulları metni "Settings → Apple ID → Subscriptions" diyor
+(hukuki metin, eski Apple adı — Reader/SKILL kararıyla güncellenir).
+
+---
+
+## ⟶ ÖNCEKİ (2026-11-24 · 🧾 **SİNYAL EKRANI KUSURLARI KAPANDI — yüzde · etiket · kilit sebebi · kilit baypası**)
 
 **DURUM:** iOS `inis/gorsel-1` **yerel commit `16665332`** (sıfır yalanı `8413b39e`'nin üstünde).
 Push yapılmadı — kapı aynı 3 kırmızıyla kapalı (aşağıdaki bloğa bak).
@@ -14891,6 +14924,12 @@ alımı `starter_099` penceresini yakıyordu (§1.6.1, 3 mutasyon).
 ---
 
 ## BACKLOG (sırası gelmedi, unutulmadı)
+
+- **TU-1 · Kullanım Koşulları eski Apple adı (2026-11-24).** `TermsOfUseSheet.swift` abonelik
+  iptal yolunu "Settings → Apple ID → Subscriptions" diye yazıyor; Apple'ın bugünkü adı
+  Apple Account. Hukuki metin — kendiliğinden değiştirilmedi (D6 yalnız .strings tarar).
+- **SD-2 · Sunucu kilit mesajı (2026-11-24).** `checkExecuteGate` oyuncuya "The Reader has not
+  opened execute today." gönderiyor: operatörün adını söylüyor ve TR oyuncuya da İngilizce gidiyor.
 
 - **SD-1 · `strings_doctor` KOF MESAJ (2026-11-24).** Taban son kullanma tarihi geçince
   araç "🔴 CIRCIR KIRILDI — kilitlenmiş bir sayı YÜKSELDİ" basıyor; ölçümde 14 sınıfın

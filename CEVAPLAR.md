@@ -1,3 +1,31 @@
+## 2026-11-24 · 💰 MONEY-IN — sinyal ekranı dürüstleşti · push kapısında 2 soru sende
+
+**Yapılan (iOS `inis/gorsel-1`, 5 yeni kayıt, GitHub'a GİTMEDİ):**
+1. **Sıfır yalanı:** sinyal gelmemişken ekran "0.00 · Nötr" yazıyordu, gerçek bir hüküm
+   gibi. Artık "— · Veri yok". Sunucunun yazdığı gerçek sıfır yine "Nötr" der.
+2. **Sinyal ekranı:** "%22.0" → "%22" · "Spot btc" → "Spot BTC" · geçmiş kartı 22.5'i 22'ye
+   kesiyordu · işlem kilitliyken sebep artık yazıyor · geçmiş kartındaki düğme ve uygulama
+   penceresi kilidi aşmıyor (sunucu zaten reddediyordu — kayıp yoktu, ekran yalanı vardı).
+3. **19 metin** (sinyal · terminal/ödeme · şifre) uygulama dilini değil cihaz dilini
+   dinliyordu → düzeltildi. Ödeme hatası metni "Apple ID" yerine "Apple Hesabı" diyor.
+4. Push kapısının 7 kırmızısından 5'i kapandı. Biri yanlış teşhis edilmişti: "swiftc bu
+   makinede bağlayamıyor" değil, `/tmp`'deki bir dosyanın sahibi `uzayzihin` hesabıydı.
+
+**Sende bekleyen 2 karar:**
+
+**① "THE DEEP ASKS FOR A KEYBOARD · THE DŌJŌ DROPS THEM"** — Terminal'de klavyesi olmayan
+oyuncunun gördüğü satır. "THE DEEP" bir halka adı ve halka adları ambargoda (senin açık
+sorun). Üç yol: (a) İngilizce kalsın, (b) Türkçeye çevrilsin, (c) halka adı çıksın, cümle
+yeniden yazılsın. Bu cevap gelene dek dil kapısı kırmızı kalır.
+
+**② İki paralel iOS hattı.** Apple'a son iki ayda **2009–2017** build'leri yüklenmiş (son: dün,
+23 Kasım), ama GitHub'daki hiçbir iOS dalı 19 Eylül'den beri ilerlemedi. O build'ler başka
+bir hesaptaki kopyadan çıkıyor (`uzayzihin` olabilir; okuyamadım). Benim dalımdan 2018
+yüklersem, o hattın iki aylık işini taşımayan bir "en yeni build" doğar — bu yüzden
+**build almadım**. Hangi hat asıl? (1.3 App Store'da yayında: READY_FOR_SALE, 19 Eylül.)
+
+---
+
 ## 2026-10-08 · 🔎 CANLI SAYIM — rozet pasifi sahipliği + LFA hasat (salt okur)
 
 Araç: `tools/prod-yaz/pasif-sahiplik-oku.js` (yalnız toplam basar). Birim P1X (oyunun sanal parası).
