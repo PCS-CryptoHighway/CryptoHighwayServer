@@ -32,7 +32,41 @@
 
 ---
 
-## ⟶ SONRAKİ ADIM (2026-11-24 · 🕳 **SIFIR YALANI KAPANDI — veri yokken "0.00 · Neutral" yerine "— · No data"**)
+## ⟶ SONRAKİ ADIM (2026-11-24 · 🧾 **SİNYAL EKRANI KUSURLARI KAPANDI — yüzde · etiket · kilit sebebi · kilit baypası**)
+
+**DURUM:** iOS `inis/gorsel-1` **yerel commit `16665332`** (sıfır yalanı `8413b39e`'nin üstünde).
+Push yapılmadı — kapı aynı 3 kırmızıyla kapalı (aşağıdaki bloğa bak).
+
+**Neydi (dördü de "aynı şeyi iki yerde iki kuralla söylemek"):** ana kart yüzdeyi
+`"%\(Double)"` ile "%22.0" basıyordu, geçmiş kartı `Int()` ile 22.5'i 22'ye KESİYORDU ·
+`"Spot \(symbol)"` büyük harfsizdi ("Spot btc") · sunucu `canExecute.message`
+gönderiyordu, ekran basmıyordu (kilit sessiz) · geçmiş kartının "güncel sinyali incele"
+düğmesi ve uygulama penceresi kilide bakmıyordu. ⚠ Sunucu kilidi UYGULUYOR
+(`executeSignal` → `checkExecuteGate` → 403 EXECUTE_BLOCKED): kayıp yoktu, ekran yalanı vardı.
+
+**Ne yapıldı:** saf çekirdek `SinyalDagilimSatiri` (yüzde · sembol · etiket · kilit ·
+sebep) · kilit kararı tek kaynak `signalVM.isExecuteBlocked` / `executeBlockReason` ·
+üç kapı ona bağlı (ana kart sebebi çiziyor · geçmiş düğmesi kilitliyken sebebe dönüyor ·
+pencere onayı kapanıyor + ayrı `guard`) · `signal.execute.lockedFallback` EN/TR.
+
+**Kanıt:** sınav 19/19 · nöbet `sinyal_ekran_guard.py` Y1–Y8 (ikiz taraması 733 dosya) ·
+mutasyon 13/13 + kontrol (`reports/sinyal-ekran/`) · BUILD SUCCEEDED · komşu
+`sinyal_borusu` + `sifir_yalani` + `sinyal_tazelik` temiz.
+**Yanılgı kayda geçti:** pencere eylemini tek `guard isValid, !kilit` yapınca komşu
+`sinyal_borusu` Y1 kırıldı (birebir `guard isValid else { return }` + `onExecute(x)`
+arıyor). Komşu gevşetilmedi; kilit ayrı `guard` satırına alındı, M9b mutasyonu eklendi.
+
+**Sunucu notu (copy, SKILL yetkisi):** kilit mesajı "The Reader has not opened execute
+today." — oyuncuya operatörün adını söylüyor ve TR oyuncuya da İngilizce gidiyor.
+
+**SONRAKİ ADIM:** push kapısını açmak. (1) `strings_doctor`: C12 5→0 (döndürülen ham
+cümle) ve C8 90→74 (ham `Text("nesir")`) — borç ERİTİLİR, tarih kaydırılmaz.
+(2) `paralel_kulvar --strict` swiftc bağlama hatası. (3) TestFlight build (> 2008) —
+sinyal tazeliği + sıfır yalanı + ekran kusurları oyuncuya ancak build'le ulaşır.
+
+---
+
+## ⟶ ÖNCEKİ (2026-11-24 · 🕳 **SIFIR YALANI KAPANDI — veri yokken "0.00 · Neutral" yerine "— · No data"**)
 
 **DURUM:** iOS'ta kapandı, `inis/gorsel-1` dalında **yerel commit `8413b39e`**; push
 öncesi nöbet 3 kırmızıyla reddetti (aşağıda). Sunucuda değişiklik yok.
