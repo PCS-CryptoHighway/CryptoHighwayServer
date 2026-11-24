@@ -1,4 +1,4 @@
-# DURUM.md — save point (son güncelleme: 2026-09-21)
+# DURUM.md — save point (son güncelleme: 2026-11-24)
 
 > **Yeni oturum buradan devam eder.** Bu dosyayı oku, `AKTİF GÖREV`in
 > altındaki `SONRAKİ ADIM`ı al ve yürüt — soru sorma, plan yapma, başla.
@@ -29,6 +29,46 @@
 
 ---
 ---
+
+---
+
+## ⟶ SONRAKİ ADIM (2026-11-24 · 🕳 **SIFIR YALANI KAPANDI — veri yokken "0.00 · Neutral" yerine "— · No data"**)
+
+**DURUM:** iOS'ta kapandı, `inis/gorsel-1` dalında **yerel commit `8413b39e`**; push
+öncesi nöbet 3 kırmızıyla reddetti (aşağıda). Sunucuda değişiklik yok.
+
+**Neydi:** sinyal kartı (`Probabilities.swift`) ve uygulama penceresi
+(`ApplySignalSheet.swift`) MTPI/LTPI'yi `signalData?.mtpiValue ?? 0` diye okuyordu.
+Sinyal gelmemişken (yükleniyor · ağ hatası · çözülemeyen yanıt) ekran gerçek bir
+nötr hüküm gibi "0.00 · Neutral" basıyordu.
+
+**Ne yapıldı:** saf çekirdek `SinyalOlcekOkumasi` (nil = veri yok · 0 = sunucunun
+gerçek nötrü, SİLİNMEZ) · iki ekran çekirdeğe bağlandı · `signal.macro.noData`
+EN "No data" / TR "Veri yok".
+
+**Kanıt:** davranış sınavı 11/11 · nöbet `sifir_yalani_guard.py` Y1–Y5 temiz (ikiz
+taraması 732 dosya, başka yerde yok) · mutasyon 7/7 + kontrol (karne
+`reports/sifir-yalani/`) · BUILD SUCCEEDED (üç dosyanın .o çıktısı doğrulandı) ·
+komşu `sinyal_tazelik` + `sinyal_borusu` temiz.
+
+**Push'u durduran 3 kırmızı — hiçbiri bu işten değil:**
+1. `build_borcu` — bu daldan TestFlight build'i yok (Ekim'den beri).
+2. `paralel_kulvar --strict` — bu makinede swiftc bir sınama programını bağlayamıyor (Ekim'den beri).
+3. `strings_doctor --strict` — **YENİ, TAKVİMDEN:** C8 (ham `Text("nesir")`, hedef 74, bugün 90)
+   ve C12 (döndürülen ham cümle, hedef 0, bugün 5) borç tabanlarının son günü
+   **2026-10-31**ydi. 14 sınıfın 14'ü tabanla EŞİT, hiçbir sayı yükselmedi.
+   ⚠ Aracın son satırı "kilitlenmiş bir sayı YÜKSELDİ" diyor — YANLIŞ AD: sebep
+   süre dolumu, sayı artışı değil (kof mesaj → BACKLOG).
+
+**SONRAKİ ADIM:** ekran kusurları — `%22.0` biçimi · `Spot btc` · kilit sebebinin
+yazılmaması · geçmiş kartının "uygula" düğmesinin kilidi baypas etmesi. Ardından
+push kapısını açmak için: C8 90→74 ve C12 5→0 borç eritme (tarih kaydırmak YASAK —
+taban eriyen borçtur) + TestFlight build (sinyal tazeliği + sıfır yalanı oyuncuya
+ancak build'le ulaşır).
+
+**Not (iki ay boşluk):** 2026-10-05…10-08 işleri (plan klasörü kurtarma ·
+`cleanupPeriodDays` 3650 · plan deposu GitHub'a · canlı pasif/hasat sayımı) bu
+dosyaya işlenmemişti; kayıtları `CEVAPLAR.md` ve hüküm 21.310–21.312'de.
 
 ---
 
@@ -14817,6 +14857,14 @@ alımı `starter_099` penceresini yakıyordu (§1.6.1, 3 mutasyon).
 ---
 
 ## BACKLOG (sırası gelmedi, unutulmadı)
+
+- **SD-1 · `strings_doctor` KOF MESAJ (2026-11-24).** Taban son kullanma tarihi geçince
+  araç "🔴 CIRCIR KIRILDI — kilitlenmiş bir sayı YÜKSELDİ" basıyor; ölçümde 14 sınıfın
+  14'ü tabanla EŞİTti. Sebep süre dolumu, sayı artışı değil — mesaj iki sebebi
+  ayrı adlandırmalı. (Kırmızının kendisi doğru: C8/C12 borcu erimedi.)
+- **HS-1 · Hasat ödemesi ham ödülü YAZMIYOR (2026-10-08 ölçümü).** `lfa.service.ts`
+  yalnız bonuslu tutarı `MemoryCoreTransaction`a yazıyor; ham ödül + ULTIMATE_MASTER
+  bonus yüzdesi `meta`ya girmeli ki bonus etkisi tahminsiz ölçülebilsin.
 
 - 🔴 **AC-1 · FLAGLENEN OYUNCUYA HİÇBİR ŞEY SÖYLENMİYOR.** Anti-cheat kapısı
   bir koşuyu sıralamadan düşürüyor ve oyuncu **sebebini göremiyor** — Reader'ın
