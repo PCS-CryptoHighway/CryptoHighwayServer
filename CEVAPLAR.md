@@ -1,3 +1,25 @@
+## 2026-11-27 · 💰 Canlı oyun nasıl para kazanır, kim dener? — ölçüm: son 30 günde 2 kurulum
+
+**Canlı karne (salt okur, `gunluk-karne.js`, son 30 gün):** sunucuya ulaşan gerçek kurulum
+**2** (Apple inceleme otomasyonu 13, ayrı sayıldı) · canlı satın alma **0** · canlı gelir
+**$0** · sandbox (test) alım 0 · gerçek Apple aboneliği **1** (kimin olduğuna bakılmadı) ·
+toplam kayıtlı kullanıcı 130.
+
+**Hüküm:** Gelir = Kurulum × Aktivasyon × Ödeyen × Sepet × Tekrar. İlk terim ayda 2. Kod
+kusursuz da olsa 2 kişiden gelir çıkmaz; darboğaz ÖNCE kurulum (mağazada bulunma), sonra
+ödeme yolunun gerçek bir yabancıyla kanıtlanması.
+
+**"Birisi en baştan denesin" — iki kat:**
+1. Ben: canlı sürümün kaynağından simülatörde kurulum → yeni üyelik → ilk işlem → mağaza →
+   Apple test ortamında satın alma, baştan sona kayıtlı. ⚠ Yeni üyelik CANLI sunucuya bir
+   test hesabı yazar → **senin onayın gerekir**. Gerçek App Store indirmesini ve gerçek
+   parayı KANITLAMAZ.
+2. Gerçek kanıt: bir yabancı iPhone'dan App Store'dan indirir, üye olur, en ucuz paketi
+   alır (Apple iade edebilir). Ben aynı anda sunucudan izlerim. Bu, iki aydır açık olan
+   "ilk gerçek alım" kalemi.
+
+---
+
 ## 2026-11-27 · 🎮 4 oyun ayrı yayınlanabilir mi? — 3 evet, Satoshi's Keyboard HAYIR (o CryptoHighway'in kendisi)
 
 **Ölçüm (App Store Connect, salt okur):** "Satoshi's Keyboard" diye ayrı kayıt YOK; 2015–2017
