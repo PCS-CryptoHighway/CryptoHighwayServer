@@ -32,7 +32,28 @@
 
 ---
 
-## ⟶ SONRAKİ ADIM (2026-11-24 · 🚪 **PUSH KAPISI: 7 KIRMIZIDAN 5'İ KAPANDI — kalan ikisi Reader'da**)
+## ⟶ SONRAKİ ADIM (2026-11-27 · 🧬 **ASIL iOS HATTI = "SATOSHI'S KEYBOARD" (hüküm 21.313)**)
+
+**Reader:** *"Evet CryptoHighway ile satohsi ayni oyun, crypto highway i evrimlestirdim baska oturumda"*.
+
+**Sonuç:** Satoshi's Keyboard ayrı oyun olarak YAYINLANMAZ (Apple 4.3 kopya riski · hesap
+CryptoHighway'in para kapısı); CryptoHighway'in sonraki sürümü olarak AYNI kayıttan
+(`com.pcs.cryptohighway`) gider — oyuncu, yorum, satın almalar korunur. Ad değişikliği
+isteniyorsa aynı kayıtta görünen ad değiştirilir. Ayrı yayına aday: MineRift, MergeFall
+(içerik ölçülmedi) · Recla ayrı ürün.
+
+**Bu oturumun iOS işi ESKİ hatta:** `inis/gorsel-1`'deki 8 yerel kayıt (sinyal tazeliği ·
+sıfır yalanı · sinyal ekranı · dil C8/C12 · kapı düzeltmeleri) evrilmiş hatta YOK. Evrilmiş
+kaynak bu hesaptan okunamıyor (`/Users/uzayzihin/Documents` izin reddi) ve GitHub'da değil.
+Bu daldan build ALINMAZ.
+
+**SONRAKİ ADIM:** 8 kaydı evrilmiş hatta taşımak — önce Reader'dan kaynağın yeri
+(hesap/klasör) ya da yamaların `/Users/Shared`'e bırakılması onayı. `build_borcu` bu dal
+için artık anlamsız (eski hat); C12 "THE DEEP" kararı evrilmiş hatta da geçerli.
+
+---
+
+## ⟶ ÖNCEKİ (2026-11-24 · 🚪 **PUSH KAPISI: 7 KIRMIZIDAN 5'İ KAPANDI — kalan ikisi Reader'da**)
 
 **DURUM:** iOS `inis/gorsel-1` GitHub'ın **8 kayıt önünde**, hiçbiri gönderilmedi
 (son `a479ea62`). Tam nöbet takımı: 337 nöbetten **2 kırmızı**, ikisi de Reader kararı.

@@ -1,3 +1,25 @@
+## 2026-11-27 · 🎮 4 oyun ayrı yayınlanabilir mi? — 3 evet, Satoshi's Keyboard HAYIR (o CryptoHighway'in kendisi)
+
+**Ölçüm (App Store Connect, salt okur):** "Satoshi's Keyboard" diye ayrı kayıt YOK; 2015–2017
+build'leri yayındaki CryptoHighway kaydının içinde. MineRift ve MergeFall'un kendi kayıtları
+var (1.0 hazırlıkta, son build Nisan). Recla ayrı bir ürün.
+
+**Senin cevabın:** *"Evet CryptoHighway ile satohsi ayni oyun, crypto highway i evrimlestirdim
+baska oturumda"* → hüküm 21.313.
+
+- **Satoshi's Keyboard ayrı yayınlanmaz.** Aynı oyunun ikinci kaydı Apple'ın kopya kuralına
+  (4.3) takılır; tekrarlanırsa geliştirici hesabı tehlikeye girer — o hesap CryptoHighway'in
+  para kapısı. Doğru yol: **CryptoHighway'in bir sonraki sürümü** olarak aynı kayıttan
+  gönderilir; oyuncular, yorumlar, satın almalar korunur. Adın "Satoshi's Keyboard" olsun
+  istersen aynı kayıtta görünen ad değiştirilebilir.
+- **MineRift ve MergeFall** gerçekten farklı oyunlarsa ayrı yayınlanabilir (içlerine henüz bakmadım).
+- **Benim bu oturumdaki iOS işim eski hatta kaldı:** 8 kayıt (sıfır yalanı, sinyal ekranı
+  düzeltmeleri, dil düzeltmeleri…) evrilmiş oyunda yok. Evrilmiş kodu bu hesaptan
+  okuyamıyorum. Taşımak için ya kodun yerini söyle, ya da yamaları `/Users/Shared`'e
+  bırakmama onay ver — diğer oturum oradan alır.
+
+---
+
 ## 2026-11-24 · 💰 MONEY-IN — sinyal ekranı dürüstleşti · push kapısında 2 soru sende
 
 **Yapılan (iOS `inis/gorsel-1`, 5 yeni kayıt, GitHub'a GİTMEDİ):**
