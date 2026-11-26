@@ -1,3 +1,21 @@
+## 2026-11-27 · 🚪 Yeni oyuncu Google/Apple/e-posta ile kayıt olabiliyor mu? — 30 günde DENEYEN YOK
+
+**Ölçüm (salt okur, `giris-kapi-dokumu.js`, son 30 gün, 45 giriş satırı):**
+- **Yeni kullanıcı: 0.** Hiçbir kapıdan (Google · Apple · e-posta) yeni hesap açılmamış.
+- Apple makinesi olmayan tek cihaz (`F439BC0A`) hem 1.3 hem 2.0 taşıyor ve var olan bir
+  hesapla giriyor → büyük olasılıkla senin telefonun.
+- **Apple'ın makineleri (`src=apple`) 9 kez e-posta/şifre ile girmeyi denemiş: 1 başarılı, 8
+  "kimlik bilgisi geçersiz" (`firebase.17004`)**, eski build'lerin çoğunda (1.2: 246/269/270/
+  271/282/345 · 1.3: 393/397). Tek başarılı deneme build 272'de.
+
+**Ne demek:** (1) Kayıt kapılarının yeni oyuncuyla çalışıp çalışmadığını telemetri
+SÖYLEYEMEZ — kimse denemedi; kanıt ancak birinin kayıt olmasıyla gelir. (2) ⚠ Apple'ın
+inceleme/tarama makineleri bizim verdiğimiz demo hesapla giremiyor gibi görünüyor. Bir
+sonraki sürüm gönderiminde inceleme "giriş yapılamadı" diye reddedebilir (Apple kural 2.1).
+Emin değilim: `src=apple` sınıflaması ve demo hesabın gerçekten bu olduğu doğrulanmadı.
+
+---
+
 ## 2026-11-27 · 💰 Canlı oyun nasıl para kazanır, kim dener? — ölçüm: son 30 günde 2 kurulum
 
 **Canlı karne (salt okur, `gunluk-karne.js`, son 30 gün):** sunucuya ulaşan gerçek kurulum
