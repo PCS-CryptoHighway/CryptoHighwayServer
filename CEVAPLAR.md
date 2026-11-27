@@ -1,3 +1,41 @@
+## 2026-11-27 · 📦 CANLI-1.3-PAKET — paket KAPALI, okunamadı
+
+**İstek:** "/Users/uzayzihin/Desktop/CryptoHighway-SatoshisKeyboard/CANLI-1.3-PAKET'e bak,
+KURULUM.md'yi oku ve uygula. MONEY IN."
+
+**Ölçüm:** `/Users/uzayzihin/Desktop` izni `drwx------` (yalnız uzayzihin hesabı girer). Bu
+oturum `ustareader` hesabında → `Permission denied`. Paket `/Users/Shared` altında da yok.
+KURULUM.md'nin içeriği hakkında hiçbir iddiam yok — okumadım.
+
+**Açmak için (tek komut, uzayzihin hesabının Terminal'inde):**
+```
+cp -R ~/Desktop/CryptoHighway-SatoshisKeyboard/CANLI-1.3-PAKET /Users/Shared/ && chmod -R a+rX /Users/Shared/CANLI-1.3-PAKET
+```
+Ya da bu oturumda (Mac şifresi sorar):
+`! sudo cp -R /Users/uzayzihin/Desktop/CryptoHighway-SatoshisKeyboard/CANLI-1.3-PAKET /Users/Shared/ && sudo chmod -R a+rX /Users/Shared/CANLI-1.3-PAKET`
+
+Kopya görününce: önce paketin tamamı okunur (betikler okunmadan çalıştırılmaz), her adım
+güvenlik çitiyle süzülür (canlıya yazma = senin açık onayın), sonra kendi dallarımda uygulanır.
+
+---
+
+## 2026-11-27 · ✅ CANLI KAYIT TESTİ — e-posta yolu uçtan uca ÇALIŞTI (App Store 1.3, yeni kurulum)
+
+İzleyici (`tools/prod-yaz/canli-izleyici.js`, salt okur) senin resmi App Store kurulumunu
+canlı izledi (cihaz B30A): ilk açılış → tanıtım 5 sayfa → kod gönder → kod onay ok (01:03:18)
+→ firebase kayıt ok → kullanıcı oluştur ok → oyuna giriş → **★ YENİ HESAP AÇILDI 01:04:11**.
+
+**Kusur (açık):** kod e-postası 00:58–01:02 arasında 3 kez gönderildi ama "kodu gir" ekranı
+ancak ~01:03'te açıldı. Senin cümlen: "doğrulama kodu geldi ama oyunun içinde kodu gireceğim
+ekran gelmiyor". İlk gönderim "bu e-posta zaten kayıtlı" dalına düştü (blocked); sonraki
+gönderimler ok döndü ama ekran geçişi gecikti. İnceleme noktası: `CreateAccount.swift`
+`didPush` bayrağı + kayıtlı-e-posta dalı. Yeni oyuncu bu anda vazgeçebilir → kayıp kapısı.
+Düzeltme evrimleşmiş hatta (Satoshi's Keyboard) yapılmalı; eski hatta yalnız teşhis.
+
+**Denenmedi:** Google ve Apple ile kayıt (kullanılmamış hesap gerekir).
+
+---
+
 ## 2026-11-27 · 🚪 Yeni oyuncu Google/Apple/e-posta ile kayıt olabiliyor mu? — 30 günde DENEYEN YOK
 
 **Ölçüm (salt okur, `giris-kapi-dokumu.js`, son 30 gün, 45 giriş satırı):**
