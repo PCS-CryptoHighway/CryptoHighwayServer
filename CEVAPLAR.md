@@ -8,8 +8,7 @@ oyuncu yalnız dört soluk kutu görüyordu: imleç yok, klavye yok, kutulara do
 önerisi de ancak böyle görünür). Aynı kutu "şifremi unuttum" ekranında da var → ikisi birden düzeldi.
 Nöbet yeşil, körlük sınavı 7/7.
 **Emin değilim:** bu tek sebep mi. Telemetri ekran geçişlerini yazmıyor, ekranı yalnız sen gördün.
-**Kalan:** tam derleme. Makinenin yükü 538 (eşik 60; yükün tamamı uzayzihin hesabındaki 2.0 süreçleri),
-yük düşünce arka planda kendiliğinden derlenecek. Canlıya ulaşması için yeni bir 1.3.x build →
+**Derleme:** ✅ BUILD SUCCEEDED (02:00Z, commit a47ef556) — yük 538'den 39.6'ya inince arka planda kendiliğinden koştu. Canlıya ulaşması için yeni bir 1.3.x build →
 TestFlight → inceleme gerekiyor; yükleme ve gönderim senin onayınla.
 
 ---
