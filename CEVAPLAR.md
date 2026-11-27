@@ -1,3 +1,28 @@
+## 2026-11-27 · 🔑 "Kodu gireceğim ekran gelmiyor" — SEBEP BULUNDU, düzeltme indi (iOS, yerel)
+
+**Ne oldu:** Kod girme ekranı açılınca klavye açılmıyordu. Gerçek yazı alanı 1×1 piksel ve görünmez;
+oyuncu yalnız dört soluk kutu görüyordu: imleç yok, klavye yok, kutulara dokunmak gerekiyordu
+(`OTPInput.swift`). Telemetri de bunu destekliyor: ikinci kod gönderimi (00:58:56) ekrandaki 60 sn
+"yeniden gönder" süresi dolmadan geldi, yani oyuncu ekrandan çıkıp kayıt düğmesine yeniden basmış.
+**Düzeltme:** ekran açılınca klavye kendiliğinden açılır (Mail'den gelen kodu tek dokunuşla doldurma
+önerisi de ancak böyle görünür). Aynı kutu "şifremi unuttum" ekranında da var → ikisi birden düzeldi.
+Nöbet yeşil, körlük sınavı 7/7.
+**Emin değilim:** bu tek sebep mi. Telemetri ekran geçişlerini yazmıyor, ekranı yalnız sen gördün.
+**Kalan:** tam derleme. Makinenin yükü 538 (eşik 60; yükün tamamı uzayzihin hesabındaki 2.0 süreçleri),
+yük düşünce arka planda kendiliğinden derlenecek. Canlıya ulaşması için yeni bir 1.3.x build →
+TestFlight → inceleme gerekiyor; yükleme ve gönderim senin onayınla.
+
+---
+
+## 2026-11-27 · ⚖ Hüküm 21.314 — canlı 1.3 işi kendi depolarında, Satoshi's Keyboard ile karışmaz
+
+Senin cümlen: "hepsinin kendi reposu yok mudyu aga karistirmasak mi CryptoHighway Satoshis Keyboard ile"
+· commit için "Bugünkü gibi kalsın". Kuyruk = PCS-CryptoHighway/CryptoHighwayIOS (+ Server).
+`gh` bu hesapta yok → iş defteri iOS `DURUM.md` tablosu, devir defteri iOS `DEVIR-DEFTERI.md`.
+KURULUM 1–7 bitti.
+
+---
+
 ## 2026-11-27 · 📦 CANLI-1.3-PAKET — KURULUM adım 1–4 BİTTİ (iOS `d2d3004d`, yerel)
 
 **Ne oldu:**
