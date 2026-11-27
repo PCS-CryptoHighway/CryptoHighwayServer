@@ -1,3 +1,15 @@
+## 2026-11-27 · ❓ "ne alaka 1.3'ü güncellememiz gerekiyor canlı appstoredaki" — 1.3.1 TAM OLARAK O GÜNCELLEME
+
+**Cevap:** Evet, canlıdaki 1.3'ü güncelliyoruz. 1.3.1 başka bir oyun ya da başka bir hat değil: aynı
+App Store kaydı (`com.pcs.cryptohighway`), aynı oyun, aynı oyuncular. Telefonlara "güncelleme" olarak düşer.
+**Neden numara değişti (eminim, Apple kuralı):** 1.3 şu an satışta (ASC: `1.3 · READY_FOR_SALE`). Apple, satışa
+çıkmış bir sürüm numarasına yeni build kabul etmez ("train closed"); güncelleme daha büyük bir sürüm adı ister.
+En küçük adım 1.3 → **1.3.1**. Build numarası 397 → **398** (2000'in altında; 2001+ Satoshi's Keyboard'ın).
+**İçinde ne var:** kod ekranında klavyenin açılması + bu daldaki önceki düzeltmeler (sinyal ekranı, dil, kilit sebebi).
+**Şu an:** zincir derliyor ve testleri koşuyor (yükleme YOK). Yeşil çıkınca yükleme için onayını soracağım.
+
+---
+
 ## 2026-11-27 · 🔑 "Kodu gireceğim ekran gelmiyor" — SEBEP BULUNDU, düzeltme indi (iOS, yerel)
 
 **Ne oldu:** Kod girme ekranı açılınca klavye açılmıyordu. Gerçek yazı alanı 1×1 piksel ve görünmez;
