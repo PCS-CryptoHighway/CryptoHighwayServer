@@ -1,0 +1,3644 @@
+{
+ "alindi": "2026-11-27T02:55:29.695Z",
+ "kaynak": "canlı Postgres (api.cryptohighway.app) — SeasonDefinition · SeasonRewardTier · PackDefinition(premium_pass) · StoreProduct(hpremium)",
+ "sayim": {
+  "sezon": 3,
+  "kademe": 300,
+  "paket": 3,
+  "urun": 3
+ },
+ "ilerlemeSayisi": {
+  "season_launch_1": 71,
+  "season_2": 97,
+  "season_3": 7
+ },
+ "sezonlar": [
+  {
+   "id": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "code": "season_launch_1",
+   "title": "HIGHWAY PASS — SEASON 1",
+   "status": "ENDED",
+   "active": true,
+   "startsAt": "2026-07-20T21:13:02.132Z",
+   "endsAt": "2026-08-19T21:13:02.132Z",
+   "xpPerTier": 1000,
+   "maxTier": 50,
+   "premiumPackKey": "season_launch_1__premium_pass",
+   "createdAt": "2026-07-20T21:13:02.408Z",
+   "updatedAt": "2026-08-19T21:14:00.038Z"
+  },
+  {
+   "id": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "code": "season_2",
+   "title": "HIGHWAY PASS — SEASON 2",
+   "status": "ENDED",
+   "active": true,
+   "startsAt": "2026-08-19T21:13:02.132Z",
+   "endsAt": "2026-09-18T21:13:02.132Z",
+   "xpPerTier": 1000,
+   "maxTier": 50,
+   "premiumPackKey": "season_2__premium_pass",
+   "createdAt": "2026-08-12T10:44:42.205Z",
+   "updatedAt": "2026-09-18T21:14:00.077Z"
+  },
+  {
+   "id": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "code": "season_3",
+   "title": "HIGHWAY PASS — SEASON 3 · THE LONG HOLD",
+   "status": "ENDED",
+   "active": true,
+   "startsAt": "2026-09-18T21:13:02.132Z",
+   "endsAt": "2026-10-18T21:13:02.132Z",
+   "xpPerTier": 400,
+   "maxTier": 50,
+   "premiumPackKey": "season_3__premium_pass",
+   "createdAt": "2026-08-23T01:55:00.597Z",
+   "updatedAt": "2026-10-18T21:14:00.043Z"
+  }
+ ],
+ "kademeler": [
+  {
+   "id": "6227d20f-9898-49d1-8ffd-1f4800db85e5",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 1,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.212Z"
+  },
+  {
+   "id": "a0dcc594-b40d-4204-9566-2d4e536e5bc3",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 1,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.218Z"
+  },
+  {
+   "id": "13cc07fa-7824-4fe2-95ed-5dcaf8ebf5a0",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 2,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.220Z"
+  },
+  {
+   "id": "5f08d727-c5f6-4cb9-ab5e-e7a045c09d84",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 2,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.222Z"
+  },
+  {
+   "id": "10b55f1e-3a93-4885-b536-f769d3a2ab99",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 3,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.224Z"
+  },
+  {
+   "id": "746bcaf5-d3f6-4124-887c-da7fd69ce5e6",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 3,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.227Z"
+  },
+  {
+   "id": "7e007536-41ae-476d-97e5-d3d394c06537",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 4,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.229Z"
+  },
+  {
+   "id": "9f3e333d-c4af-4efa-9d4f-f16d8f01adbc",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 4,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.231Z"
+  },
+  {
+   "id": "990affc1-9d59-4686-b0b0-3f244abea5b3",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 5,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [],
+   "label": "Free · +300 Gold",
+   "createdAt": "2026-08-12T10:44:42.233Z"
+  },
+  {
+   "id": "82808a8c-927b-44ff-a34b-baed2ca01458",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 5,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_BOOST_SCROLL",
+     "quantity": 2
+    }
+   ],
+   "label": "Premium · +600 Gold · 2× REFINEMENT_BOOST_SCROLL",
+   "createdAt": "2026-08-12T10:44:42.235Z"
+  },
+  {
+   "id": "bb07e246-14e7-4b6c-99df-7fab51d85b91",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 6,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.237Z"
+  },
+  {
+   "id": "c4cadc90-02bc-429f-83c6-cf840695a7d1",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 6,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.239Z"
+  },
+  {
+   "id": "136f9996-4649-4308-839b-8ceadc27c290",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 7,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.241Z"
+  },
+  {
+   "id": "85ab066a-f586-4559-bf74-2d151408496c",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 7,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.243Z"
+  },
+  {
+   "id": "fe2592ed-a68e-4d90-8f67-6c77ee9ca8ac",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 8,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.245Z"
+  },
+  {
+   "id": "132f2597-58e6-4646-b438-5682f84dbb1a",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 8,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.247Z"
+  },
+  {
+   "id": "035eb924-6ccb-4d7a-adff-795b0cb21ed0",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 9,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.249Z"
+  },
+  {
+   "id": "f70e10a8-d7f8-405e-adfb-127f5690ad8d",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 9,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_001",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.251Z"
+  },
+  {
+   "id": "5af38845-426a-4f58-8602-8e0afe2fff94",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 10,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_BOOST_SCROLL",
+     "quantity": 1
+    }
+   ],
+   "label": "Free · +300 Gold · 1× REFINEMENT_BOOST_SCROLL",
+   "createdAt": "2026-08-12T10:44:42.253Z"
+  },
+  {
+   "id": "e977ab45-16d0-482b-838b-f4fe3d2e87ba",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 10,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_COPY_SCROLL",
+     "quantity": 2
+    }
+   ],
+   "label": "Premium · +600 Gold · 2× REFINEMENT_COPY_SCROLL",
+   "createdAt": "2026-08-12T10:44:42.254Z"
+  },
+  {
+   "id": "e170b7bd-5571-4dda-b650-bbc23102a8b8",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 11,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.256Z"
+  },
+  {
+   "id": "155825c9-3e71-4945-ab00-55b201720677",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 11,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.258Z"
+  },
+  {
+   "id": "f8d8a4d2-345e-48e1-9ba6-43afedabac08",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 12,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.260Z"
+  },
+  {
+   "id": "cf9a97ff-ee5b-4301-9dab-afc9be60b57b",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 12,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_002",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.262Z"
+  },
+  {
+   "id": "fa48b358-965b-47f6-9fea-205a94ff4f35",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 13,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.264Z"
+  },
+  {
+   "id": "7e7cf55f-3c22-445f-b735-0f3c384fe72e",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 13,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.266Z"
+  },
+  {
+   "id": "f6b041d8-1b35-4c75-a70e-ecd8704d5ab5",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 14,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.267Z"
+  },
+  {
+   "id": "e5fe48ed-7419-40f5-8be7-46331e870c0b",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 14,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_001",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.269Z"
+  },
+  {
+   "id": "ae2e0f40-649f-4e03-b9cb-1e75b436fe36",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 15,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [],
+   "label": "Free · +300 Gold",
+   "createdAt": "2026-08-12T10:44:42.272Z"
+  },
+  {
+   "id": "91ae4590-bc63-46b9-aa95-7b5cea7fa3b8",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 15,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_003",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +600 Gold",
+   "createdAt": "2026-08-12T10:44:42.274Z"
+  },
+  {
+   "id": "4eeac46c-773d-4ea2-9d63-f73d3a2703be",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 16,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.276Z"
+  },
+  {
+   "id": "bf33248a-ecc4-46d5-a5c5-a0259955eef1",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 16,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_002",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.277Z"
+  },
+  {
+   "id": "33714c67-86af-4c7f-80f4-9d0605d9f3fd",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 17,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.279Z"
+  },
+  {
+   "id": "ec9fc901-1b27-4400-8596-2b9e43464b4a",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 17,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.281Z"
+  },
+  {
+   "id": "9719179a-6847-40c1-b23c-c01ff1ed8fe3",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 18,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.283Z"
+  },
+  {
+   "id": "96c8af55-940a-418b-8b35-7f0921e05050",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 18,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_004",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.285Z"
+  },
+  {
+   "id": "c7379279-c350-436e-946e-7effe96ba4e1",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 19,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.287Z"
+  },
+  {
+   "id": "de5189dd-ecb2-4408-b2f9-c34e1d6be84c",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 19,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.288Z"
+  },
+  {
+   "id": "38a48c7e-daef-43eb-930b-637d7252ec3b",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 20,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [],
+   "label": "Free · +300 Gold",
+   "createdAt": "2026-08-12T10:44:42.290Z"
+  },
+  {
+   "id": "b3add67e-30ca-4e60-bc6f-6f447dacae79",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 20,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_BOOST_SCROLL",
+     "quantity": 3
+    }
+   ],
+   "label": "Premium · +600 Gold · 3× REFINEMENT_BOOST_SCROLL",
+   "createdAt": "2026-08-12T10:44:42.292Z"
+  },
+  {
+   "id": "38686532-a77c-4bea-a059-0ef0668b4c31",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 21,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.294Z"
+  },
+  {
+   "id": "d667309f-1794-48fa-a862-88d25112828d",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 21,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_005",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.295Z"
+  },
+  {
+   "id": "936c66da-fbd0-4292-9606-de972bd3d801",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 22,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.297Z"
+  },
+  {
+   "id": "8adeb1ce-33b5-41bd-801c-60c58af6964f",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 22,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_003",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.299Z"
+  },
+  {
+   "id": "6e685ddc-d057-4678-bba3-a9bd1ed93b2d",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 23,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.301Z"
+  },
+  {
+   "id": "0c8f4216-eb40-4c1f-9f11-80958fa47e2d",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 23,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.303Z"
+  },
+  {
+   "id": "eaabcdf1-85bd-4a81-ab97-caab88e766c7",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 24,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.305Z"
+  },
+  {
+   "id": "2582471a-325c-4564-b981-9697ebe74463",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 24,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_006",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.307Z"
+  },
+  {
+   "id": "423c4679-93fb-405f-afe1-0fe79ce1de28",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 25,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [],
+   "label": "Free · +300 Gold",
+   "createdAt": "2026-08-12T10:44:42.309Z"
+  },
+  {
+   "id": "5f5329b5-371a-4b94-a326-53a0f4b0a82a",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 25,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [],
+   "label": "Premium · +600 Gold",
+   "createdAt": "2026-08-12T10:44:42.311Z"
+  },
+  {
+   "id": "6f517e35-7a1e-43d5-8204-add5b047ab5d",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 26,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.313Z"
+  },
+  {
+   "id": "a6fa485a-a919-4a95-aadb-1bcbd741bd28",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 26,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_004",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.315Z"
+  },
+  {
+   "id": "bbb34689-b4cc-4370-bfa8-b826aa85536c",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 27,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.317Z"
+  },
+  {
+   "id": "ed447f53-8899-42b9-acf6-e00f857e5b34",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 27,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_007",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.319Z"
+  },
+  {
+   "id": "4c3f3017-19ab-4392-9119-07f1bb547879",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 28,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.321Z"
+  },
+  {
+   "id": "82cf5a6d-d68e-454a-ba20-58ea1c1b66ba",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 28,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_005",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.323Z"
+  },
+  {
+   "id": "91939b46-3073-46ed-b54f-f1f90b581d0b",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 29,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.324Z"
+  },
+  {
+   "id": "d5b5a066-cb12-44e6-a32b-472951ada150",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 29,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.326Z"
+  },
+  {
+   "id": "ac644475-1093-4700-82f6-b43b37cded23",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 30,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_COPY_SCROLL",
+     "quantity": 1
+    }
+   ],
+   "label": "Free · +300 Gold · 1× REFINEMENT_COPY_SCROLL",
+   "createdAt": "2026-08-12T10:44:42.328Z"
+  },
+  {
+   "id": "4518003e-319b-4c6f-9eb5-488939d3317a",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 30,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_COPY_SCROLL",
+     "quantity": 3
+    }
+   ],
+   "label": "Premium · +600 Gold · 3× REFINEMENT_COPY_SCROLL",
+   "createdAt": "2026-08-12T10:44:42.330Z"
+  },
+  {
+   "id": "6288dadb-2903-44ac-ab19-a45edef3e1ce",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 31,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.332Z"
+  },
+  {
+   "id": "d8969720-e6db-484d-9302-9d237237e454",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 31,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.333Z"
+  },
+  {
+   "id": "5a5c4a42-9f62-4f64-9b42-e58a841aaa27",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 32,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.335Z"
+  },
+  {
+   "id": "7507030b-470e-484b-a239-f70a7bd505a3",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 32,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_006",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.337Z"
+  },
+  {
+   "id": "e65fe9fc-a248-42ff-8071-31cdd6ff7b81",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 33,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.339Z"
+  },
+  {
+   "id": "09f821d0-42b5-46fa-95ef-3f79d3916c91",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 33,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_008",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.340Z"
+  },
+  {
+   "id": "f068ea51-f3f9-42b8-848d-839a7f45ea5e",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 34,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.342Z"
+  },
+  {
+   "id": "4f0828d1-e172-4c8a-b989-c492dba37078",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 34,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_007",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.344Z"
+  },
+  {
+   "id": "306ce208-830f-41bf-a1e6-9f4d6b70b5ee",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 35,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [],
+   "label": "Free · +300 Gold",
+   "createdAt": "2026-08-12T10:44:42.346Z"
+  },
+  {
+   "id": "59a3ecb9-1e60-4c33-98ae-6754c4c52fb1",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 35,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [],
+   "label": "Premium · +600 Gold",
+   "createdAt": "2026-08-12T10:44:42.348Z"
+  },
+  {
+   "id": "89304930-c839-44c3-93e2-8c6cbdb8b026",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 36,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.350Z"
+  },
+  {
+   "id": "91585e36-2094-42da-9145-61d615a27019",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 36,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_009",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.351Z"
+  },
+  {
+   "id": "3ffd3079-cacc-41f2-9736-36e1c6e04d95",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 37,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.353Z"
+  },
+  {
+   "id": "bdd35316-1b3d-40fb-82b3-6769ae843d04",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 37,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.355Z"
+  },
+  {
+   "id": "79087404-2ede-43d8-bf20-23dea6928445",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 38,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.357Z"
+  },
+  {
+   "id": "2656c1c3-70dd-458b-b2d9-6c4fe6b9980c",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 38,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_008",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.359Z"
+  },
+  {
+   "id": "e4d3cee7-bd59-47a8-b3b4-de41b4a64fd6",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 39,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.360Z"
+  },
+  {
+   "id": "b6b0f7e6-49f4-48bb-8f23-b3fc1b7f6678",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 39,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_010",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.362Z"
+  },
+  {
+   "id": "a81d312d-27df-4756-8eaf-e3284438bb50",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 40,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [],
+   "label": "Free · +300 Gold",
+   "createdAt": "2026-08-12T10:44:42.364Z"
+  },
+  {
+   "id": "cbdb2ad4-f3f8-4fee-b277-853d1c6f5876",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 40,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_BOOST_SCROLL",
+     "quantity": 3
+    },
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_COPY_SCROLL",
+     "quantity": 3
+    }
+   ],
+   "label": "Premium · +600 Gold · 3× REFINEMENT_BOOST_SCROLL + 3× REFINEMENT_COPY_SCROLL",
+   "createdAt": "2026-08-12T10:44:42.366Z"
+  },
+  {
+   "id": "f2fc3d6c-8a6b-4ba3-8a2d-29c4bc8e5fd4",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 41,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.368Z"
+  },
+  {
+   "id": "cad48e80-4b0b-4f32-b2bf-49fde08de3b7",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 41,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.370Z"
+  },
+  {
+   "id": "9ff3ed14-a45f-4c69-8fdb-77258c347c92",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 42,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.372Z"
+  },
+  {
+   "id": "20d349ae-efce-42d2-a90e-01d7b738d6af",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 42,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_011",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.373Z"
+  },
+  {
+   "id": "15a418f6-e212-48ac-a977-ef25f7f4f987",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 43,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.376Z"
+  },
+  {
+   "id": "20142f12-de14-405e-8bbb-69ddf2aa6007",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 43,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.378Z"
+  },
+  {
+   "id": "9119a056-7300-459b-97a6-2494209abf31",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 44,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.379Z"
+  },
+  {
+   "id": "a30bdd88-73c5-4012-a36e-62549cd57dc8",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 44,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_009",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.381Z"
+  },
+  {
+   "id": "5b917bdf-d2e8-4702-ac3a-733ed3884566",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 45,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [],
+   "label": "Free · +300 Gold",
+   "createdAt": "2026-08-12T10:44:42.383Z"
+  },
+  {
+   "id": "4c6b53a8-4a72-48e4-b128-163483667836",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 45,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_013",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +600 Gold",
+   "createdAt": "2026-08-12T10:44:42.385Z"
+  },
+  {
+   "id": "b229e90f-485c-44f3-a31f-ee158e0d4fdd",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 46,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.387Z"
+  },
+  {
+   "id": "8c946ba5-3d47-48fe-a1a2-134d5d569258",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 46,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_010",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.389Z"
+  },
+  {
+   "id": "bc5fa42e-b876-4b05-b631-a25ef888a975",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 47,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.390Z"
+  },
+  {
+   "id": "e555ca2a-6edd-48f3-862f-878bfd5ab40f",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 47,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.392Z"
+  },
+  {
+   "id": "0100f29f-8378-4267-8aa7-f10d507c1fd4",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 48,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.394Z"
+  },
+  {
+   "id": "7d77c277-3d9d-49dc-90c2-034ec87faf20",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 48,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_015",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.396Z"
+  },
+  {
+   "id": "7196dd91-771b-4cb2-b3ec-69c6fc27ea4d",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 49,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-12T10:44:42.398Z"
+  },
+  {
+   "id": "d22f19de-5876-448d-b503-b4c707ce3129",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 49,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-12T10:44:42.400Z"
+  },
+  {
+   "id": "f7a7d90b-737f-493c-be63-6829d6ff8958",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 50,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_BOOST_SCROLL",
+     "quantity": 2
+    }
+   ],
+   "label": "Free · +300 Gold · 2× REFINEMENT_BOOST_SCROLL",
+   "createdAt": "2026-08-12T10:44:42.402Z"
+  },
+  {
+   "id": "7a936f9d-8b0c-4fe3-b825-08ae7b18d432",
+   "seasonId": "28ad0c6d-4a1b-4718-acbf-a18f3e5e0b64",
+   "tier": 50,
+   "track": "PREMIUM",
+   "deltaGold": 2000,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_001",
+     "quantity": 1
+    },
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_BOOST_SCROLL",
+     "quantity": 3
+    }
+   ],
+   "label": "Premium · +2000 Gold · 1× ITM_001 + 3× REFINEMENT_BOOST_SCROLL",
+   "createdAt": "2026-08-12T10:44:42.404Z"
+  },
+  {
+   "id": "fac47e25-b60c-474c-bd01-657c180113ed",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 1,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.433Z"
+  },
+  {
+   "id": "9a713ffe-d223-4dde-a28e-d49f6f5af38b",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 1,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.439Z"
+  },
+  {
+   "id": "c8e4071d-6138-4d6c-b16f-8db8761a773e",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 2,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.441Z"
+  },
+  {
+   "id": "464be323-5304-4a8b-8726-642030394106",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 2,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.442Z"
+  },
+  {
+   "id": "a5371bdb-6689-4a75-b906-6a2438f36f56",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 3,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.444Z"
+  },
+  {
+   "id": "5d8c4197-db70-4ef2-9298-593fd2db5cbc",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 3,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.445Z"
+  },
+  {
+   "id": "c549e61f-b208-422e-9e62-16842f71e94b",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 4,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.447Z"
+  },
+  {
+   "id": "d923d72d-0ad2-402a-aa9c-952694df233c",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 4,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.449Z"
+  },
+  {
+   "id": "717037b2-b852-472c-aca4-17168efc33ff",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 5,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [],
+   "label": "Free · +300 Gold",
+   "createdAt": "2026-07-20T21:13:02.450Z"
+  },
+  {
+   "id": "e84551b8-0577-4b85-9aa7-5d983a88f6d5",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 5,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_BOOST_SCROLL",
+     "quantity": 2
+    }
+   ],
+   "label": "Premium · +600 Gold + 2× Boost Scroll",
+   "createdAt": "2026-07-20T21:13:02.452Z"
+  },
+  {
+   "id": "2fcd2274-276d-48c5-803e-4c23b43a6669",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 6,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.454Z"
+  },
+  {
+   "id": "c382cd91-cc76-4f46-8fe3-1cef6cc29aac",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 6,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.456Z"
+  },
+  {
+   "id": "c94b3cbb-cc00-4da0-b74e-c88f9be0a720",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 7,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.458Z"
+  },
+  {
+   "id": "0c99c89a-39d9-43ce-a97b-a725d8d16f65",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 7,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.459Z"
+  },
+  {
+   "id": "e7fe5f74-9154-4e03-a71d-f659a91f056c",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 8,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.461Z"
+  },
+  {
+   "id": "5db366eb-ca50-4d1f-a75c-f2b058beda95",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 8,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.462Z"
+  },
+  {
+   "id": "7b146cc9-22b4-4a9b-b128-ed208796cec0",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 9,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.464Z"
+  },
+  {
+   "id": "49e8061f-0386-435d-a4b8-f8fc7918e761",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 9,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.466Z"
+  },
+  {
+   "id": "7cac9db0-b9df-4ec6-8dc3-73879f600136",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 10,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_BOOST_SCROLL",
+     "quantity": 1
+    }
+   ],
+   "label": "Free · +300 Gold + Boost Scroll",
+   "createdAt": "2026-07-20T21:13:02.467Z"
+  },
+  {
+   "id": "c62d83c3-6ebb-4b0c-bce3-ca3cab967adf",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 10,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_COPY_SCROLL",
+     "quantity": 2
+    }
+   ],
+   "label": "Premium · +600 Gold + 2× Copy Scroll",
+   "createdAt": "2026-07-20T21:13:02.469Z"
+  },
+  {
+   "id": "608efb46-af6a-4252-9964-de558213a9be",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 11,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.470Z"
+  },
+  {
+   "id": "9877fe2e-48d1-4e10-a791-d9bf42ded029",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 11,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.472Z"
+  },
+  {
+   "id": "886dfb31-0f31-44db-a9bd-4f057d74f925",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 12,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.473Z"
+  },
+  {
+   "id": "4ae31311-e57e-4a65-ad6c-ad6cd0cc54d5",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 12,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.474Z"
+  },
+  {
+   "id": "0ea10007-2c85-47ed-a2a1-0589ee930ede",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 13,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.476Z"
+  },
+  {
+   "id": "5405d8cc-64e4-434d-9dfb-afb768e9a1d1",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 13,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.478Z"
+  },
+  {
+   "id": "c8ed7d66-b096-4f98-b2f9-de6aef94cd8e",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 14,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.480Z"
+  },
+  {
+   "id": "9fa32232-a022-4785-9321-4524d44764cc",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 14,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.481Z"
+  },
+  {
+   "id": "a6df369f-cd18-415f-9811-dbb02d8295a7",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 15,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [],
+   "label": "Free · +300 Gold",
+   "createdAt": "2026-07-20T21:13:02.483Z"
+  },
+  {
+   "id": "37a4dfcf-a06c-40c6-b556-09d1e474c6dd",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 15,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [],
+   "label": "Premium · +600 Gold",
+   "createdAt": "2026-07-20T21:13:02.485Z"
+  },
+  {
+   "id": "fdd025ee-4dad-4e72-b383-17d6ada572a7",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 16,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.487Z"
+  },
+  {
+   "id": "65fab297-0062-491e-92e1-b31d379d3fbd",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 16,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.488Z"
+  },
+  {
+   "id": "ad500051-84d5-4af4-b7b4-bd211b1fa9f3",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 17,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.490Z"
+  },
+  {
+   "id": "f2e15e9c-9943-40f8-89e1-3a1b498dd952",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 17,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.491Z"
+  },
+  {
+   "id": "be889fca-ef79-449a-94b1-c49244a64836",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 18,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.493Z"
+  },
+  {
+   "id": "1d76ac1b-2cda-46f7-840e-feb0179e049a",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 18,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.495Z"
+  },
+  {
+   "id": "81354fe6-d944-45dd-ba90-b6ef8972fa0b",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 19,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.496Z"
+  },
+  {
+   "id": "2689fd06-3272-4f68-bfed-0dd6064d133b",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 19,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.498Z"
+  },
+  {
+   "id": "690f5996-28ca-41ce-9916-67a82b3c0199",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 20,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [],
+   "label": "Free · +300 Gold",
+   "createdAt": "2026-07-20T21:13:02.500Z"
+  },
+  {
+   "id": "5d7abd15-1330-4bf3-ae30-1c4cf31163ba",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 20,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_BOOST_SCROLL",
+     "quantity": 3
+    }
+   ],
+   "label": "Premium · +600 Gold + 3× Boost Scroll",
+   "createdAt": "2026-07-20T21:13:02.501Z"
+  },
+  {
+   "id": "55fe0269-5059-4594-9bbf-c0c2bf10e3b6",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 21,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.503Z"
+  },
+  {
+   "id": "70939e7e-9dff-4bce-87eb-b58481902fe6",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 21,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.505Z"
+  },
+  {
+   "id": "c316d1ad-687b-4937-be51-80d61620f110",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 22,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.507Z"
+  },
+  {
+   "id": "da68cca8-66e3-4b23-a0fb-e8d32af2cf1c",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 22,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.508Z"
+  },
+  {
+   "id": "aadacbd0-dfd0-44d2-8282-30fc8fa4e524",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 23,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.510Z"
+  },
+  {
+   "id": "574c70e0-a8eb-48df-9225-c270d614d293",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 23,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.512Z"
+  },
+  {
+   "id": "f130d422-2a2d-42a6-be62-cd535bba7e6d",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 24,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.513Z"
+  },
+  {
+   "id": "6e6c257b-41a4-4724-b88c-2cdae6c9f016",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 24,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.515Z"
+  },
+  {
+   "id": "50b53266-95e5-4eb4-9a2e-c738010fe4a9",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 25,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [],
+   "label": "Free · +300 Gold",
+   "createdAt": "2026-07-20T21:13:02.516Z"
+  },
+  {
+   "id": "bdba6924-90e3-425a-850a-7438ccb8d927",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 25,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [],
+   "label": "Premium · +600 Gold",
+   "createdAt": "2026-07-20T21:13:02.518Z"
+  },
+  {
+   "id": "0c8a48d7-93dd-4556-842d-935ff56edf82",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 26,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.520Z"
+  },
+  {
+   "id": "1ff33465-1d30-4504-8455-d334d04e629a",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 26,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.521Z"
+  },
+  {
+   "id": "e97a3daa-5f39-455c-99af-99e67dbc78d2",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 27,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.523Z"
+  },
+  {
+   "id": "73fb1653-5f8d-443f-9cf1-51c0a0e51025",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 27,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.525Z"
+  },
+  {
+   "id": "b3528e30-4baa-4f15-9b38-5dca3c1e476e",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 28,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.529Z"
+  },
+  {
+   "id": "0ec0c2a8-31e9-4c68-8f34-c3df700994e1",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 28,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.531Z"
+  },
+  {
+   "id": "2dc21019-9a29-49d9-8285-9c72398f5c54",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 29,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.532Z"
+  },
+  {
+   "id": "7f4c22f9-5fd1-478a-a6e7-45d6b3637e3c",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 29,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.533Z"
+  },
+  {
+   "id": "26f789a8-b220-40b4-a287-3993cf370bbe",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 30,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_COPY_SCROLL",
+     "quantity": 1
+    }
+   ],
+   "label": "Free · +300 Gold + Copy Scroll",
+   "createdAt": "2026-07-20T21:13:02.534Z"
+  },
+  {
+   "id": "368db12f-a52c-460f-b64f-cfe492040de0",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 30,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_COPY_SCROLL",
+     "quantity": 3
+    }
+   ],
+   "label": "Premium · +600 Gold + 3× Copy Scroll",
+   "createdAt": "2026-07-20T21:13:02.536Z"
+  },
+  {
+   "id": "bbb4a31b-7af7-46c3-b0d9-437e0f20b67a",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 31,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.537Z"
+  },
+  {
+   "id": "86ea1f7f-adfd-437e-9c8c-d2857992e987",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 31,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.538Z"
+  },
+  {
+   "id": "3acdbf10-308e-4082-8f42-a0df4e9275b3",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 32,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.540Z"
+  },
+  {
+   "id": "1340a19b-3164-4cfb-b5e1-2c29cf2ac716",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 32,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.541Z"
+  },
+  {
+   "id": "5ab23f51-e44c-4fce-ae8e-6d8c67078e30",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 33,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.543Z"
+  },
+  {
+   "id": "4c709e2f-736f-458d-87e1-e46601baea81",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 33,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.544Z"
+  },
+  {
+   "id": "fb4064d9-d90c-4d81-b36f-3ff5aad85c29",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 34,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.546Z"
+  },
+  {
+   "id": "100d5d02-092a-41f3-8af7-57b1ed15b02c",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 34,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.548Z"
+  },
+  {
+   "id": "d72208b4-9d36-41e7-8ae9-5c2b446c6625",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 35,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [],
+   "label": "Free · +300 Gold",
+   "createdAt": "2026-07-20T21:13:02.549Z"
+  },
+  {
+   "id": "e34b4d84-66d9-4a5d-a9af-324158933e39",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 35,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [],
+   "label": "Premium · +600 Gold",
+   "createdAt": "2026-07-20T21:13:02.551Z"
+  },
+  {
+   "id": "61cfedac-4796-4695-a873-eb6d45d55eee",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 36,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.553Z"
+  },
+  {
+   "id": "eba0359b-29ee-4355-8779-646d5f7582da",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 36,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.555Z"
+  },
+  {
+   "id": "c4be7e1b-b13e-4d4c-9fa9-71e7314c66e5",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 37,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.556Z"
+  },
+  {
+   "id": "e50e9382-097b-46af-a5bc-8a3bb9018db0",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 37,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.557Z"
+  },
+  {
+   "id": "fe3aebd1-15fa-482f-88d6-949454a77eb8",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 38,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.559Z"
+  },
+  {
+   "id": "3243dca2-7b5b-43d2-a855-98269b6b4de9",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 38,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.560Z"
+  },
+  {
+   "id": "1b5c4738-307a-40c0-80ec-0c388144ae50",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 39,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.562Z"
+  },
+  {
+   "id": "750f8011-ee1d-4ac8-b54f-af8a2f5fec97",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 39,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.564Z"
+  },
+  {
+   "id": "df79d86c-ed80-4a26-8da0-134a0d842f87",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 40,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [],
+   "label": "Free · +300 Gold",
+   "createdAt": "2026-07-20T21:13:02.565Z"
+  },
+  {
+   "id": "b25418b9-9177-41c3-902c-cbf5a2073816",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 40,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_BOOST_SCROLL",
+     "quantity": 3
+    },
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_COPY_SCROLL",
+     "quantity": 3
+    }
+   ],
+   "label": "Premium · +600 Gold + 3× Boost + 3× Copy",
+   "createdAt": "2026-07-20T21:13:02.566Z"
+  },
+  {
+   "id": "cc551c42-e28c-45f9-8026-dcf3a134b4cd",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 41,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.568Z"
+  },
+  {
+   "id": "29f5ee55-4465-44a4-8eda-797c80f948b3",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 41,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.569Z"
+  },
+  {
+   "id": "94ed11f8-394d-49d3-991e-420480f204bf",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 42,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.570Z"
+  },
+  {
+   "id": "e0eb224d-4608-4f75-95a3-846733b7d66e",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 42,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.572Z"
+  },
+  {
+   "id": "b086ad80-974b-4aa3-8a3b-6780b408df80",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 43,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.573Z"
+  },
+  {
+   "id": "a18d7ee3-b490-4e33-9086-cc65a42a5bd5",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 43,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.574Z"
+  },
+  {
+   "id": "63a86bbf-893d-48fc-ab49-cb3190d99386",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 44,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.575Z"
+  },
+  {
+   "id": "7b768592-dc01-4160-8f4b-cc6b6b66042d",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 44,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.577Z"
+  },
+  {
+   "id": "16cca47c-1b3a-4b2b-aad3-f13f272da90b",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 45,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [],
+   "label": "Free · +300 Gold",
+   "createdAt": "2026-07-20T21:13:02.578Z"
+  },
+  {
+   "id": "2ed369ca-15de-4bb9-849b-248aa2a83a39",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 45,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [],
+   "label": "Premium · +600 Gold",
+   "createdAt": "2026-07-20T21:13:02.580Z"
+  },
+  {
+   "id": "0a4d3e10-975a-4f5a-8d0c-f3967fd53c22",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 46,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.581Z"
+  },
+  {
+   "id": "8aff2982-37e7-4b62-88c3-576fb7305985",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 46,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.583Z"
+  },
+  {
+   "id": "99f609ed-2c2a-4b10-86cc-1ba38bc7c722",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 47,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.584Z"
+  },
+  {
+   "id": "efdacb64-5871-41b0-b2df-0e3063f896ce",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 47,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.585Z"
+  },
+  {
+   "id": "05cb1cdf-6959-4508-8e60-8d706efb7229",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 48,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.587Z"
+  },
+  {
+   "id": "47375925-3da9-4770-bc5d-293e72a28d1e",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 48,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.588Z"
+  },
+  {
+   "id": "25e0786e-3ded-4a57-a17c-e2d624ef0715",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 49,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-07-20T21:13:02.590Z"
+  },
+  {
+   "id": "4c6e09f5-3341-4a18-ae7e-d0bfccbb722b",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 49,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-07-20T21:13:02.591Z"
+  },
+  {
+   "id": "597a87d8-565b-4fea-b232-69b0adeaf2d0",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 50,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_BOOST_SCROLL",
+     "quantity": 2
+    }
+   ],
+   "label": "Free · +300 Gold + 2× Boost Scroll",
+   "createdAt": "2026-07-20T21:13:02.593Z"
+  },
+  {
+   "id": "7b47fca5-68a2-46ac-989d-26b49505b1c1",
+   "seasonId": "bd0bf8f5-ace9-42e4-af74-6ceb30aeef33",
+   "tier": 50,
+   "track": "PREMIUM",
+   "deltaGold": 2000,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_001",
+     "quantity": 1
+    },
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_BOOST_SCROLL",
+     "quantity": 3
+    }
+   ],
+   "label": "Premium · +600 Gold + Chaos Blade + 3× Boost",
+   "createdAt": "2026-07-20T21:13:02.594Z"
+  },
+  {
+   "id": "7dbe4ae6-4e11-49cc-9d37-544cf794a33d",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 1,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.602Z"
+  },
+  {
+   "id": "03f3fd7e-0141-4b51-b2da-8a546fa1586f",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 1,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.610Z"
+  },
+  {
+   "id": "1e0371d0-5c57-4cd1-9da6-18814b5bb4f7",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 2,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.613Z"
+  },
+  {
+   "id": "b309d192-ac0f-4921-9ad0-0326d85e2ea3",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 2,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_001",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.615Z"
+  },
+  {
+   "id": "94661ab5-2682-44f9-8d40-cb07dedf5052",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 3,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.618Z"
+  },
+  {
+   "id": "be6ead0d-1fbb-4f4b-ad0d-38c1970351de",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 3,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_001",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.620Z"
+  },
+  {
+   "id": "b3287cfc-941f-458b-b25d-10a8b2902554",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 4,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.622Z"
+  },
+  {
+   "id": "b4f3685b-8950-45c6-b623-1c46a1e9040b",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 4,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_002",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.625Z"
+  },
+  {
+   "id": "53a104fa-1b1e-45cb-9612-74755116a728",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 5,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [],
+   "label": "Free · +300 Gold",
+   "createdAt": "2026-08-23T01:55:00.627Z"
+  },
+  {
+   "id": "e2a82853-d443-4b88-b192-e67b89a256fe",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 5,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_BOOST_SCROLL",
+     "quantity": 2
+    }
+   ],
+   "label": "Premium · +600 Gold · 2× REFINEMENT_BOOST_SCROLL",
+   "createdAt": "2026-08-23T01:55:00.629Z"
+  },
+  {
+   "id": "2efe67ca-2d3c-4e41-a12a-a12ba491c476",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 6,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.631Z"
+  },
+  {
+   "id": "a40a8de2-fbce-4161-9089-2ded1d34a104",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 6,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_002",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.633Z"
+  },
+  {
+   "id": "65d7abf8-95e9-446c-a38c-0a1e78cf3410",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 7,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.635Z"
+  },
+  {
+   "id": "791ae2a3-25db-4432-a441-42d75513aa0a",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 7,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.637Z"
+  },
+  {
+   "id": "d8f8ccd6-4bbf-48fd-ab1d-6e9a591dc0ef",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 8,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.639Z"
+  },
+  {
+   "id": "0b232c9e-cfd7-4758-bc9b-be93f690eb4b",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 8,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_003",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.641Z"
+  },
+  {
+   "id": "44fc2a44-b9d2-4da7-85d0-7ac2fe35ded2",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 9,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.643Z"
+  },
+  {
+   "id": "7cd99965-64fd-483e-af20-e806afe3a36d",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 9,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_003",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.646Z"
+  },
+  {
+   "id": "56c44c15-41e8-4995-8873-be8d0c8e79b9",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 10,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_BOOST_SCROLL",
+     "quantity": 1
+    }
+   ],
+   "label": "Free · +300 Gold · 1× REFINEMENT_BOOST_SCROLL",
+   "createdAt": "2026-08-23T01:55:00.648Z"
+  },
+  {
+   "id": "1c95ca26-2dfc-4ac5-95d2-bfdf30869a20",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 10,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_COPY_SCROLL",
+     "quantity": 2
+    }
+   ],
+   "label": "Premium · +600 Gold · 2× REFINEMENT_COPY_SCROLL",
+   "createdAt": "2026-08-23T01:55:00.650Z"
+  },
+  {
+   "id": "f2d8b328-c956-468c-868f-899d234460b5",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 11,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.651Z"
+  },
+  {
+   "id": "9c345f71-bf4e-4480-9009-257bc9c8acc2",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 11,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.654Z"
+  },
+  {
+   "id": "e785168d-8fea-4c71-b75e-f2942cee79ce",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 12,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.656Z"
+  },
+  {
+   "id": "33b83d95-f2a9-4c2f-8eea-7e0845860e52",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 12,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_004",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.658Z"
+  },
+  {
+   "id": "04ab3555-0e1f-4d55-8b8f-694e6a96457b",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 13,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.660Z"
+  },
+  {
+   "id": "8be5c925-ad35-47d3-83a0-5b0fb353f44b",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 13,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.662Z"
+  },
+  {
+   "id": "e39d4ac4-8043-400e-9d69-3cad13da2d1b",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 14,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.664Z"
+  },
+  {
+   "id": "ced215c7-b84a-4a66-a370-77292bc82c11",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 14,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_004",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.666Z"
+  },
+  {
+   "id": "8cd982f8-16d9-4f85-91c1-9a8d8d044171",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 15,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [],
+   "label": "Free · +300 Gold",
+   "createdAt": "2026-08-23T01:55:00.668Z"
+  },
+  {
+   "id": "be7224cc-2531-43f8-a169-dfdb09ad0df6",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 15,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_005",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +600 Gold",
+   "createdAt": "2026-08-23T01:55:00.670Z"
+  },
+  {
+   "id": "e5a949de-31b7-4e2a-b3fd-f576040ea603",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 16,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.672Z"
+  },
+  {
+   "id": "66cb903e-fcb5-4a42-a6fc-9605360e7e14",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 16,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_005",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.674Z"
+  },
+  {
+   "id": "4ddaf1c3-b3d1-4be7-a3e7-fd23ff0cdbb3",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 17,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.676Z"
+  },
+  {
+   "id": "5ff1f5c2-75ba-4f6f-b05a-d9efd48e0b41",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 17,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.678Z"
+  },
+  {
+   "id": "f2add6ee-bad7-46ae-a12c-8d8e7670ca3d",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 18,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.680Z"
+  },
+  {
+   "id": "6b99c972-1da6-464f-97f5-9c9a6f8d3c78",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 18,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_006",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.682Z"
+  },
+  {
+   "id": "4d90cb73-1e48-4302-84b2-73cb0a660000",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 19,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.684Z"
+  },
+  {
+   "id": "614ed0d3-277e-4e1d-aaec-9e4e7362c82a",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 19,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.686Z"
+  },
+  {
+   "id": "710bde3b-3c5e-46e8-b155-b52d789ddae1",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 20,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [],
+   "label": "Free · +300 Gold",
+   "createdAt": "2026-08-23T01:55:00.688Z"
+  },
+  {
+   "id": "bd156fc8-96f9-48cd-bc83-2fda2ac3189e",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 20,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_BOOST_SCROLL",
+     "quantity": 3
+    }
+   ],
+   "label": "Premium · +600 Gold · 3× REFINEMENT_BOOST_SCROLL",
+   "createdAt": "2026-08-23T01:55:00.690Z"
+  },
+  {
+   "id": "217b0415-475b-4fa1-8ca7-09e7e7fb6f88",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 21,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.693Z"
+  },
+  {
+   "id": "3aaba480-2d5a-4194-b757-a5dcc3387898",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 21,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_007",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.695Z"
+  },
+  {
+   "id": "d8358912-e574-4af9-9c91-22ecba1917d9",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 22,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.696Z"
+  },
+  {
+   "id": "3a8a010b-ffba-46f5-ab37-606f22559ad7",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 22,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_006",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.698Z"
+  },
+  {
+   "id": "d0c0401e-cc1d-4b78-9f69-6bc7c9f53f86",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 23,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.701Z"
+  },
+  {
+   "id": "5681af39-ccd3-4fac-9eb3-18380e83be33",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 23,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.703Z"
+  },
+  {
+   "id": "cea74edb-7c54-411e-aeb9-465da8b93f0e",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 24,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.705Z"
+  },
+  {
+   "id": "8ec5f41f-7ad6-4d0e-bac5-5164bb96818f",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 24,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_008",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.707Z"
+  },
+  {
+   "id": "44dc31de-4fac-45fa-acf8-9b28e578a624",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 25,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [],
+   "label": "Free · +300 Gold",
+   "createdAt": "2026-08-23T01:55:00.709Z"
+  },
+  {
+   "id": "556aaa4d-8155-4993-bd5f-7ef02a9cf353",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 25,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [],
+   "label": "Premium · +600 Gold",
+   "createdAt": "2026-08-23T01:55:00.711Z"
+  },
+  {
+   "id": "5ecf6655-a85f-4807-b2da-2b9a7dca608b",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 26,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.713Z"
+  },
+  {
+   "id": "6f4b85e4-2fd9-4479-add6-c044a7b13129",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 26,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_007",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.715Z"
+  },
+  {
+   "id": "a6931545-335b-4126-85a1-c81366de3953",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 27,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.717Z"
+  },
+  {
+   "id": "8ca8b6c1-1a86-49a7-afea-c52c963efb91",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 27,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_009",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.719Z"
+  },
+  {
+   "id": "c7c223f7-bbfe-497d-a154-5356af580fd4",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 28,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.721Z"
+  },
+  {
+   "id": "56da90fd-c7d3-4eb8-b8cd-8ac64c8fb31e",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 28,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_008",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.723Z"
+  },
+  {
+   "id": "0af2b918-9e82-4532-b1d1-33d62cc903a8",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 29,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.725Z"
+  },
+  {
+   "id": "d95301e6-6d7f-4c5b-b797-a615f4d041e7",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 29,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.727Z"
+  },
+  {
+   "id": "133d6994-b5d7-4047-92f9-4b4511c12434",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 30,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_COPY_SCROLL",
+     "quantity": 1
+    }
+   ],
+   "label": "Free · +300 Gold · 1× REFINEMENT_COPY_SCROLL",
+   "createdAt": "2026-08-23T01:55:00.729Z"
+  },
+  {
+   "id": "e33e278c-dbb3-47b3-aa20-409fc12e8b8d",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 30,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_COPY_SCROLL",
+     "quantity": 3
+    }
+   ],
+   "label": "Premium · +600 Gold · 3× REFINEMENT_COPY_SCROLL",
+   "createdAt": "2026-08-23T01:55:00.731Z"
+  },
+  {
+   "id": "e584f775-ab1f-4e2c-a2bd-d0fde04d013b",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 31,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.733Z"
+  },
+  {
+   "id": "63ac63f3-65d1-4c32-ba47-6b50b39f291d",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 31,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.735Z"
+  },
+  {
+   "id": "3c51f18e-9b4d-414f-b289-47decc458ec5",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 32,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.737Z"
+  },
+  {
+   "id": "d143c714-d9f7-4d92-96b5-27c78fd7fe6d",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 32,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_009",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.739Z"
+  },
+  {
+   "id": "8ad2b0bd-4713-4c90-92c9-9a8028e64594",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 33,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.741Z"
+  },
+  {
+   "id": "1814edf9-a14e-4d9d-bb89-371bb71d41ba",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 33,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_010",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.743Z"
+  },
+  {
+   "id": "11e32060-dcb8-4859-b762-77bf63cdc7f0",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 34,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.745Z"
+  },
+  {
+   "id": "b4ce92eb-86fd-4f91-919e-62bbdf9a0c75",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 34,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_010",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.747Z"
+  },
+  {
+   "id": "2c5c313e-8feb-4f0c-8c28-c3043605fbe6",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 35,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [],
+   "label": "Free · +300 Gold",
+   "createdAt": "2026-08-23T01:55:00.749Z"
+  },
+  {
+   "id": "48068a5a-b9aa-47a5-b87d-242276c08b58",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 35,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [],
+   "label": "Premium · +600 Gold",
+   "createdAt": "2026-08-23T01:55:00.750Z"
+  },
+  {
+   "id": "afa22ed9-f060-4a37-a829-d31f31a005a5",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 36,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.752Z"
+  },
+  {
+   "id": "9a7cdac3-310d-4e75-aaac-efd7985e5274",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 36,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_011",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.754Z"
+  },
+  {
+   "id": "a47e4f7b-3569-4ac8-a2a8-2daea92effd4",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 37,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.756Z"
+  },
+  {
+   "id": "998529df-f03f-42b6-9daf-3b5e6a4a53af",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 37,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.758Z"
+  },
+  {
+   "id": "ea58d9d2-0fd2-4215-86a7-4b7eaa9a0131",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 38,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.760Z"
+  },
+  {
+   "id": "dd3318b4-6a7c-4a5b-b99d-40711e717dcd",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 38,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_011",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.762Z"
+  },
+  {
+   "id": "a40427e0-fbd2-4d1f-b7d6-094a6533506d",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 39,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.764Z"
+  },
+  {
+   "id": "9d13dd73-5412-49a8-936b-919342d5eff4",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 39,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_013",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.766Z"
+  },
+  {
+   "id": "7ab6c54e-3942-4e3f-af30-3fcccf454bef",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 40,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [],
+   "label": "Free · +300 Gold",
+   "createdAt": "2026-08-23T01:55:00.768Z"
+  },
+  {
+   "id": "1c5cd39b-6e45-4f33-a4a5-2b353a6d6ed5",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 40,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_BOOST_SCROLL",
+     "quantity": 3
+    },
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_COPY_SCROLL",
+     "quantity": 3
+    }
+   ],
+   "label": "Premium · +600 Gold · 3× REFINEMENT_BOOST_SCROLL + 3× REFINEMENT_COPY_SCROLL",
+   "createdAt": "2026-08-23T01:55:00.770Z"
+  },
+  {
+   "id": "865e7ad7-b772-4964-bec5-a1efbfdd20b6",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 41,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.772Z"
+  },
+  {
+   "id": "e1568a0a-a836-44ac-8e6f-2b91c88e90b3",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 41,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.774Z"
+  },
+  {
+   "id": "62f06e07-196d-4dda-a20f-17a019d374bb",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 42,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.776Z"
+  },
+  {
+   "id": "56517b8d-7b97-4eff-8067-11c412e01675",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 42,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_015",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.778Z"
+  },
+  {
+   "id": "71b66bb0-3b97-4003-8974-5bec938a06cc",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 43,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.780Z"
+  },
+  {
+   "id": "6b61cfb3-738a-4fa2-8fc3-70787bd9fda2",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 43,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.784Z"
+  },
+  {
+   "id": "e3cfce08-7a5b-4f77-ba2a-d0557615a75d",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 44,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.786Z"
+  },
+  {
+   "id": "32894ce6-c50d-4284-9cf8-c50026ef45e3",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 44,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_013",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.788Z"
+  },
+  {
+   "id": "487cabbe-a4b1-43a2-93a3-67d6524d6bd6",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 45,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [],
+   "label": "Free · +300 Gold",
+   "createdAt": "2026-08-23T01:55:00.790Z"
+  },
+  {
+   "id": "7c4b9b6f-489b-44c0-a966-0de9a0797f4b",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 45,
+   "track": "PREMIUM",
+   "deltaGold": 600,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_001",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +600 Gold",
+   "createdAt": "2026-08-23T01:55:00.792Z"
+  },
+  {
+   "id": "836de7b8-66d9-495a-9a8d-ba920e5cf2a9",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 46,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.794Z"
+  },
+  {
+   "id": "c2b5d391-dd26-4829-b9a3-6c2a06151142",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 46,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_015",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.796Z"
+  },
+  {
+   "id": "428c5b15-01da-4835-bb1a-6df39dcc5b39",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 47,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.798Z"
+  },
+  {
+   "id": "b317e114-8952-435e-b1b7-d7e83d6acf79",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 47,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.800Z"
+  },
+  {
+   "id": "81f9426b-6d2f-4cd1-8232-78e37fc69593",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 48,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.802Z"
+  },
+  {
+   "id": "223122ae-0a92-4ba0-a297-d132488d6e9a",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 48,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_002",
+     "quantity": 1
+    }
+   ],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.804Z"
+  },
+  {
+   "id": "f4d4f436-8d5a-455b-9c27-d338aff11d3d",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 49,
+   "track": "FREE",
+   "deltaGold": 120,
+   "itemsJson": [],
+   "label": "Free · +120 Gold",
+   "createdAt": "2026-08-23T01:55:00.806Z"
+  },
+  {
+   "id": "9d88a1f7-6260-4a85-934e-12e5afdfbada",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 49,
+   "track": "PREMIUM",
+   "deltaGold": 250,
+   "itemsJson": [],
+   "label": "Premium · +250 Gold",
+   "createdAt": "2026-08-23T01:55:00.808Z"
+  },
+  {
+   "id": "61cc1a91-8496-402a-9691-06ee39f2d1f4",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 50,
+   "track": "FREE",
+   "deltaGold": 300,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_BOOST_SCROLL",
+     "quantity": 2
+    }
+   ],
+   "label": "Free · +300 Gold · 2× REFINEMENT_BOOST_SCROLL",
+   "createdAt": "2026-08-23T01:55:00.810Z"
+  },
+  {
+   "id": "ed47dcc8-1c14-4c01-9009-405580223f0e",
+   "seasonId": "fe8685aa-0181-4a35-b6a1-8ba8bfe0c00f",
+   "tier": 50,
+   "track": "PREMIUM",
+   "deltaGold": 2000,
+   "itemsJson": [
+    {
+     "level": 0,
+     "itemCode": "ITM_001",
+     "quantity": 1
+    },
+    {
+     "level": 0,
+     "itemCode": "REFINEMENT_BOOST_SCROLL",
+     "quantity": 3
+    }
+   ],
+   "label": "Premium · +2000 Gold · 1× ITM_001 + 3× REFINEMENT_BOOST_SCROLL",
+   "createdAt": "2026-08-23T01:55:00.812Z"
+  }
+ ],
+ "paketler": [
+  {
+   "id": "eef998ae-c8ae-49ee-90be-7f366c61f9be",
+   "key": "season_launch_1__premium_pass",
+   "appleProductId": "com.cryptohighway.pack.hpremium.s1",
+   "googleProductId": "season1_premium_pass_android_placeholder",
+   "name": "Highway Pass — Premium (Season 1)",
+   "description": "Unlocks the premium reward track for Season 1",
+   "gold": 0,
+   "itemsJson": [],
+   "priceUsd": 4.99,
+   "active": false,
+   "founderWindowHours": null,
+   "createdAt": "2026-07-30T21:02:17.413Z",
+   "updatedAt": "2026-08-20T20:06:35.291Z"
+  },
+  {
+   "id": "c9f0b568-a35c-467b-9279-db548c9c0de6",
+   "key": "season_2__premium_pass",
+   "appleProductId": "com.cryptohighway.pack.hpremium.s2",
+   "googleProductId": "hpremium_s2_android_placeholder",
+   "name": "Highway Pass — Premium (Season 2)",
+   "description": "Unlocks the premium reward track for Season 2",
+   "gold": 0,
+   "itemsJson": [],
+   "priceUsd": 4.99,
+   "active": false,
+   "founderWindowHours": null,
+   "createdAt": "2026-08-13T14:54:07.142Z",
+   "updatedAt": "2026-09-18T21:14:00.087Z"
+  },
+  {
+   "id": "bd767565-0f00-4607-b6fb-ad4d7f8d9860",
+   "key": "season_3__premium_pass",
+   "appleProductId": "com.cryptohighway.pack.hpremium.s3",
+   "googleProductId": "hpremium_s3_android_placeholder",
+   "name": "Highway Pass — Premium (Season 3)",
+   "description": "Unlocks the premium reward track for Season 3",
+   "gold": 0,
+   "itemsJson": [],
+   "priceUsd": 4.99,
+   "active": false,
+   "founderWindowHours": null,
+   "createdAt": "2026-08-23T01:58:42.459Z",
+   "updatedAt": "2026-10-18T21:14:00.121Z"
+  }
+ ],
+ "urunler": [
+  {
+   "id": "7a3c68c0-c204-4ec6-809b-cd17623932dd",
+   "internalId": null,
+   "googleProductId": "season1_premium_pass_android_placeholder",
+   "appleProductId": "com.cryptohighway.pack.hpremium.s1",
+   "productType": "NON_CONSUMABLE",
+   "managementName": "Highway Pass — Premium (Season 1)",
+   "status": "ACTIVE",
+   "priceTier": "2",
+   "defaultPrice": 4.99,
+   "defaultPriceCurrency": "USD"
+  },
+  {
+   "id": "c8a6e8b3-7e6e-42ad-bde9-e7adcbe52a41",
+   "internalId": null,
+   "googleProductId": "hpremium_s2_android_placeholder",
+   "appleProductId": "com.cryptohighway.pack.hpremium.s2",
+   "productType": "NON_CONSUMABLE",
+   "managementName": "Highway Pass — Premium (Season 2)",
+   "status": "ACTIVE",
+   "priceTier": "2",
+   "defaultPrice": 4.99,
+   "defaultPriceCurrency": "USD"
+  },
+  {
+   "id": "5d30e914-88a6-4f9d-9328-02e653db258a",
+   "internalId": null,
+   "googleProductId": "hpremium_s3_android_placeholder",
+   "appleProductId": "com.cryptohighway.pack.hpremium.s3",
+   "productType": "NON_CONSUMABLE",
+   "managementName": "Highway Pass — Premium (Season 3)",
+   "status": "ACTIVE",
+   "priceTier": "2",
+   "defaultPrice": 4.99,
+   "defaultPriceCurrency": "USD"
+  }
+ ]
+}

@@ -1,3 +1,18 @@
+## 2026-11-27 · 🗓 #498 Sezon 4 — A takıldı, B'nin yedeği ALINDI (canlıya hiçbir şey yazılmadı)
+
+**A · okuma — TAKILDI:** (1) `/Users/Shared/CANLI-1.3-PAKET/scripts/` içinde `seed-season-4.ts` YOK (kopya
+04:37'de alınmıştı; betik sonra eklenmiş olmalı). (2) #498'in son yorumu okunamıyor: bu hesapta `gh` yok
+ve kuyruk uzayzihin tarafında.
+**B · yedek — ALINDI:** `tools/prod-yaz/yedek/sezon-oncesi-20261127.json` (02:55:29Z, salt okur; 3 sezon ·
+300 kademe · 3 premium paket · 3 ürün; ilerleme satırı S1 71 · S2 97 · S3 7; kişisel veri yok).
+**Canlı ölçüm:** Sezon 4 satırı YOK · oyuncuya görünen sezon YOK (Sezon 3 2026-10-18'de bitti, 40 gün karanlık) ·
+`hpremium.s4` Apple ürünü YOK.
+**Geri alma yolu (betik okununca kesinleşecek):** yeni yazılan `season_4` satırı ve onun kademe satırları silinir;
+eski 3 sezonun satırlarına dokunulmaz (yedekle birebir karşılaştırılır).
+**Senden:** masaüstündeki paketi yeniden ortak klasöre kopyala (aynı komut) + #498'in son yorumunu buraya yapıştır.
+
+---
+
 ## 2026-11-27 · ❓ "Mobile Legends oyunun içinde güncelliyor, yeni sürüm atmadan" — İKİ TÜR GÜNCELLEME VAR
 
 **Eminim (Apple kuralı 2.5.2 + bizim mimari):**
