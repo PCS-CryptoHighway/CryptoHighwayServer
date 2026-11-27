@@ -1,3 +1,19 @@
+## 2026-11-27 · ❓ "Mobile Legends oyunun içinde güncelliyor, yeni sürüm atmadan" — İKİ TÜR GÜNCELLEME VAR
+
+**Eminim (Apple kuralı 2.5.2 + bizim mimari):**
+- **İÇERİK güncellemesi — sürüm GEREKMEZ.** Sezon, etkinlik, fiyat, ödül, teklif, sinyal, metinlerin çoğu bizde
+  de sunucudan gelir. Sunucuda değiştiririz, oyuncu bir sonraki açılışta görür. Mobile Legends'ın oyun içi
+  "indiriliyor" çubuğu da budur: yeni kahraman görseli, harita, denge sayıları = VERİ.
+  ⇒ **Sezon 4 bu türden.** Yeni sürüm beklemez (Apple'da yalnız satın alma ürünü `hpremium.s4` onayı gerekir).
+- **KOD güncellemesi — sürüm GEREKİR.** Bir ekranın NASIL davrandığı (klavyenin açılması gibi) uygulamanın
+  içindeki koddur. Apple, mağaza dışından çalıştırılabilir kod indirmeyi yasaklar (2.5.2); Mobile Legends da
+  büyük yamalarını App Store'dan "Güncelle" ile verir. ⇒ **Kod ekranı düzeltmesi bu türden** → 1.3.1.
+
+**Şu an:** 1.3.1 yüklemesi dil kapısında durdu (tek satır: `THE DEEP ASKS FOR A KEYBOARD · THE DŌJŌ DROPS THEM`,
+çevrilmemiş İngilizce; taban tarihi 2026-10-31'de doldu). Kararı sende — ekranda soruldu.
+
+---
+
 ## 2026-11-27 · ❓ "ne alaka 1.3'ü güncellememiz gerekiyor canlı appstoredaki" — 1.3.1 TAM OLARAK O GÜNCELLEME
 
 **Cevap:** Evet, canlıdaki 1.3'ü güncelliyoruz. 1.3.1 başka bir oyun ya da başka bir hat değil: aynı
