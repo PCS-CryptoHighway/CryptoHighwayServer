@@ -1,3 +1,23 @@
+## 2026-11-27 · 📦 CANLI-1.3-PAKET — KURULUM adım 1–4 BİTTİ (iOS `d2d3004d`, yerel)
+
+**Ne oldu:**
+- Paket okundu (KURULUM · CLAUDE · DURUM · DEVIR-SABLONU · 3 betik); betikler okunmadan koşulmadı.
+- `scripts/canli-nobet.sh` → **4 NÖBET YEŞİL**. İlk koşumdaki 2 kırmızı KURAL hatasıydı: N2 mağazaya
+  gitmeyen UI test hedefinin 1.0'ını sayıyordu; N4 kendi arama kalıbını gizli değer sanıyordu. İkisi daraltıldı.
+- Körlük sınavı **9/9** (build 2001 · sürüm 2.0 · yerel IP · başka host · iki sahte anahtar yakalandı; iki kontrol yeşil).
+- **Sahte başarı yakalandı:** TestFlight zinciri `ExportOptions.plist`'te `destination=export` iken
+  "✅ yüklendi" basacaktı ama App Store Connect'e hiçbir şey göndermiyordu. Artık "YÜKLENMEDİ: .ipa hazır" der.
+- **Açık iş #3 kapandı:** "2.0 build 2014 satırları canlıya düştü"nün kaynağı canlı Postgres `UiErrorLog`
+  tablosu, satır `2026-11-06T15:03Z` (build 2014); bu gece `00:51:10Z` build 2017 de yazdı. ⇒ 2.0 tarafının
+  "kodumuzda üretim adresi yok" cümlesi ölçümle çelişiyor.
+- `gh` (GitHub komut aracı) bu hesapta **kurulu değil** → paketin issue kuyruğu kuralı bugün işletilemez.
+
+**Senden istenen:** kuyruk reposu + commit kimliği kararı (ekranda soruldu).
+
+**Sıradaki:** #498 Highway Pass (canlıya yazma → senin «Sezon 4 olur»un) · kayıt ekranı gecikmesi teşhisi.
+
+---
+
 ## 2026-11-27 · 📦 CANLI-1.3-PAKET — paket KAPALI, okunamadı
 
 **İstek:** "/Users/uzayzihin/Desktop/CryptoHighway-SatoshisKeyboard/CANLI-1.3-PAKET'e bak,
