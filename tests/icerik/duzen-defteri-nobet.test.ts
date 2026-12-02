@@ -576,11 +576,21 @@ describe('YASA-9 · UX ERİŞİLEBİLİR', () => {
     expect(giris?.voiceOverRolu).toBe('DUGME');
   });
 
-  it('giriş yüzeyi GERÇEK: LFAEquipmentSection iOS\'ta yaşıyor ve Activity\'ye bağlı', () => {
+  // 2026-12-03 iOS 1.3.1 P2: ekipmanın 3 karosu Activity'nin zincir şeridine
+  // (I LFA · II Terminal · III Pro halkaları) taşındı; halka yuva durumunu AYNI
+  // kaynaktan (`lfaVM.badgeSlot`) okur. Yasa değişmedi — giriş Activity'de GERÇEK
+  // olmalı — yalnız yüzeyin adı iki biçimden biri olabilir (canlı 1.3 / 1.3.1).
+  it('giriş yüzeyi GERÇEK: ekipman girişi iOS\'ta yaşıyor ve Activity\'ye bağlı', () => {
     const dosya = 'CryptoHighway/NewComponents/Activity/LFAEquipmentSection.swift';
     expect(fs.existsSync(path.join(IOS_KOK, dosya))).toBe(true);
     const activity = yorumsuz(okuIos('CryptoHighway/View/Main/Activity/ActivityView.swift'));
-    expect(activity).toContain('LFAEquipmentSection');
+    const eskiKaro = activity.includes('LFAEquipmentSection');
+    const seritYolu = 'CryptoHighway/NewComponents/Activity/ActivityZincirSeridi.swift';
+    const serit =
+      activity.includes('ActivityZincirSeridi') &&
+      fs.existsSync(path.join(IOS_KOK, seritYolu)) &&
+      yorumsuz(okuIos(seritYolu)).includes('badgeSlot(forSlot:');
+    expect(eskiKaro || serit).toBe(true);
   });
 
   it('örnek adlar DÜZEN DEĞİL: parça taşımaz, iki dilli', () => {
