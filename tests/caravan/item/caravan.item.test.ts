@@ -65,31 +65,44 @@ const getCaravanItem = async (user: { idToken: string }, id: string) => {
 };
 
 describe('POST /caravan/items', () => {
+  // 🔴 SAAT BOMBASI SÖKÜLDÜ (2026-12-02). Bu senaryo SABİT '2026-11-02' yazıyordu ve
+  // "ileri tarihli → SCHEDULED" bekliyordu; takvim o günü geçince status tarihten
+  // türetildiği için (resolveCaravanItemStatus) ENDED döndü ve test kendiliğinden
+  // kırmızıya düştü — kodda hiçbir şey değişmeden. Pencereler artık BUGÜNE göreli
+  // (alttaki ACTIVE senaryosunun zaten kullandığı yöntem); 409 senaryosu aynı
+  // pencereyi paylaşır, çakışma iddiası korunur.
+  const GUN = 86_400_000;
+  const taban = (() => {
+    const n = new Date();
+    return Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()) + 30 * GUN;
+  })();
+  const damga = (gun: number, dakika: number) => new Date(taban + gun * GUN + dakika * 60_000).toISOString();
+  const PENCERE_1 = { startsAt: damga(0, 5), endsAt: damga(1, 6) };
+  const PENCERE_2 = { startsAt: damga(2, 5), endsAt: damga(3, 6) };
+
   it('should create a caravan item and create again with same store product if the time isnt overlap', async () => {
     const res = await createCaravanItem(adminUser, {
       itemId: 'item-001',
       storeProductId: 'create-caravan-item-store-product-001',
-      startsAt: '2026-11-02T00:05:00.000Z',
-      endsAt: '2026-11-03T00:06:00.000Z',
+      ...PENCERE_1,
     });
     expect(res.status).toBe(201);
     expect(res.body.data.storeProductId).toBe('create-caravan-item-store-product-001');
     expect(res.body.data.status).toBe('SCHEDULED');
     // 8b5b874 sonrası: startsAt/endsAt UTC-gece-yarısına YUVARLANMAZ, verilen
     // damga aynen saklanır (toUtcMidnight transform kaldırıldı).
-    expect(res.body.data.startsAt).toBe('2026-11-02T00:05:00.000Z');
-    expect(res.body.data.endsAt).toBe('2026-11-03T00:06:00.000Z');
+    expect(res.body.data.startsAt).toBe(PENCERE_1.startsAt);
+    expect(res.body.data.endsAt).toBe(PENCERE_1.endsAt);
 
     const resCreate = await createCaravanItem(adminUser, {
       itemId: 'item-001',
       storeProductId: 'create-caravan-item-store-product-001',
-      startsAt: '2026-11-04T00:05:00.000Z',
-      endsAt: '2026-11-05T00:06:00.000Z',
+      ...PENCERE_2,
     });
     expect(resCreate.status).toBe(201);
     expect(resCreate.body.data.storeProductId).toBe('create-caravan-item-store-product-001');
     expect(resCreate.body.data.status).toBe('SCHEDULED');
-    expect(resCreate.body.data.startsAt).toBe('2026-11-04T00:05:00.000Z');
+    expect(resCreate.body.data.startsAt).toBe(PENCERE_2.startsAt);
   });
 
   it('should not create a caravan item if store product is not found', async () => {
@@ -140,8 +153,7 @@ describe('POST /caravan/items', () => {
     const res = await createCaravanItem(adminUser, {
       itemId: 'item-001',
       storeProductId: 'create-caravan-item-store-product-001',
-      startsAt: '2026-11-02T00:05:00.000Z',
-      endsAt: '2026-11-03T00:06:00.000Z',
+      ...PENCERE_1,
     });
     expect(res.status).toBe(409);
   });
