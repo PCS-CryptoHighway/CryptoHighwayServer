@@ -1,0 +1,88 @@
+# SİSTEM KARTI — DAILY SIGNAL + DAILY STREAK
+
+> Tek kaynak. Üç sütun: **NİYET** (Reader'ın sözü, kaynaklı) · **KOD GERÇEĞİ** (çapalı:
+> `dosya#sembol`) · **BOŞLUK** (ikisinin arası). Çapalar `tests/docs/sistem-karti.test.ts`
+> nöbetiyle sınanır: bir sembol silinir/yeniden adlandırılırsa nöbet kırmızı yanar ve bu kart
+> güncellenir. Satır numarası YOK (satır çürür, sembol çürümez).
+> Son ölçüm: 2026-12-02 · canlı sunucu `df40d9a` · App Store 1.3 (build ~397).
+
+## 1 · NİYET (Reader)
+
+- **Streak'in amacı** — `Doctrine/TRUE_MIND_EDUCATION.md` §11 "DAILY TRUE MIND EDUCATION STREAK
+  (The Reader'ın kararı)": günlük görev → streak → momentum → hız → zihinsel seviye → rozet ve lig.
+- **Daily Signal'in amacı** — 2026-12-02 video metni: *"Çeyrek dakikalık bir görev… 5 yıl boyunca
+  HER GÜN … 'Bir adet tıklamak.' Sadece tıkla ve uygula."* Her gün bir gerçek tık.
+- **Kararlar (2026-12-02)**: (1) sinyal değiştiyse Uygula pozisyonu çevirir, değişmediyse GÜNÜ
+  MÜHÜRLER; (2) sinyal uygulamak TME streak'ine SAYILIR ("merge et sayılsın"); (3) sinyali Reader
+  her gün PANELDEN yazar, otomatik üretici yok; (4) sitede "Bugünün Sinyali" kartı → App Store;
+  sitenin tasarımı dokunulmaz; (5) X + 4 platform video robotun işi (kapsam dışı).
+
+## 2 · DAILY SIGNAL — KOD GERÇEĞİ
+
+**Yazım (Reader, her gün):** Sinyal Paneli `/admin/intel/panel` → "Yeni sinyal yayınla" →
+`src/features/mission/mission.service.ts#createSignal` (yeni satır, yeni `createdAt`) → tur
+kurulur `src/features/mission/mission.cycle.service.ts#ensureSignalCycleForSignal` → açık
+oturumlara bildirim + `signal:update` yayını. "Mevcut sinyali güncelle" =
+`src/features/mission/mission.service.ts#updateCurrentSignal` — yayın tarihini DEĞİŞTİRMEZ.
+Panel tazeliği yayın anından okur ve bugün yazılmadıysa uyarır
+(`src/features/mission/intel-panel.html.ts#panelHtml`).
+
+**Okuma:** oyun `src/features/mission/mission.service.ts#getCurrentSignal` (createdAt desc) ·
+site `src/features/app/gunun-sinyali.ts#okuGununSinyali` → kart
+`src/features/app/gunun-sinyali.ts#gununSinyaliKarti` (bayatsa tarihle söyler; okunamazsa kart yok).
+
+**Tur kimliği = sepet + YÖN:** `src/features/mission/mission.cycle.service.ts#signalHashOf` ·
+`src/features/mission/mission.cycle.service.ts#yonAnahtari` (ATTACK=SHORT, REINFORCE=LONG). Tur
+devri advisory lock ile tek açık tur garantili.
+
+**Uygula (oyuncu):** `src/features/mission/mission.service.ts#executeSignal`
+1. Kapı: `src/features/mission/mission.service.ts#checkExecuteGate` (executeAllowed · BLOCK kuralı).
+2. Tur bugünün sinyalinden: değiştiyse oyuncunun sinyal pozisyonları kapanır, bugünkü yönde açılır
+   (`ROTATED_TO_NEW_SIGNAL`); eşleme `src/features/mission/mission.service.ts#reconcileSignalPositions`.
+3. Hiçbir şey açılmadıysa GÜN MÜHÜRÜ: `src/features/mission/mission.service.ts#gunlukSinyalMuhru`
+   → `DAILY_SEALED` (günün ilk basışı) · `ALREADY_SEALED_TODAY` (aynı gün tekrar). Alan
+   `UserMissionProgress.lastSignalSealDate`, koşullu tek UPDATE (N eşzamanlı basış = tek mühür).
+4. Streak'e sayar: `src/features/mission/mission.service.ts#sinyaliSeriyeSay` (üç başarı dalı).
+5. Ödül olayı yalnız pozisyon açılınca (`SIGNAL_APPLIED` → tek seferlik görev).
+
+**iOS 1.3:** `action` serbest metin; tanımadığı eylemi (DAILY_SEALED) sunucu mesajıyla sade kutuda
+gösterir. Mesajlar Reader onaylı: "Today's signal applied. Your positions already follow it — day
+sealed." · "You already applied today's signal. Come back tomorrow."
+
+## 3 · DAILY STREAK — KOD GERÇEĞİ
+
+**Tek sayaç:** `src/features/mission/mission.progress.service.ts#recordActivity` (UTC gün; dün
+aktifse +1, bugün zaten aktifse aynı, arada boşluk varsa 1'e döner + kırılma kaydı).
+**Neyle artar (yalnız gerçek eylem — uygulamayı açmak SAYILMAZ):**
+- LFA Omegatsu zinciri → `'EXECUTE'` (`src/features/lfa/lfa.socket.ts`) — günün ilk zincirinde
+  günlük P1X: `src/features/mission/mission.progress.service.ts#computeDailyStreakP1xReward`
+  (misafire ödenmez: `src/features/mission/mission.progress.service.ts#isDailyStreakRewardEligible`).
+- Elle pozisyon kapatma → `'REACTION'` (`src/features/leverage/activeMission/activeMission.service.ts`).
+- Daily Challenge ödülü → `'REACTION'` (`src/features/daily-challenge/daily-challenge.service.ts`).
+- **Sinyal uygulamak → `'REACTION'`** (2026-12-02 birleşme) — zincir sayacına ve günlük P1X'e dokunmaz.
+
+**Streak ne verir:** Omegatsu fazında dokunuş çarpanı
+`src/features/mission/mission.progress.service.ts#computeStreakOmegatsuMultiplier` · THE ROAD
+basamak mühürleri (bayrak `src/features/mission/mission.progress.service.ts#streakMilestonesEnabled`,
+tören onayı `src/features/mission/mission.progress.service.ts#ackStreakCeremony`) · okuma
+`src/features/mission/mission.progress.service.ts#getProgress`.
+
+## 4 · BOŞLUK (niyet ile kod arası — açık)
+
+1. **Sinyal ancak Reader yazınca değişir.** Yazılmayan gün: oyun eski sinyali gösterir, Uygula
+   günü yine mühürler (aynı sinyal); site ve panel bayatlığı TARİHLE söyler. 1.3 oyun içinde
+   tarih göstergesi yok (build gerekir).
+2. **İlk dokunuşta bir kezlik tur devri:** canlıdaki açık tur Nisan seed'iydi (yönsüz kimlik) →
+   2026-12-02 deploy'undan sonra ilk basan oyuncunun sinyal pozisyonları bugünkü sinyale yeniden açılır.
+3. **`signalLevel` hâlâ satın alınabilir** (`src/features/mission/mission.progress.service.ts#computeLevel`:
+   paidTier 4 → seviye 4). Okuyucusu yok (kozmetik) ama "zorluk satılamaz" ilkesine ters. BACKLOG.
+4. **Mühür kutlaması yok** — 1.3 DAILY_SEALED'ı sade bilgi kutusuyla gösterir; kutlama sonraki iOS sürümü.
+5. **Otomatik paylaşım (X / video)** robotun işi; robotun okuyacağı tek kayıt `getCurrentSignal`
+   ile aynıdır.
+
+## 5 · KAYNAK HARİTASI (bu kartın dayandıkları)
+
+`Doctrine/TRUE_MIND_EDUCATION.md` §11 · `Doctrine/TME_STREAK_DESIGN_V5.md` (R6 teknik RET) ·
+`docs/skill-streak-milestone-2026-08-11.md` · `docs/feature_signal.md` (2026-04, BAYAT: klasör
+`src/features/signal/` yok, kod `src/features/mission/`) · hüküm 21.304/21.305 (panel) ·
+iOS `CEVAPLAR.md` + `GOREV-GUNLUK-SINYAL.md` (2026-12-02).
