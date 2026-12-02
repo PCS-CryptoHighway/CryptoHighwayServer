@@ -40,6 +40,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { pickLang, renderPage, OG_VARSAYILAN, Lang } from './site.shell';
 import { recordSiteView } from './site-telemetry';
 import { KURUCU_KONTENJANI, okuDogrulanmisKurucuSayisi } from './kurucu-sayaci';
+import { gununSinyaliKarti, okuGununSinyali, type SiteSinyali } from './gunun-sinyali';
 
 const router = Router();
 
@@ -183,7 +184,7 @@ export function koltukSatiri(lang: Lang, sayac: number | null): string {
  * `null` = "ölçülmedi" → satır yok; mevcut nöbetler `renderLanding('en')`
  * diye çağırmaya devam eder.
  */
-function render(lang: Lang, sayac: number | null = null): string {
+function render(lang: Lang, sayac: number | null = null, sinyal: SiteSinyali | null = null): string {
   const c = COPY[lang];
   const how = c.how
     .map(([k, v], i) => {
@@ -214,7 +215,7 @@ function render(lang: Lang, sayac: number | null = null): string {
   <h1 class="rule">${c.rule}</h1>
   <div class="position">${c.position}</div>
   <p class="sub">${c.sub}</p>
-
+${gununSinyaliKarti(lang, sinyal)}
   <div class="card">
     <div class="eyebrow">◇ ${c.founderHead} ◇</div>
     <p class="founder-line">${c.founderLine}</p>
@@ -308,10 +309,11 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
     // D5 — sayaç sayfanın ÖNÜNDE okunur (SSR; JS'siz tarayıcı ve crawler da
     // görür). 5 dk önbellek + 1,5 sn zaman aşımı + hatada `null` → satır yok.
     // Bu çağrı ASLA atmaz (kurucu-sayaci.ts); try/catch yalnız render/telemetri için.
-    const sayac = await okuDogrulanmisKurucuSayisi();
+    // GÜNÜN SİNYALİ (2026-12-02): oyunun okuduğu aynı kayıt; okunamazsa kart yok.
+    const [sayac, sinyal] = await Promise.all([okuDogrulanmisKurucuSayisi(), okuGununSinyali()]);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=300');
-    res.send(render(lang, sayac));
+    res.send(render(lang, sayac, sinyal));
   } catch (e) {
     next(e);
   }
