@@ -45,6 +45,19 @@ ANATOMI_DEPO = Path.home() / "Documents/CryptoHighwayIOS-anatomi"
 CANLI = "feat/simulated-framing-compliance"
 DAL = "feat/ev-ekrani"
 ESIK_GUN = 30
+
+# ═══ İNİŞ KAYITLARI (2026-12-02) ═════════════════════════════════════════════
+# Bir entegrasyon dalı CHERRY-PICK ile indiğinde commit kimlikleri DEĞİŞİR; çakışma
+# çözülerek taşınanların yaması da değişir → ne soy (`merge-base`) ne yama eşitliği
+# (`git cherry`) inişi göremez. Kapı bu yüzden 95 gün sonra "YAŞLANDI" dedi; oysa
+# matruşka omurgası 2026-09-11'de `7248457c` ile canlıya inmişti (hüküm indeks:7.21:
+# 18 commit → 14 kod + 1 test-doc cherry-pick, 3 salt-doc bilerek atlandı, 364 telefonda).
+# Ölçüm 2026-12-02: `git cherry` 9 '-' (birebir indi) · 9 '+' (4 salt-doc + 5 çakışmayla
+# taşınan kod). İniş KAYITLA tanınır: canlı hat birleşimi içeriyorsa VE dal o uçtan
+# sonra yeni commit almadıysa iş kapanmıştır. Dal büyürse yalnız YENİLER ölçülür.
+INIS_KAYITLARI = (
+    {"birlesim": "7248457c", "dal_ucu": "67018f6f", "hukum": "indeks:7.21 · 2026-09-11"},
+)
 # Motor/defter dosyaları çakışma sayılır ama KOD değildir — ayrı raporlanır.
 DEFTER = ("DURUM.md", "CEVAPLAR.md", "CLAUDE.md", "HUKUM-DEFTERI.md",
           "THE_NEW_READER.md")
@@ -75,6 +88,24 @@ def main() -> int:
     if not ata:
         print("🔴 VAKUM: ortak ata bulunamadı — ölçüm kurulamıyor.")
         return 2
+
+    # ═══ İNİŞ KAYDI — cherry-pick ile inmiş dal (bkz. INIS_KAYITLARI) ══════
+    dal_uc = git("rev-parse", DAL) or ""
+    for k in INIS_KAYITLARI:
+        indi = subprocess.run(["git", "-C", str(ANATOMI_DEPO), "merge-base",
+                               "--is-ancestor", k["birlesim"], CANLI]).returncode == 0
+        uc_tam = git("rev-parse", "--verify", k["dal_ucu"]) or ""
+        if not indi or not uc_tam:
+            continue
+        if dal_uc == uc_tam:
+            print("══ CANLIYA İNİŞ MALİYETİ ══  %s ← %s" % (CANLI, DAL))
+            print("✅ İNDİ — `%s` canlı hatta (%s); dal o uçtan (%s) beri yeni commit almadı."
+                  % (k["birlesim"], k["hukum"], k["dal_ucu"]))
+            return 0
+        yeni = git("rev-list", "--count", "%s..%s" % (uc_tam, DAL))
+        if yeni and int(yeni) > 0:
+            print("ⓘ İNİŞ KAYDI VAR (%s) ama dal SONRADAN %s commit aldı — "
+                  "aşağıdaki ölçüm onları da kapsar." % (k["hukum"], yeni))
 
     # ═══ Y2 · TABAN DOĞRU — `main` bir üretim dalı DEĞİLDİR ══════════════
     # Kapı kendi tabanını sınar: `main` canlı hattan geride ise ona karşı
