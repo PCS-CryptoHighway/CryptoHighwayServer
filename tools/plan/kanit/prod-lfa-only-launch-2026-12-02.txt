@@ -1,0 +1,7 @@
+# PROD SALT-OKUR ÖLÇÜM — LFA_ONLY_LAUNCH (yalnız sayaçlar) · 2026-12-02
+env_dosyasi_var=1
+LFA_ONLY_LAUNCH_satir=1
+LFA_ONLY_LAUNCH_false=0
+pm2_env_false=0
+boot_log_true=5
+ssh_rc=0
