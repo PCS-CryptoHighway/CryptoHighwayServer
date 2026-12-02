@@ -74,8 +74,14 @@ tören onayı `src/features/mission/mission.progress.service.ts#ackStreakCeremon
    tarih göstergesi yok (build gerekir).
 2. **İlk dokunuşta bir kezlik tur devri:** canlıdaki açık tur Nisan seed'iydi (yönsüz kimlik) →
    2026-12-02 deploy'undan sonra ilk basan oyuncunun sinyal pozisyonları bugünkü sinyale yeniden açılır.
-3. **`signalLevel` hâlâ satın alınabilir** (`src/features/mission/mission.progress.service.ts#computeLevel`:
-   paidTier 4 → seviye 4). Okuyucusu yok (kozmetik) ama "zorluk satılamaz" ilkesine ters. BACKLOG.
+3. **`signalLevel` = SERİ SEVİYESİ** (Reader 2026-12-02: *"ikisi aynı seri levelinin tek olayı streak
+   kaçırınca 0'a düşmeden önce seviye düşmesi · bir şey eksiltme · dönüştürücez karar verdikten sonra"*).
+   Canlıda GÖRÜNÜR: Signal sekmesindeki "Lv.N" çipi (iOS `SignalStreakBar.swift#levelBadge`). Eski cümle
+   "okuyucusu yok (kozmetik)" YANLIŞTI. Bugünkü kod niyetle ayrışıyor: kaçırınca seviye basamak basamak
+   düşmüyor (`computeLevel`/`recordActivity` → Lv.1); "önce SLIPPING, günde bir basamak" kuralı MIND LEAGUE'de
+   (`tme.service.ts#applyLeagueWalk`) canlı ama çipe bağlı değil. Abonelik yolu: Ultimate (paidTier 4) → Lv.4,
+   hiç düşmez; Premium/Pro 14 günlük kısayol. SÖKÜLMEZ — dönüşüm Reader kararı. Tam harita + seçenekler A–D:
+   iOS `Doctrine/SERI-SEVIYESI-HARITASI.md`.
 4. **Mühür kutlaması yok** — 1.3 DAILY_SEALED'ı sade bilgi kutusuyla gösterir; kutlama sonraki iOS sürümü.
 5. **Otomatik paylaşım (X / video)** robotun işi; robotun okuyacağı tek kayıt `getCurrentSignal`
    ile aynıdır.
