@@ -1,6 +1,7 @@
 import axios from 'axios';
 import redisClient from '../../core/config/redis';
 import logger from '../../core/config/logger';
+import { TICK_RETENTION } from './binance.service';
 
 const COINGECKO_BASE = 'https://api.coingecko.com/api/v3';
 const CACHE_TTL = 30; // 30 saniye cache
@@ -73,7 +74,14 @@ export async function getChart(symbol: string, interval: string = '1D'): Promise
  */
 async function getTickHistory(symbol: string, interval: TickInterval): Promise<number[][]> {
   const key = `market:ticks:${symbol}:${interval}`;
-  const ticks = await redisClient.zRangeWithScores(key, 0, -1);
+  // fix/pro-veri-akisi-2-0 (2.0 sunucusundan) — yalnız saklama penceresindeki
+  // tikler. Budama (`zRemRangeByScore`) yalnız o sembol flush edilince koşar;
+  // akış durup geri gelince pencere dışı eski tikler kümede kalır ve grafik
+  // saatler öncesine uzanan düz bir çizgi + sıçrama çizerdi.
+  const simdi = Date.now();
+  const ticks = await redisClient.zRangeWithScores(key, simdi - TICK_RETENTION[interval] * 1000, simdi, {
+    BY: 'SCORE',
+  });
 
   return ticks.map(({ value }) => {
     const [tsStr, priceStr] = value.split(':');

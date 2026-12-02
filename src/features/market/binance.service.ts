@@ -4,7 +4,7 @@ import redisClient from '../../core/config/redis';
 
 const BINANCE_WS_URL = 'wss://stream.binance.com:9443/ws/btcusdt@trade/ethusdt@trade/solusdt@trade';
 
-const TICK_RETENTION = {
+export const TICK_RETENTION = {
   '1s': 10 * 60,       // 10 dakika
   '1m': 2 * 60 * 60,   // 2 saat
   '1h': 7 * 24 * 3600, // 7 gün
@@ -16,45 +16,181 @@ const SYMBOL_MAP: Record<string, { coin: string; symbol: string }> = {
   SOLUSDT: { coin: 'solana', symbol: 'SOL' },
 };
 
+/** Akışın yazdığı sembol kodları (`BTC`, `ETH`, `SOL`) — tek kaynak `SYMBOL_MAP`. */
+export function binanceSembolleri(): string[] {
+  return Object.values(SYMBOL_MAP).map(v => v.symbol);
+}
+
 let ws: WebSocket | null = null;
 const priceBuffer = new Map<string, number>();
 let flushInterval: NodeJS.Timeout | null = null;
 
+/**
+ * ═══ BİNANCE AKIŞ BEKÇİSİ (fix/pro-veri-akisi-2-0, 2026-12-02) ═══════════
+ *
+ * 2.0 sunucusundan (sk dalı, "OLAY: market:ticks:BTC:1s durdu, süreç
+ * ayaktaydı") taşındı. Eski hâl yalnız `close` olayında yeniden bağlanıyordu.
+ * Yarı açık soket (TCP ölü ama `close` gelmiyor) ya da asılı el sıkışma
+ * `close` ÜRETMEZ → fiyat yazımı SESSİZCE durur, süreç ayakta kalır, Pro
+ * ekranında fiyat donar, grafik düz çizgiye döner. Kimse bağırmaz.
+ *
+ *   · Bekçi her `BEKCI_TUR_MS`de bakar: soket AÇIK ama `FIYAT_TAZE_MS`den
+ *     uzun süredir mesaj yok → soket bırakılır, yeniden bağlanılır.
+ *   · Soket AÇIK değil ve `ASKIDA_SOKET_MS`den uzun süredir öyle (asılı el
+ *     sıkışma) → aynı.
+ *   · Yeniden bağlanma üstel geri çekilir (5 sn → 60 sn tavan, ±%30 sarsıntı);
+ *     Binance 418/429 derse `Retry-After`a uyulur (IP yasağını uzatmamak için).
+ *   · Her soket olayı `ws !== soket` ise yok sayılır: bırakılmış eski soketin
+ *     geç gelen `close`u ikinci bir yeniden bağlanma planlamaz.
+ */
+export const FIYAT_TAZE_MS = 5_000;
+const BEKCI_TUR_MS = 1_000;
+const YENIDEN_ILK_MS = 5_000;
+const YENIDEN_TAVAN_MS = 60_000;
+const EL_SIKISMA_MS = 10_000;
+export const ASKIDA_SOKET_MS = EL_SIKISMA_MS + FIYAT_TAZE_MS;
+export const YENIDEN_JITTER = 0.3;
+export const RETRY_AFTER_TAVAN_MS = 24 * 60 * 60 * 1000;
+
+export type BinanceSonHata = { status: number; retryAfterMs: number | null } | null;
+
+let akisUrl = BINANCE_WS_URL;
+let sonMesajMs = 0;
+let bekci: NodeJS.Timeout | null = null;
+let yenidenZamanlayici: NodeJS.Timeout | null = null;
+let yenidenDeneme = 0;
+let sonHata: BinanceSonHata = null;
+
+export function binanceYenidenBaglanmaMs(n: number): number {
+  return Math.min(YENIDEN_ILK_MS * 2 ** Math.max(0, n), YENIDEN_TAVAN_MS);
+}
+
+export function yenidenBaglanmaGecikmesi(deneme: number, hata: BinanceSonHata, rastgele: number): number {
+  if (hata && (hata.status === 418 || hata.status === 429)) {
+    return Math.min(RETRY_AFTER_TAVAN_MS, Math.max(hata.retryAfterMs ?? 0, YENIDEN_TAVAN_MS));
+  }
+  const taban = binanceYenidenBaglanmaMs(deneme);
+  const carpan = 1 - YENIDEN_JITTER + 2 * YENIDEN_JITTER * Math.min(Math.max(rastgele, 0), 1);
+  return Math.min(YENIDEN_TAVAN_MS, Math.max(1_000, Math.round(taban * carpan)));
+}
+
+/** `Retry-After` başlığı → ms (saniye ya da HTTP tarihi); okunamazsa null. */
+export function retryAfterMs(ham: string | string[] | undefined, simdi: number = Date.now()): number | null {
+  const v = Array.isArray(ham) ? ham[0] : ham;
+  if (v === undefined || v.trim() === '') return null;
+  const sn = Number(v);
+  if (Number.isFinite(sn) && sn >= 0) return Math.round(sn * 1000);
+  const t = Date.parse(v);
+  return Number.isFinite(t) ? Math.max(0, t - simdi) : null;
+}
+
+export function wsSessizMi(simdi: number, sonMesaj: number, esikMs: number = FIYAT_TAZE_MS): boolean {
+  return simdi - sonMesaj > esikMs;
+}
+
+type BekciSoketi = Pick<WebSocket, 'readyState' | 'terminate'>;
+
+/** Bekçinin bir turu. Test için soket ve saat dışarıdan verilebilir. */
+export function bekciTuru(simdi: number = Date.now(), soket: BekciSoketi | null = ws): void {
+  if (!soket) return;
+  if (soket.readyState === WebSocket.OPEN && wsSessizMi(simdi, sonMesajMs)) {
+    logger.error(
+      `🚨 Binance WebSocket SILENT for ${simdi - sonMesajMs}ms (> ${FIYAT_TAZE_MS}ms) — terminating to reconnect`,
+    );
+    soketiBirak(soket, 'silent');
+  } else if (soket.readyState !== WebSocket.OPEN && wsSessizMi(simdi, sonMesajMs, ASKIDA_SOKET_MS)) {
+    const hal = ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'][soket.readyState];
+    logger.error(`🚨 Binance WebSocket stuck in ${hal} for ${simdi - sonMesajMs}ms — dropping to reconnect`);
+    soketiBirak(soket, `stuck in ${hal}`);
+  }
+}
+
+export function tradeMesajiIsle(data: WebSocket.RawData | string): void {
+  try {
+    const parsed = JSON.parse(data.toString());
+    if (parsed.e === 'trade' && parsed.s && parsed.p) {
+      const symbol = parsed.s.toUpperCase(); // e.g. BTCUSDT
+      const price = parseFloat(parsed.p);
+      priceBuffer.set(symbol, price);
+    }
+  } catch (err) {
+    logger.error('Error parsing Binance message', { error: String(err) });
+  }
+}
+
 export function startBinancePriceStream() {
   if (ws) return;
-  
-  logger.info('Starting Binance WebSocket stream for real-time prices...');
-  ws = new WebSocket(BINANCE_WS_URL);
 
-  ws.on('open', () => {
+  if (!bekci) {
+    bekci = setInterval(() => bekciTuru(), BEKCI_TUR_MS);
+    bekci.unref?.();
+  }
+
+  logger.info('Starting Binance WebSocket stream for real-time prices...');
+  const soket = new WebSocket(akisUrl, { handshakeTimeout: EL_SIKISMA_MS });
+  ws = soket;
+  sonMesajMs = Date.now();
+
+  soket.on('open', () => {
+    if (ws !== soket) return;
+    sonMesajMs = Date.now();
+    yenidenDeneme = 0;
     logger.info('✅ Binance WebSocket connected.');
     // Flush buffer to Redis every 500ms for high-frequency updates without overloading Redis
-    flushInterval = setInterval(flushPricesToRedis, 500);
+    if (flushInterval) clearInterval(flushInterval);
+    flushInterval = setInterval(() => void flushPricesToRedis(), 500);
   });
 
-  ws.on('message', (data: WebSocket.RawData) => {
-    try {
-      const parsed = JSON.parse(data.toString());
-      if (parsed.e === 'trade' && parsed.s && parsed.p) {
-        const symbol = parsed.s.toUpperCase(); // e.g. BTCUSDT
-        const price = parseFloat(parsed.p);
-        priceBuffer.set(symbol, price);
-      }
-    } catch (err) {
-      logger.error('Error parsing Binance message', { error: String(err) });
-    }
+  soket.on('message', (data: WebSocket.RawData) => {
+    if (ws !== soket) return;
+    sonMesajMs = Date.now();
+    tradeMesajiIsle(data);
   });
 
-  ws.on('close', () => {
-    logger.warn('Binance WebSocket closed. Reconnecting in 5s...');
-    cleanup();
-    setTimeout(startBinancePriceStream, 5000);
+  soket.on('close', () => soketiBirak(soket, 'closed'));
+
+  soket.on('unexpected-response', (_req, res) => {
+    if (ws !== soket) return;
+    const status = res.statusCode ?? 0;
+    sonHata = { status, retryAfterMs: retryAfterMs(res.headers['retry-after']) };
+    logger.error('Binance WebSocket handshake rejected', { status, retryAfterMs: sonHata.retryAfterMs });
+    res.resume();
+    soketiBirak(soket, `HTTP ${status}`);
   });
 
-  ws.on('error', (err) => {
+  soket.on('error', err => {
     logger.error('Binance WebSocket error', { error: String(err) });
-    ws?.close();
+    soketiBirak(soket, 'error');
   });
+}
+
+function soketiBirak(soket: BekciSoketi, sebep: string) {
+  const canli = ws !== null && soket === ws;
+  if (canli) {
+    ws!.removeAllListeners();
+    ws!.on('error', () => undefined); // terminate sonrası geç hata süreci düşürmesin
+  }
+  try {
+    soket.terminate();
+  } catch (err) {
+    logger.error('Binance WebSocket terminate failed', { error: String(err) });
+  }
+  if (!canli) return;
+  cleanup();
+  yenidenBaglanmayiPlanla(sebep);
+}
+
+function yenidenBaglanmayiPlanla(sebep: string) {
+  if (yenidenZamanlayici) return;
+  const gecikme = yenidenBaglanmaGecikmesi(yenidenDeneme, sonHata, Math.random());
+  sonHata = null;
+  yenidenDeneme++;
+  logger.warn(`Binance WebSocket ${sebep}. Reconnecting in ${gecikme / 1000}s...`);
+  yenidenZamanlayici = setTimeout(() => {
+    yenidenZamanlayici = null;
+    startBinancePriceStream();
+  }, gecikme);
+  yenidenZamanlayici.unref?.();
 }
 
 function cleanup() {
@@ -62,6 +198,30 @@ function cleanup() {
   flushInterval = null;
   ws = null;
 }
+
+/** Yalnız testler: akışı sahte bir adrese kurar / iç durumu okur / söker. */
+export function __binanceAkisiniKurTest(url: string, sonMesaj?: number) {
+  akisUrl = url;
+  yenidenDeneme = 0;
+  if (sonMesaj !== undefined) sonMesajMs = sonMesaj;
+}
+export function __binanceAkisDurumuTest(): { soket: WebSocket | null; planli: boolean; deneme: number } {
+  return { soket: ws, planli: yenidenZamanlayici !== null, deneme: yenidenDeneme };
+}
+export function __binanceAkisiniSokTest(): void {
+  if (bekci) clearInterval(bekci);
+  bekci = null;
+  if (yenidenZamanlayici) clearTimeout(yenidenZamanlayici);
+  yenidenZamanlayici = null;
+  if (ws) {
+    ws.removeAllListeners();
+    ws.on('error', () => undefined);
+    try { ws.terminate(); } catch { /* test sökümü */ }
+  }
+  cleanup();
+  akisUrl = BINANCE_WS_URL;
+}
+
 
 /**
  * Redis Pub/Sub channel — `market:price_update`. Her flush'ta o ankı taze

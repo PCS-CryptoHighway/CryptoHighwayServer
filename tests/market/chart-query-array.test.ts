@@ -116,7 +116,8 @@ describe('GET /market/chart — tekrarlanan query anahtarı (public sınır)', (
 
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual(TICK_SERISI);
-    expect(redisZRange).toHaveBeenCalledWith('market:ticks:BTC:1m', 0, -1);
+    // fix/pro-veri-akisi-2-0: tick yolu artık saklama penceresini SKOR ile okur.
+    expect(redisZRange).toHaveBeenCalledWith('market:ticks:BTC:1m', expect.any(Number), expect.any(Number), { BY: 'SCORE' });
     expect(axiosGet).not.toHaveBeenCalled();
   });
 

@@ -1,12 +1,15 @@
 import { Request, Response, NextFunction } from 'express';
 import { getPrices, getChart, getTickers, getCoinInfo } from './market.service';
 import { firstQuery } from '../../core/http/query';
+import { fiyatOlcumu } from '../../sockets/fiyatAnlik';
 
 /** GET /market/prices — tüm coinlerin anlık fiyatları */
 export const getPricesHandler = async (_req: Request, res: Response, next: NextFunction) => {
   try {
-    const prices = await getPrices();
-    res.json({ data: prices });
+    // fix/pro-veri-akisi-2-0 — `olcum` add-only: 2.0/1.3.1 REST yedeği bununla
+    // çalışır (bkz. sockets/fiyatAnlik.ts › fiyatOlcumu). Okunamazsa `{}`.
+    const [prices, olcum] = await Promise.all([getPrices(), fiyatOlcumu()]);
+    res.json({ data: prices, olcum });
   } catch (error) {
     next(error);
   }

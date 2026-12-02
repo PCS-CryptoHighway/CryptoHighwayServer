@@ -13,6 +13,8 @@ import { formatHugeNumber } from '../features/lfa/lfa.service';
 import { getLFAState, initLFAState } from '../features/lfa/lfa.redis';
 import { ensureDailySync } from '../features/mission/mission.progress.service';
 import { dmKey, partiUyesiMi } from '../features/chat/chat.service';
+import { wsNabziKur } from './wsNabiz';
+import { butceliFiyatAnlikKaresi } from './fiyatAnlik';
 
 /**
  * Abonelik yükünden kanal ANAHTARLARINI çözer.
@@ -97,6 +99,8 @@ interface AuthedSocket extends WebSocket {
    */
   chatChannels?: Set<string>;
   watchPositions?: Set<string>;
+  /** Bu sokete canlı `market:price_update` çerçevesi gitti mi (açılış anlık görüntüsü daha eski olamaz). */
+  canliFiyatAldi?: boolean;
   /** Süresi dolmak üzere olan token için "haber ver" zamanlayıcısı. */
   authUyariTimer?: NodeJS.Timeout | null;
   /** Grace bitince yetkiyi UYGULAYAN zamanlayıcı. */
@@ -371,6 +375,9 @@ export function initWebSocketServer(wss: WebSocketServer) {
   // 20.37 — açılışta hiçbir soket yoktur; kümede kalan üye HAYALETTİR
   // (süreç `close` işleyicileri koşmadan ölmüştür). Ölçüldü: küme 1, canlı 0.
   void cevrimiciKumesiniSifirla();
+  // fix/pro-veri-akisi-2-0 — sunucu tarafı ping/pong: sessizce ölen (ağ
+  // değişen / uyuyan telefon) soketler 30-60 sn içinde düşürülür.
+  wsNabziKur(wss);
   // 2026-05-02 — Eski 5sn snapshot broadcast `startMarketPricePush()`
   // kaldırıldı. Saliesine fanout `MARKET_PRICE_UPDATE_CHANNEL` Redis Pub/Sub
   // subscriber'ı ile yapılıyor (initializeRedisSubscriptionsForWs).
@@ -435,6 +442,14 @@ export function initWebSocketServer(wss: WebSocketServer) {
 
     // Push current LFA state on connect — so client sees real combo immediately
     pushCurrentLFAState(userId);
+
+    // fix/pro-veri-akisi-2-0 — açılış fiyat anlık görüntüsü (yalnız TAZE tikler,
+    // bkz. fiyatAnlik.ts). Kayıt bloklanmaz; bu arada canlı çerçeve gittiyse
+    // anlık görüntü daha ESKİDİR ve yollanmaz.
+    void butceliFiyatAnlikKaresi().then(anlik => {
+      if (!anlik || ws.canliFiyatAldi || ws.readyState !== WebSocket.OPEN) return;
+      try { ws.send(JSON.stringify(anlik)); } catch { /* soket kapanıyor — canlı kare bekler */ }
+    });
 
     ws.on('message', buf => {
       logger.debug(`WS msg from ${userId}: ${buf}B`);
@@ -966,6 +981,7 @@ export async function initializeRedisSubscriptionsForWs(wss: WebSocketServer) {
         });
         clients.forEach(({ ws }) => {
           if (ws.readyState === WebSocket.OPEN) {
+            ws.canliFiyatAldi = true;
             try { ws.send(frame); } catch {}
           }
         });
