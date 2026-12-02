@@ -92,99 +92,117 @@ export const calculateCurrentNetWorth = async (userId: string): Promise<NetWorth
 };
 
 /**
- * Gets PnL statistics for 24h and 7d periods (FIX audit MEDIUM — birim P1X: sanal oyun-içi
- * bakiye; gerçek-para cashout/withdrawal YOKTUR. Ayrıca birebir kopya JSDoc bloğu tekildi.).
- * Formula: PnL = Current Net Worth - Start Net Worth.
+ * İŞLEM PnL'İ — oyuncuya "PnL" diye gösterilen yüzdenin TEK kaynağı (2026-12-03).
  *
- * Logic:
- * - TopUp (oyun-içi P1X kazanımı): Net Worth artar -> PnL artar (gamified).
- * - Item/Pozisyon alımı: Balance -> Inventory/Reserved taşınır. Net Worth sabit -> PnL sabit.
- * - Item satışı (kâr): Net Worth artar -> PnL artar.
- * - Trade zararı / kötü refinement: Net Worth azalır -> PnL azalır.
+ * ═══ KAPATILAN KUSUR (telefon karesi: "24sa +%6.385.858,5") ═════════════
+ * Eskiden yüzde `(şimdiki servet − eski servet anlık görüntüsü) / eski servet`
+ * idi. Servete GİRİŞ akışları (satın alma · hibe · ödül · LFA kazancı) da
+ * girdiği için 1.000 P1X'lik bir hesaba 1.000.000 P1X hibe "+%99.900 kâr"
+ * olarak görünüyordu. Bu işlem performansı DEĞİL, servet değişimidir.
  *
- * NOT: Tüm bakiyeler sanal oyun-içi P1X. Net Worth düşüşleri oyun-içi kayıpları yansıtır.
+ * ═══ KURAL ══════════════════════════════════════════════════════════════
+ *   pay   = Σ dönemde KAPANAN pozisyon (craftedP1x + settledP1x)
+ *         + Σ AÇIK pozisyon (şimdiki ödenecek uPnL + settledP1x)
+ *   payda = Σ o pozisyonların teminatı (baseEnergy)
+ *   yüzde = pay / payda × 100   (payda 0 ⇒ 0; işlem yoksa kâr da yok)
+ *
+ * `craftedP1x` kapanışta ÖDENEN tutardır ve harvest ile önceden ödenmiş kârı
+ * (`settledP1x`) DÜŞER (`activeMission.service#payablePnl`); pozisyonun tam
+ * işlem sonucu ikisinin toplamıdır. Açık pozisyonda `getActiveMissionsWithPnl`
+ * aynı ödenecek tutarı verir (kartın bastığı sayı); hasat edilmiş kısım
+ * `settledP1x` ile geri eklenir. ⚠ Hasat ANI kayıtlı değil ⇒ açık pozisyonun
+ * hasadı pozisyonun ömrüne sayılır (dönem penceresine bölünemez).
+ *
+ * Giriş akışları hiçbir `ActiveMission` satırı üretmez ⇒ yapısal olarak PnL
+ * sayılamaz. `currentNetWorth` servettir ve öyle kalır (alan adı söylüyor).
+ */
+type IslemPnl = {
+  realizedValue: number;
+  realizedEnergy: number;
+  unrealizedValue: number;
+  unrealizedEnergy: number;
+  /** Açık pozisyonlardan hasatla önceden ödenmiş kâr. */
+  harvestedOpenValue: number;
+  value: number;
+  percentage: number;
+};
+
+const islemPnlHesapla = (
+  closedPositions: Array<{ craftedP1x: unknown; settledP1x: unknown; baseEnergy: unknown }>,
+  openPositionsWithPnl: Array<{ craftedP1x: unknown; settledP1x: unknown; baseEnergy: unknown }>,
+): IslemPnl => {
+  let realizedValue = 0;
+  let realizedEnergy = 0;
+  let unrealizedValue = 0;
+  let unrealizedEnergy = 0;
+  let harvestedOpenValue = 0;
+
+  for (const pos of closedPositions) {
+    realizedValue += Number(pos.craftedP1x || 0) + Number(pos.settledP1x || 0);
+    realizedEnergy += Number(pos.baseEnergy || 0);
+  }
+  for (const pos of openPositionsWithPnl) {
+    unrealizedValue += Number(pos.craftedP1x || 0);
+    harvestedOpenValue += Number(pos.settledP1x || 0);
+    unrealizedEnergy += Number(pos.baseEnergy || 0);
+  }
+
+  const value = realizedValue + unrealizedValue + harvestedOpenValue;
+  const energy = realizedEnergy + unrealizedEnergy;
+  return {
+    realizedValue,
+    realizedEnergy,
+    unrealizedValue,
+    unrealizedEnergy,
+    harvestedOpenValue,
+    value,
+    percentage: energy > 0 ? (value / energy) * 100 : 0,
+  };
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Açık pozisyonlar (şimdiki uPnL ile) + `since` sonrası kapananlar. */
+const islemPozisyonlari = async (userId: string, since: Date) => {
+  const [openPositions, closedPositions] = await Promise.all([
+    prisma.activeMission.findMany({
+      where: { userId, status: ActiveMissionStatus.OPEN },
+    }),
+    prisma.activeMission.findMany({
+      where: {
+        userId,
+        status: ActiveMissionStatus.CLOSED,
+        closedAt: { gte: since },
+      },
+    }),
+  ]);
+  const openPositionsWithPnl = await getActiveMissionsWithPnl(openPositions);
+  return { openPositionsWithPnl, closedPositions };
+};
+
+/**
+ * 24s / 7g PnL — İŞLEM performansı (bkz. `islemPnlHesapla`). Yanıt şekli
+ * (`currentNetWorth` · `pnl24h`/`pnl7d` {value, percentage}) iOS
+ * `GetPnlStatsResponse` ile sabittir; değişen yalnız sayının anlamıdır.
  */
 export const getPnlStats = async (userId: string): Promise<PnLResponse> => {
   const current = await calculateCurrentNetWorth(userId);
-  const now = new Date();
+  const now = Date.now();
 
-  // Helper to get base snapshot
-  const getBaseSnapshot = async (lookbackMs: number) => {
-    const targetDate = new Date(now.getTime() - lookbackMs);
-
-    // 1. Try to find a snapshot older than targetDate (e.g. > 24h ago)
-    const exactSnapshot = await prisma.memoryCoreSnapshot.findFirst({
-      where: {
-        memoryCore: { userId },
-        snapshotDate: { lte: targetDate },
-      },
-      orderBy: { snapshotDate: 'desc' }, // Closest to targetDate from the past
-    });
-
-    // If we found a valid non-zero snapshot older than 24h, use it.
-    if (exactSnapshot && Number(exactSnapshot.totalNetWorthP1x) > 0) {
-      return exactSnapshot;
-    }
-
-    // 2. Fallback: If 24h ago was 0 (or didn't exist), find the FIRST NON-ZERO snapshot ever.
-    // This helps "Day 1" users seeing their PnL relative to their first deposit/activity
-    // rather than relative to 0 (which would just be +100% profit).
-    const firstNonZero = await prisma.memoryCoreSnapshot.findFirst({
-      where: {
-        memoryCore: { userId },
-        totalNetWorthP1x: { gt: 0 },
-      },
-      orderBy: { snapshotDate: 'asc' }, // Oldest first
-    });
-
-    if (firstNonZero) return firstNonZero;
-
-    // 3. Absolute fallback to oldest if everything is 0
-    const oldestSnapshot = await prisma.memoryCoreSnapshot.findFirst({
-      where: { memoryCore: { userId } },
-      orderBy: { snapshotDate: 'asc' },
-    });
-
-    return oldestSnapshot;
-  };
-
-  const snapshot24h = await getBaseSnapshot(24 * 60 * 60 * 1000);
-  logger.debug('PnL Debug [24h]', {
+  const { openPositionsWithPnl, closedPositions } = await islemPozisyonlari(
     userId,
-    current: current.total,
-    foundSnapshotId: snapshot24h?.id,
-    foundSnapshotDate: snapshot24h?.snapshotDate,
-    foundSnapshotValue: snapshot24h?.totalNetWorthP1x,
-    lookbackDate: new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString(),
-  });
+    new Date(now - 7 * DAY_MS),
+  );
+  const since24h = now - DAY_MS;
+  const closed24h = closedPositions.filter(p => p.closedAt && p.closedAt.getTime() >= since24h);
 
-  const snapshot7d = await getBaseSnapshot(7 * 24 * 60 * 60 * 1000);
-  logger.debug('PnL Debug [7d]', {
-    userId,
-    foundSnapshotId: snapshot7d?.id,
-    foundSnapshotDate: snapshot7d?.snapshotDate,
-  });
-
-  const calcPnL = (startValue: number) => {
-    // If start value is 0, but we have a current value, it means infinite growth (or 100% for display)
-    // If both are 0, no change.
-    if (startValue === 0) {
-      if (current.total > 0) return { value: current.total, percentage: 100 };
-      return { value: 0, percentage: 0 };
-    }
-
-    const value = current.total - startValue;
-    const percentage = (value / startValue) * 100;
-    return { value, percentage };
-  };
-
-  const pnl24h = calcPnL(snapshot24h ? Number(snapshot24h.totalNetWorthP1x) : current.total);
-  const pnl7d = calcPnL(snapshot7d ? Number(snapshot7d.totalNetWorthP1x) : current.total);
+  const t24 = islemPnlHesapla(closed24h, openPositionsWithPnl);
+  const t7 = islemPnlHesapla(closedPositions, openPositionsWithPnl);
 
   return {
     currentNetWorth: current.total,
-    pnl24h,
-    pnl7d,
+    pnl24h: { value: t24.value, percentage: t24.percentage },
+    pnl7d: { value: t7.value, percentage: t7.percentage },
   };
 };
 
@@ -192,7 +210,6 @@ export const getUnifiedPnlStats = async (
   userId: string,
   period: PnlPeriod = '7d',
 ): Promise<UnifiedPnlStatsResponse> => {
-  const current = await calculateCurrentNetWorth(userId);
   const now = new Date();
 
   // Balance and Gold Equivalent Calculation
@@ -223,89 +240,21 @@ export const getUnifiedPnlStats = async (
   }
 
   // Determine lookback date based on period
-  let lookbackMs = 7 * 24 * 60 * 60 * 1000;
-  if (period === '24h') lookbackMs = 24 * 60 * 60 * 1000;
-  if (period === '30d') lookbackMs = 30 * 24 * 60 * 60 * 1000;
-  if (period === 'all') lookbackMs = 3650 * 24 * 60 * 60 * 1000; // ~10 years fallback
+  let lookbackMs = 7 * DAY_MS;
+  if (period === '24h') lookbackMs = DAY_MS;
+  if (period === '30d') lookbackMs = 30 * DAY_MS;
+  if (period === 'all') lookbackMs = 3650 * DAY_MS; // ~10 years fallback
 
-  // Helper to get base snapshot
-  const getBaseSnapshot = async (timeMs: number) => {
-    const targetDate = new Date(now.getTime() - timeMs);
-    const exactSnapshot = await prisma.memoryCoreSnapshot.findFirst({
-      where: { memoryCore: { userId }, snapshotDate: { lte: targetDate } },
-      orderBy: { snapshotDate: 'desc' },
-    });
-    if (exactSnapshot && Number(exactSnapshot.totalNetWorthP1x) > 0) return exactSnapshot;
-
-    const firstNonZero = await prisma.memoryCoreSnapshot.findFirst({
-      where: {
-        memoryCore: { userId },
-        totalNetWorthP1x: { gt: 0 },
-      },
-      orderBy: { snapshotDate: 'asc' }, // Oldest first
-    });
-
-    if (firstNonZero) return firstNonZero;
-
-    return prisma.memoryCoreSnapshot.findFirst({
-      where: { memoryCore: { userId } },
-      orderBy: { snapshotDate: 'asc' },
-    });
-  };
-
-  const snapshot = await getBaseSnapshot(lookbackMs);
-  const startValue = snapshot ? Number(snapshot.totalNetWorthP1x) : current.total;
-
-  // Total PnL Calculation
-  let totalPnlValue = 0;
-  let totalPnlPercentage = 0;
-  if (startValue === 0) {
-    if (current.total > 0) {
-      totalPnlValue = current.total;
-      totalPnlPercentage = 100;
-    }
-  } else {
-    totalPnlValue = current.total - startValue;
-    totalPnlPercentage = (totalPnlValue / startValue) * 100;
-  }
-
-  // Positions Calculation (Unrealized & Realized PnL)
-  let unrealizedValue = 0;
-  let unrealizedEnergy = 0;
-  let realizedValue = 0;
-  let realizedEnergy = 0;
-
-  try {
-    const targetDate = new Date(now.getTime() - lookbackMs);
-
-    const [openPositions, closedPositions] = await Promise.all([
-      prisma.activeMission.findMany({
-        where: { userId, status: ActiveMissionStatus.OPEN },
-      }),
-      prisma.activeMission.findMany({
-        where: {
-          userId,
-          status: ActiveMissionStatus.CLOSED,
-          closedAt: { gte: targetDate }, // Realized PnL uses time filter
-        },
-      }),
-    ]);
-
-    // Calculate Realized PnL (from closed positions)
-    for (const pos of closedPositions) {
-      realizedValue += Number(pos.craftedP1x || 0);
-      realizedEnergy += Number(pos.baseEnergy || 0);
-    }
-
-    // Calculate Unrealized PnL (from open positions)
-    const openPositionsWithPnl = await getActiveMissionsWithPnl(openPositions);
-    for (const pos of openPositionsWithPnl) {
-      unrealizedValue += Number(pos.craftedP1x || 0);
-      unrealizedEnergy += Number(pos.baseEnergy || 0);
-    }
-  } catch (error) {
-    logger.error('getUnifiedPnlStats: Error fetching positions', { error });
-  }
+  // Toplam PnL = İŞLEM PnL'i (bkz. `islemPnlHesapla`) — servet anlık görüntüsü
+  // farkı DEĞİL. Hata yutulmaz: sessiz "0" yüzde, olmayan bir sonucu söylerdi.
+  const { openPositionsWithPnl, closedPositions } = await islemPozisyonlari(
+    userId,
+    new Date(now.getTime() - lookbackMs),
+  );
+  const islem = islemPnlHesapla(closedPositions, openPositionsWithPnl);
+  const totalPnlValue = islem.value;
+  const totalPnlPercentage = islem.percentage;
+  const { unrealizedValue, unrealizedEnergy, realizedValue, realizedEnergy } = islem;
 
   const getTrend = (val: number): 'positive' | 'negative' | 'neutral' => {
     if (val > 0) return 'positive';
