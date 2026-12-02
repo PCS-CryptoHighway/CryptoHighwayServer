@@ -585,7 +585,18 @@ export const refineItem = async (
       });
       let hedefStackId: string;
       if (destStack) {
-        await tx.userItem.update({ where: { id: destStack.id }, data: { quantity: { increment: 1 } } });
+        // 🔴 AKLAMA KAPISININ İKİZİ (2026-12-02): yeni-stack dalı kökeni
+        // taşıyordu, BİRLEŞME dalı taşımıyordu. Nakitle alınmış bir parça,
+        // hedef seviyede zaten `EARNED` bir stack varsa onun içine eriyip
+        // satılabilir oluyordu. Köken YALNIZ YUKARI değişir (bkz.
+        // `addUserItemByCode`): karışımda EN KISITLAYICI kazanır.
+        await tx.userItem.update({
+          where: { id: destStack.id },
+          data: {
+            quantity: { increment: 1 },
+            ...(targetItem.origin === 'PURCHASE' ? { origin: 'PURCHASE' } : {}),
+          },
+        });
         hedefStackId = destStack.id;
       } else {
         // 🔴 AKLAMA KAPISI (2026-09-07 ölçümü): bu satır kökeni HİÇ

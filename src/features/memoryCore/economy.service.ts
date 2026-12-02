@@ -22,7 +22,7 @@ import prisma, { TxOnly } from '../../core/config/db';
 import logger from '../../core/config/logger';
 import { HttpError } from '../../core/types/error';
 import { depositFunds, withDrawFunds, TransactionMeta } from './memoryCore.service';
-import { addUserItemByCode, ItemOrigin } from '../user/item/user.item.service';
+import { addUserItemByCode } from '../user/item/user.item.service';
 import type { ItemAcquisition } from '../user/item/kazanim';
 
 /** Mutasyonun iş anlamı (audit + KPI kırılımı için). */
@@ -161,20 +161,6 @@ export async function applyMutation(cmd: ApplyMutationCommand): Promise<ApplyMut
   return prisma.$transaction(tx => applyMutationTx(tx, cmd));
 }
 
-/**
- * GEREK-1353 — grant'ın `source`u kopyanın KÖKENİNİ belirler.
- * Köken bilgisi YENİ DEĞİL: `applyMutationTx` her çağrıda `source` taşıyor
- * (`'IAP'` · `'REWARD'` · …). Burada yalnız `UserItem`a YAZILIYOR — yeni bir
- * gerçek uydurulmuyor, var olan gerçek kaydediliyor.
- *
- * ⚠ YALNIZ `'IAP'` nakit sayılır. Hediye/ödül/oyun-içi her şey `EARNED`dir —
- * ve abonelik grant'ı bilerek DIŞARIDA: kurucu hediyesi de aynı yoldan geçer
- * ve para ödenmemiş bir kopyayı "satın alınmış" saymak, oyuncunun hakkını
- * kanıtsız kısıtlamak olurdu. (Ödemeli aboneliğin item'ları ayrı bir kalem.)
- */
-const kokenden = (source: string | undefined): ItemOrigin =>
-  source === 'IAP' ? 'PURCHASE' : 'EARNED';
-
 export async function applyMutationTx(
   tx: TxOnly,
   cmd: ApplyMutationCommand,
@@ -301,8 +287,27 @@ export async function applyMutationTx(
     //
     // Değişen tek şey: BİLEN taraf artık söyleyebiliyor. Söylemezse `UNKNOWN`
     // kalır ve `UNKNOWN` rozet basmaz — fail-closed, örtük bir `EARNED_*` yok.
+    //
+    // 🔴 KÖKEN `source`TAN DOĞAR — NAKİT PAKETİ `PURCHASE` (GEREK-1353, 2026-12-02).
+    // Bu satır 25 Ağustos'tan beri SABİT `'EARNED'` yazıyordu. Aynı gün bir
+    // `kokenden(source)` yardımcısı YAZILDI ama HİÇ ÇAĞRILMADI (ölü doğdu;
+    // commit mesajı onu "tek dönüşüm noktası" diye anıyordu). Sonuç: IAP PACK
+    // (Starter: ITM_001 Chaos Blade + Boost/Copy scroll) içeriği `EARNED`
+    // doğuyor, pazar/takas/hediye kapıları (`origin === 'PURCHASE'`) onu
+    // görmüyordu ⇒ nakit→Gold aklama rayı. Tekil ITEM yolu 2026-09-07'de
+    // kapatılmıştı; PAKET yolu ikizdi ([[feedback_ikiz_ekran]]).
+    //
+    // ⚠ YALNIZ `'IAP'` nakit sayılır (yardımcının yazılı niyeti korunur):
+    // ödül/oyun-içi her şey `EARNED`. Abonelik item grant'ı bu geçitten
+    // geçmez — kendi `PURCHASE` damgası `subscription-grant.service.ts`te.
+    // GOLD (yukarıda) bilerek `EARNED` kalır — gerekçe abonelik grant'ında.
+    //
+    // ⚠ Köken LİTERAL yazılır: `tests/user/koken-acik-yazilir.test.ts` §2
+    // her çağrı yerinde `'EARNED'|'PURCHASE'` literali arar; yardımcıya
+    // saklanmış bir köken o nöbete görünmez.
     await addUserItemByCode(
-      tx, cmd.userId, item.itemCode, item.quantity, item.level ?? 0, 'EARNED',
+      tx, cmd.userId, item.itemCode, item.quantity, item.level ?? 0,
+      cmd.source === 'IAP' ? 'PURCHASE' : 'EARNED',
       cmd.acquisition ?? 'UNKNOWN',
       cmd.acquisitionLabel ?? null,
     );

@@ -831,6 +831,9 @@ const _processPurchaseTransaction = async (
           source: 'IAP',
           deltaGold: payload.gold,
           items: payload.items,
+          // Köken (`PURCHASE`) fasadda `source: 'IAP'`tan doğar; kazanım izi
+          // BİLENDEN gelir — tekil ITEM dalıyla aynı: gerçek para.
+          acquisition: 'PURCHASED_CASH',
           idempotencyKey: `iap:${data.provider}:${data.transactionId}`,
           refId: purchase.id,
           description: `Pack grant: ${payload.packKey}`,
