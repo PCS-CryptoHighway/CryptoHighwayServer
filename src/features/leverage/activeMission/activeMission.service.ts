@@ -93,6 +93,21 @@ const payablePnl = (
   grossPnl: Decimal,
 ): Decimal => grossPnl.minus(pos.settledP1x ?? new Decimal(0));
 
+/**
+ * TEK YUVARLAMA KURALI — GÖSTERİLEN = YATIRILAN (2026-12-03, denetim V13).
+ *
+ * P1X bakiyesi tam sayıdır; PnL 6 hanelidir. Eskiden kesirli tutar olduğu
+ * gibi `depositFunds`a gidiyor, orada `p1xIadeTutari` HALF_UP yuvarlayıp
+ * (neredeyse HER kapanışta) `memoryCore.legacy_fractional` ERROR basıyordu;
+ * `craftedP1x` (kutlama/tarihçe/WS `positionClosedDetail`) ise yuvarlanmamış
+ * kalıyordu → oyuncuya gösterilen ile yatırılan ±0,5 ayrışıyordu. Hasatta
+ * da `settledP1x` ham, ödeme yuvarlanmış, yanıt AŞAĞI yuvarlanmıştı.
+ *
+ * Kural aynı kaldı (Postgres ile aynı: ROUND_HALF_UP) — yalnız para
+ * hareketinden ÖNCE bir kez uygulanır ve kayda geçen sayı ödenen sayıdır.
+ */
+export const p1xYuvarla = (d: Decimal): Decimal => d.toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
+
 export const createPosition = async (data: unknown, tx: TxOnly) => {
   try {
     const parsed = validate(createPositionCommandSchema, data);
@@ -182,7 +197,8 @@ export const harvestOpenProfits = async (userId: string) => {
       .map(p => {
         const price = priceMap.get(p.symbol);
         if (!price) return null;
-        const pnl = calculatePnL(p, price);
+        // Ödenecek tutar tam sayı (p1xYuvarla); settledP1x de AYNI sayıyla artar.
+        const pnl = p1xYuvarla(calculatePnL(p, price));
         if (pnl.lte(0)) return null;
         const fee = calculateFee(p.powerMultiplier);
         const feeCurrency = feeCurrencyForMode(p.mode);
@@ -319,7 +335,7 @@ export const previewHarvestOpenProfits = async (userId: string) => {
     for (const p of candidates) {
       const price = priceMap.get(p.symbol);
       if (!price) continue;
-      const pnl = calculatePnL(p, price);
+      const pnl = p1xYuvarla(calculatePnL(p, price)); // önizleme = gerçek hasat
       if (pnl.lte(0)) continue;
       totalCraftedP1x = totalCraftedP1x.plus(pnl);
       const f = calculateFee(p.powerMultiplier);
@@ -433,7 +449,14 @@ export const closeActiveMission = async (data: unknown) => {
         }
       }
 
-      const refund = Decimal.max(new Decimal(0), currentPos.baseEnergy.plus(finalPnl));
+      // Gösterilen = yatırılan (p1xYuvarla başlığı): iade bir kez yuvarlanır,
+      // craftedP1x ödenen iadeden geri türetilir. Teminatın ÖTESİNDEKİ kayıp
+      // (iade 0'ın altında) para hareketi değildir, olduğu gibi kayda geçer.
+      const iadeHam = currentPos.baseEnergy.plus(finalPnl);
+      const refund = Decimal.max(new Decimal(0), p1xYuvarla(iadeHam));
+      if (iadeHam.gte(0)) {
+        finalPnl = refund.minus(currentPos.baseEnergy);
+      }
       if (refund.gt(0)) {
         await depositFunds(
           tx,
@@ -855,8 +878,12 @@ export const processBulkClose = async (userId: string, positions: ActiveMission[
 
       // close-all yolu `closeActiveMission` ile BİREBİR aynı çift ödeme
       // deliğini taşıyordu; aynı çıkarma burada da yapılır.
-      const finalPnl = payablePnl(p, calculatePnL(p, currentPrice));
-      const refund = Decimal.max(new Decimal(0), p.baseEnergy.plus(finalPnl));
+      let finalPnl = payablePnl(p, calculatePnL(p, currentPrice));
+      // Tek yuvarlama kuralı (p1xYuvarla) — `closeActiveMission` ile birebir:
+      // pozisyon başına yuvarlanır, craftedP1x ödenen iadeden türetilir.
+      const iadeHam = p.baseEnergy.plus(finalPnl);
+      const refund = Decimal.max(new Decimal(0), p1xYuvarla(iadeHam));
+      if (iadeHam.gte(0)) finalPnl = refund.minus(p.baseEnergy);
 
       return {
         original: p,
