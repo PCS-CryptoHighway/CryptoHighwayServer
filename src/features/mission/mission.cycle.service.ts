@@ -112,6 +112,70 @@ export const getSignalPoolBalance = (memoryCore: MemoryCoreWithPools) => {
  * olan varlığı ATLAR (uydurma sayı yerine eksik sayı — dürüst olan).
  * Para hareketi yapan çağıran bu fonksiyonu KULLANMAZ; `getQuotedPrice` okur.
  */
+/**
+ * TURUN YÖNÜ — resmî getirinin İŞARETİ buna bağlıdır (2026-12-03, denetim V10).
+ *
+ * 🔴 KUSUR: resmî getiri `(çıkış − giriş) / giriş` idi — yönsüz. SHORT bir
+ * sinyalde fiyat düşünce sinyal KAZANMIŞTIR ama geçmiş kartı EKSİ basıyordu
+ * (oyuncunun kendi getirisiyle ters işaret).
+ *
+ * Yön KAYNAĞI: turun kimliği (`signalHash`) 2026-12-02'den beri yönü İÇERİR
+ * (`buildSignalHash(varlıklar, yon)`). Tur açıldığı andaki yön bu yüzden
+ * hash'ten BİREBİR geri okunur — sinyal satırı yerinde güncellense bile
+ * (`updateCurrentSignal` aynı satırı değiştirir) eski turun yönü kaymaz.
+ * Eski biçimli hash'te (yön yokken) eşleşme çıkmaz → yedek: turun başlangıç
+ * sinyalinin etiketi. O da yoksa/yönsüzse `null` = "bilinmiyor" — tahmin yok.
+ */
+export type TurYonu = 'LONG' | 'SHORT';
+
+export const donguYonuHashten = (cycle: {
+  signalHash: string;
+  assets: { symbol: string; percentage: number }[];
+}): TurYonu | '' | undefined => {
+  const varliklar = cycle.assets.map(a => ({ symbol: a.symbol, percentage: a.percentage }));
+  for (const yon of ['LONG', 'SHORT', ''] as const) {
+    if (buildSignalHash(varliklar, yon) === cycle.signalHash) return yon;
+  }
+  return undefined; // eski biçim — hash yön taşımıyor
+};
+
+export const donguYonunuCoz = async (cycle: {
+  signalHash: string;
+  startSignalId: string;
+  assets: { symbol: string; percentage: number }[];
+}): Promise<TurYonu | null> => {
+  const hashten = donguYonuHashten(cycle);
+  if (hashten !== undefined) return hashten === '' ? null : hashten;
+  const sinyal = await prisma.mission.findUnique({
+    where: { id: cycle.startSignalId },
+    select: { truePositionLabel: true },
+  });
+  const yon = yonAnahtari(sinyal?.truePositionLabel);
+  return yon === '' ? null : yon;
+};
+
+/**
+ * Resmî getiri yüzdesi — YÖNLÜ. SHORT'ta fiyat düşüşü KÂRDIR.
+ * Fiyatı bilinmeyen varlık (giriş ya da çıkış ≤ 0 — `getPriceSafe`in
+ * "bilinmiyor"u) ATLANIR; sıfır çıkış fiyatı −%100 diye sayılmaz.
+ * Yön bilinmiyorsa `null` (uydurma işaret yok).
+ */
+export const resmiGetiriYuzdesi = (
+  assets: { percentage: number; officialEntryPrice: Decimal }[],
+  cikisFiyati: (index: number) => Decimal | null | undefined,
+  yon: TurYonu | null,
+): Decimal | null => {
+  if (!yon) return null;
+  const isaret = yon === 'SHORT' ? -1 : 1;
+  return assets.reduce((sum, asset, i) => {
+    const cikis = cikisFiyati(i);
+    if (!cikis || cikis.lte(0) || asset.officialEntryPrice.lte(0)) return sum;
+    const symbolPct = new Decimal(asset.percentage).div(100);
+    const pctChange = cikis.minus(asset.officialEntryPrice).div(asset.officialEntryPrice).mul(isaret);
+    return sum.plus(symbolPct.mul(pctChange).mul(100));
+  }, new Decimal(0));
+};
+
 export const getPriceSafe = async (symbol: string) => {
   try {
     const quoted = await getQuotedPrice(symbol);
@@ -259,13 +323,11 @@ export const closeCycle = async (cycleId: string) => {
 
   const exitPriceMap = await fetchPriceMap(cycle.assets.map(a => a.symbol));
 
-  const totalReturnPercent = cycle.assets.reduce((sum, asset) => {
-    const exitPrice = exitPriceMap.get(asset.symbol);
-    if (!exitPrice || asset.officialEntryPrice.lte(0)) return sum;
-    const symbolPct = new Decimal(asset.percentage).div(100);
-    const pctChange = exitPrice.minus(asset.officialEntryPrice).div(asset.officialEntryPrice);
-    return sum.plus(symbolPct.mul(pctChange).mul(100));
-  }, new Decimal(0));
+  const totalReturnPercent = resmiGetiriYuzdesi(
+    cycle.assets,
+    i => exitPriceMap.get(cycle.assets[i].symbol),
+    await donguYonunuCoz(cycle),
+  );
 
   const durationMs = Date.now() - cycle.startedAt.getTime();
   const durationDays = Math.max(1, Math.ceil(durationMs / (1000 * 60 * 60 * 24)));
@@ -308,12 +370,13 @@ export const finalizeSession = async (session: OpenSignalSessionWithCycle) => {
     ? realizedCraftP1x.div(session.contributionP1x).mul(100)
     : null;
 
-  const officialPnlPercentValue = session.cycle.assets.reduce((sum, asset) => {
-    if (!asset.officialExitPrice || asset.officialEntryPrice.lte(0)) return sum;
-    const symbolPct = new Decimal(asset.percentage).div(100);
-    const pctChange = asset.officialExitPrice.minus(asset.officialEntryPrice).div(asset.officialEntryPrice);
-    return sum.plus(symbolPct.mul(pctChange).mul(100));
-  }, new Decimal(0));
+  const officialPnlPercentValue = session.cycle.endedAt
+    ? resmiGetiriYuzdesi(
+        session.cycle.assets,
+        i => session.cycle.assets[i].officialExitPrice,
+        await donguYonunuCoz(session.cycle),
+      )
+    : null;
 
   return prisma.userMissionSession.update({
     where: { id: session.id },
@@ -322,7 +385,7 @@ export const finalizeSession = async (session: OpenSignalSessionWithCycle) => {
       playerExitAt: new Date(),
       officialExitAt: session.cycle.endedAt ?? new Date(),
       realizedCraftP1x,
-      officialPnlPercent: session.cycle.endedAt ? officialPnlPercentValue : null,
+      officialPnlPercent: officialPnlPercentValue,
       playerPnlPercent,
     },
   });
