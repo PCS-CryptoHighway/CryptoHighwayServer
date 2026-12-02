@@ -1,0 +1,4 @@
+# KAPI TANIMI ÇELİŞKİSİ — yalnız DÜŞER, asla yükselmez.
+# İki kaynak (anayasa.mevcutKapi ↔ kapi-dogrulama.hukum) aynı kural
+# için ZIT şey söylüyorsa 'ne kadarı bitti' sorusunun cevabı yoktur.
+91

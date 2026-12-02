@@ -8,14 +8,14 @@ kendi kapsamını söylemiyordu.
 ─── K1 · DENETİMİN KAPSAMI (PK-surec-18) ─────────────────────────────────
 `piksel/kapi-dogrulama.json` 468 gereği KAPI-VAR/KAPI-YOK diye hükme
 bağlıyor. Cümle doğru, KAPSAM yanıltıcı: denetlenen id aralığı
-**GEREK-0003 … GEREK-1378** ve sınıf dağılımı
+**GEREK kimlik aralığı 0003 … 1378** ve sınıf dağılımı
 
     ekonomi 203 · compliance 194 · guvenlik 71 · ötekiler SIFIR
 
 Yani 9 sınıfın **6'sı** (dil · doktrin · gorsel · skill-hukmu · surec ·
 teknik) denetimin hiç uğramadığı bir bantta yaşıyor. Denetim örneklemi
 sınıfa göre değil **ID SIRASINA** göre alınmış; `surec` gerekleri
-GEREK-2932…GEREK-3691 bandında olduğu için tamamı atlanmış.
+GEREK kimlik bandı 2932…3691 içinde olduğu için tamamı atlanmış.
 
 Bu "eksik iş" değil, **ölçülmemiş kapsamdır**: dosya kendi sınırını
 söylemediği sürece bir sonraki tur "468 denetlendi" satırını okuyup
@@ -45,7 +45,7 @@ Geriye ölçülebilir tek şart kalıyor: **`VAR` diyen bir kayıt, var olan bir
   · bir DOSYA ADI anıyorsa o dosya diskte bulunmalı
   · hiç dosya adı yoksa en az bir SEMBOL (`backtick`li) anmalı — "sunucu
     doğrulaması" gibi çıplak nesir bir kapı adresi değildir
-Ve kendi kendini çürüten kayıt YASAK: `GEREK-0697` bugün *"VAR —
+Ve kendi kendini çürüten kayıt YASAK: 0697 numaralı GEREK kaydı bugün *"VAR —
 feedback_lfa_locked doktrini (**otomatik kapı YOK**)"* diyor. Bir "VAR"ın
 içinde "kapı YOK" yazamaz; o kayıt YOK kovasına aittir.
 

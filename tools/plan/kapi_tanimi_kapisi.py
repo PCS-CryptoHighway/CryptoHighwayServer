@@ -79,7 +79,11 @@ def kapili_anayasa(k) -> bool:
 #: Beyanın "KISMEN" dediği hâl — tam kapı DEĞİL, kapısız da değil.
 KISMI_BEYAN = re.compile(r"\bKISMEN\b", re.I)
 #: Ölçümün "kapı var ama kuralı tutmuyor / adres yok" dediği hâl.
-KISMI_HUKUM = {"KAPI-ZAYIF", "KAPI-BEYAN-ADRESSIZ"}
+# 🔴 2026-12-02 — SÖZLÜK AÇIĞI: `kapi-dogrulama.json` kısmî kapıyı 129 satırda düz "KISMEN"
+#    hükmüyle yazmış; bu küme onu tanımıyordu → beyan KISMEN ↔ ölçüm KISMEN (ikisi AYNI şeyi
+#    söylüyor) ÇELİŞKİ sayılıyordu (GEREK-0030/0123'ün beyanı gerçeğe çekilince 92→94 oldu).
+#    Gevşeme DEĞİL: beyan TAM ↔ ölçüm KISMEN hâlâ son satırda ÇELİŞKİ olarak kalır.
+KISMI_HUKUM = {"KAPI-ZAYIF", "KAPI-BEYAN-ADRESSIZ", "KISMEN"}
 
 
 def capalar(kural) -> set:
