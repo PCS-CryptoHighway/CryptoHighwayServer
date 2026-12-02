@@ -18,12 +18,24 @@ import {
   withSideFields,
 } from '../features/leverage/sanitize-side';
 
+/**
+ * 🔴 (2026-12-03, ISLEM-CANLI-VERI-DENETIMI V3) Eskiden tek bağımlılık
+ * `createActiveMissionWithEvent` idi ve KENDİ transaction'ını açıyordu: emir
+ * FILLED bir işlemde commit ediliyor, pozisyon AYRI işlemde açılıyordu. İkinci
+ * adım düşerse (DB hıçkırığı, süreç ölümü, doğrulama hatası) emir FILLED,
+ * pozisyon YOK, rezerve edilmiş P1X sonsuza dek kilitli kalıyordu — FILLED emir
+ * iptal edilemez. Artık pozisyon açan fonksiyon dolum transaction'ının `tx`'ini
+ * ALIR (`createPosition(data, tx)`); yayın commit'ten SONRA yapılır.
+ */
 type Deps = {
   prisma: any;
   logger: any;
   publisher: any;
   subscriber: any;
-  createActiveMissionWithEvent: (data: any) => Promise<any>;
+  /** Pozisyonu VERİLEN transaction içinde açar (rezervden çeker + satırı yazar). */
+  createPosition: (data: any, tx: any) => Promise<any>;
+  /** `activeMissions:change CREATED` yayını — yalnız commit'ten sonra. */
+  publishPositionCreated: (position: any) => void;
 };
 
 const GRID_STREAM_ENABLED = process.env.GRID_STREAM_ENABLED !== 'false';
@@ -44,14 +56,16 @@ export class DeploymentWorker {
 
   private unsubOrdersChange: (() => Promise<void>) | null = null;
 
-  private createActiveMissionWithEvent: Deps['createActiveMissionWithEvent'];
+  private createPosition: Deps['createPosition'];
+  private publishPositionCreated: Deps['publishPositionCreated'];
 
   constructor(deps: Deps) {
     this.prisma = deps.prisma;
     this.logger = deps.logger;
     this.pub = deps.publisher;
     this.sub = deps.subscriber;
-    this.createActiveMissionWithEvent = deps.createActiveMissionWithEvent;
+    this.createPosition = deps.createPosition;
+    this.publishPositionCreated = deps.publishPositionCreated;
   }
 
   public async start() {
@@ -268,7 +282,12 @@ export class DeploymentWorker {
         });
       }
 
-      const updated = await this.prisma.$transaction(async (tx: any) => {
+      // EMİR DOLUMU + POZİSYON AÇILIŞI TEK TRANSACTION (denetim V3). Herhangi
+      // bir adım düşerse ikisi birden geri alınır: emir PENDING kalır, rezerv
+      // yerinde durur, oyuncu emri İPTAL EDEBİLİR ve worker sonraki turda
+      // yeniden dener. "FILLED ama pozisyon yok, P1X kilitli" hâli yapısal
+      // olarak imkânsız.
+      const filledTx = await this.prisma.$transaction(async (tx: any) => {
         const res = await tx.deployment.updateManyAndReturn({
           where: { id: ord.id, userId: ord.userId, status: 'PENDING' },
           data: { status: 'FILLED', filledPrice: filled.toString(), triggeredAt: new Date() },
@@ -293,23 +312,29 @@ export class DeploymentWorker {
             }
           }
         }
-        return row;
+        const position = await this.createPosition(
+          {
+            orderId: ord.id,
+            symbol: ord.symbol,
+            side: ord.side,
+            // REFORGE TRIAL — trial hakkı fill'de tükenmişse row gerçek
+            // klavye gücüne düşürülmüştür; pozisyon her zaman row'u izler.
+            powerMultiplier: row.powerMultiplier,
+            mode: ord.mode,
+            baseEnergy: ord.baseEnergy.toString(),
+            fee: ord.fee,
+            deploymentIndex: filled.toString(),
+            userId: ord.userId,
+          },
+          tx,
+        );
+        return { row, position };
       });
-      if (!updated) return;
+      if (!filledTx) return;
+      const updated = filledTx.row;
 
-      await this.createActiveMissionWithEvent({
-        orderId: ord.id,
-        symbol: ord.symbol,
-        side: ord.side,
-        // REFORGE TRIAL — trial hakkı fill'de tükenmişse updated satırı gerçek
-        // klavye gücüne düşürülmüştür; pozisyon her zaman updated'ı izler.
-        powerMultiplier: updated.powerMultiplier,
-        mode: ord.mode,
-        baseEnergy: ord.baseEnergy.toString(),
-        fee: ord.fee,
-        deploymentIndex: filled.toString(),
-        userId: ord.userId,
-      });
+      // Yayın COMMIT'TEN SONRA — geri alınmış bir pozisyonu istemciye duyurmayız.
+      this.publishPositionCreated(filledTx.position);
 
       if (trialConsumed) {
         // Quest köprüsü — fire-and-forget (tanımlı quest yoksa/flag kapalıysa no-op).

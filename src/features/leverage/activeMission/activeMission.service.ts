@@ -126,25 +126,34 @@ export const createPosition = async (data: unknown, tx: TxOnly) => {
   }
 };
 
+/**
+ * `activeMissions:change CREATED` yayını — COMMIT'TEN SONRA çağrılır.
+ * Tek kaynak: hem `createActiveMissionWithEvent` hem LIMIT dolumu
+ * (`deployment.worker` — pozisyonu emirle AYNI transaction'da açar) kullanır.
+ */
+export const publishPositionCreated = (position: ActiveMission) => {
+  publisher
+    .publish(
+      'activeMissions:change',
+      JSON.stringify({
+        version: 'v1',
+        type: 'CREATED',
+        payload: remapSideForClient(position),
+        meta: {
+          ts: new Date().toISOString(),
+          source: 'service',
+        },
+      }),
+    )
+    .catch(error => {
+      logger.error('CRITICAL: Failed to publish position created event', { error });
+    });
+};
+
 export const createActiveMissionWithEvent = async (data: unknown) => {
   try {
     const position = await prisma.$transaction(tx => createPosition(data, tx));
-    publisher
-      .publish(
-        'activeMissions:change',
-        JSON.stringify({
-          version: 'v1',
-          type: 'CREATED',
-          payload: remapSideForClient(position),
-          meta: {
-            ts: new Date().toISOString(),
-            source: 'service',
-          },
-        }),
-      )
-      .catch(error => {
-        logger.error('CRITICAL: Failed to publish position created event', { error });
-      });
+    publishPositionCreated(position);
     return position;
   } catch (error) {
     if (error instanceof HttpError) throw error;

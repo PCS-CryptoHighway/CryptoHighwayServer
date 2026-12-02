@@ -99,7 +99,10 @@ import prisma from '../../src/core/config/db';
 import { resetDatabase } from '../utils/resetDatabase';
 import { DeploymentWorker } from '../../src/workers/deployment.worker';
 import { ActiveMissionWorker } from '../../src/workers/activeMission.worker';
-import { createActiveMissionWithEvent } from '../../src/features/leverage/activeMission/activeMission.service';
+import {
+  createPosition,
+  publishPositionCreated,
+} from '../../src/features/leverage/activeMission/activeMission.service';
 import { createOrder } from '../../src/features/leverage/deployment/deployment.service';
 import {
   getCurrentPrice,
@@ -253,7 +256,8 @@ async function bootDeploymentWorker() {
     logger,
     publisher: pub,
     subscriber: sub,
-    createActiveMissionWithEvent,
+    createPosition,
+    publishPositionCreated,
   });
   await worker.start(); // GRID_STREAM_ENABLED=false ⇒ polling kurulmaz
   acikWorkerlar.push(worker);

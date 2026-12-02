@@ -3,7 +3,7 @@ import prisma from '../core/config/db';
 import logger from '../core/config/logger';
 import { initRedis, publisher, subscriber } from '../core/config/redis';
 import { DeploymentWorker } from './deployment.worker';
-import { createActiveMissionWithEvent } from '../features/leverage/activeMission/activeMission.service';
+import { createPosition, publishPositionCreated } from '../features/leverage/activeMission/activeMission.service';
 import { initializeJobs } from '../jobs/scheduler';
 import { CampaignWorker } from './campaign.worker';
 import {
@@ -46,7 +46,8 @@ import { startBotPlayerWorker } from './bot-player.worker';
     logger,
     publisher,
     subscriber,
-    createActiveMissionWithEvent,
+    createPosition,
+    publishPositionCreated,
   });
 
   await activeMissionWorker.start();
