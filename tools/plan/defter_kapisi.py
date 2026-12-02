@@ -291,13 +291,26 @@ def main():
     # `continue` ile attı ve yorumu "bayat hüküm … sessiz geçilir" diyordu.
     # Yani ölçüm yapılmış, gerekçe yazılmış, kalem AÇIK kalmıştı — ve bir
     # sonraki tur onu yeniden getirecekti. Motor kendi hayalet işini üretiyordu.
+    # 🔴 İKİ ŞEMA (2026-12-02). Bu dosyada İKİ tür kayıt yaşıyor: KALEM KARARI
+    # (`id: "indeks:7.21"` — bir kaleme çarpmak ZORUNDA) ve 2026-09-11'den beri
+    # yazılan HÜKÜM GÜNLÜĞÜ (`tarih` + `indeks: "21.305"` + `hukum` — Reader
+    # hükümlerinin KENDİ sıra numarası; bir kaleme bağlanmak için yazılmadı).
+    # Kapı günlüğü de kalem kararı sanıyordu: 262 satırın hepsi `""` kimliğiyle
+    # TEK bir "yetim" olarak sayıldı (ölçüm: `indeks:` önekiyle eşlense bile 260'ı
+    # hiçbir kaleme çarpmaz — çünkü kalem değiller). Günlük ayrı sayılır; İKİ
+    # şemaya da uymayan satır hâlâ YETİMDİR (bozuk kayıt sessiz geçmez).
     kimlikler = {k["id"] for k in kayitlar}
     yetim = []
+    gunluk = 0
     if HUKUMLER.exists():
         for l in HUKUMLER.read_text(encoding="utf-8").splitlines():
             if not l.strip():
                 continue
-            hid = json.loads(l).get("id") or ""
+            d = json.loads(l)
+            hid = d.get("id") or ""
+            if not hid and d.get("tarih") and d.get("indeks") and d.get("hukum"):
+                gunluk += 1
+                continue
             if hid not in kimlikler:
                 yetim.append(hid)
     if yetim:
@@ -318,7 +331,7 @@ def main():
     print(f"✅ DEFTER KAPISI TEMİZ — {len(kayitlar)} kayıt · 12/12 kaynak · "
           # Sayı SABİT YAZILMAZ: sözlük büyüdüğünde metin sessizce yalan
           # söylerdi (bugün 7→8 oldu ve tam bunu yaptı).
-          f"sözlük kapalı ({len(DURUMLAR)} durum) · {n_h} hüküm, YETİM 0")
+          f"sözlük kapalı ({len(DURUMLAR)} durum) · {n_h} hüküm, YETİM 0 · günlük {gunluk}")
     print(f"   bağ {oran_bag:.3f} ({bagli}/{len(olculen)}) · "
           f"denge {oran_denge:.3f} (oyun {oyun} / atölye {atolye})")
     print(f"   muaf `{MOTOR_ONEKI}` kalemi: {len(motor)}  "
