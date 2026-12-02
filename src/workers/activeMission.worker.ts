@@ -1,10 +1,9 @@
 // src/workers/ActiveMissionWorker.ts — Grid Feed (CoinGecko) polling
-import { NotificationTopic, ActiveMission, ActiveMissionCloseReason } from '@prisma/client';
+import { ActiveMission, ActiveMissionCloseReason } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
 import { closeActiveMission } from '../features/leverage/activeMission/activeMission.service';
 import { PubSubEvent } from '../core/config/redis';
 import { calculatePnL as calcPnL } from '../utils/p1xelScore';
-import { sendNotificationEvent } from '../features/notification/notification.queue';
 import { getQuotedPrice } from '../features/leverage/data-provider/grid-feed.service';
 import { hydratePubSubMission } from '../features/leverage/sanitize-side';
 import {
@@ -401,14 +400,9 @@ export class ActiveMissionWorker {
         closePrice: price.toString(),
         closeReason: reason,
       });
-      if (reason === 'LIQUIDATION') {
-        void sendNotificationEvent({
-          userId: (pos as any).userId,
-          topic: NotificationTopic.TRADE,
-          templateKey: 'mission_failed',
-          data: { symbol: pos.symbol, path: 'market' },
-        });
-      }
+      // LİKİDASYON push'u artık `closeActiveMission` İÇİNDE (denetim V12):
+      // burada yalnız worker kazanınca gidiyordu, yarışı çoğunlukla ≈500 ms'lik
+      // `liquidation.watcher` kazanıyor ve push atmıyordu → likidasyon sessiz.
     } catch (e) {
       // Yarışı kaybetmek BEKLENEN sonuçtur (watcher aynı pozisyonu kapattı);
       // `error` seviyesine basmak gerçek hataları gürültüde boğar.

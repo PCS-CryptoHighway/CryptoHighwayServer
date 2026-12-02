@@ -529,6 +529,21 @@ export const closeActiveMission = async (data: unknown) => {
         });
       }
 
+      // LİKİDASYON PUSH'U — kazanan kim olursa olsun TAM BİR KEZ (denetim V12).
+      // Eskiden yalnız `activeMission.worker.safeClose` atıyordu; yarışı
+      // çoğunlukla `liquidation.watcher` (≈500 ms tik) kazanıyor ve push
+      // atmıyordu → uygulama kapalıyken likidasyon çoğu zaman SESSİZDİ.
+      // Burası yalnız koşullu `updateMany`'yi KAZANAN çağrıda koşar
+      // (kaybeden 409 fırlatır ya da `null` döner) ⇒ çift push yok.
+      if (closeReason === ActiveMissionCloseReason.LIQUIDATION) {
+        void sendNotificationEvent({
+          userId: position.userId,
+          topic: NotificationTopic.TRADE,
+          templateKey: 'mission_failed',
+          data: { symbol: position.symbol, path: 'market' },
+        });
+      }
+
       // TP/SL kapanışı oyuncunun O AN verdiği bir karar DEĞİLDİR: uygulamayı
       // açtığında pozisyonun kaybolmuş olması yeterli bir haber değil. Bir
       // stop'un çalıştığı SÖYLENİR. Şablonlar `src/seed/notification-template.seed.ts`
