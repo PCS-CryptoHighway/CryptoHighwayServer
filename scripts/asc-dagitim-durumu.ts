@@ -76,7 +76,8 @@ async function main(): Promise<void> {
   const appId = process.env.ASC_APP_ID;
   const app = appId
     ? { status: 200, json: { data: [{ id: appId, attributes: { name: '(env)' } }] } }
-    : await get(t, '/v1/apps?limit=10');
+    // 🔴 UYGULAMA PAKET KİMLİĞİYLE (2026-12-02): hesapta Recla da var; `[0]` RECLA'yı seçiyordu.
+    : await get(t, `/v1/apps?filter[bundleId]=${encodeURIComponent(process.env.ASC_BUNDLE_ID ?? 'com.pcs.cryptohighway')}&limit=2`);
   if (app.status !== 200 || !app.json?.data?.length) {
     console.error(`🔴 ÖLÇÜLEMEDİ: /v1/apps → HTTP ${app.status}. `
       + 'Bu "uygulama yok" DEMEK DEĞİLDİR; kimlik/yetki bakılır.');

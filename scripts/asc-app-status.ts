@@ -58,15 +58,20 @@ function yas(iso?: string): string {
 async function main(): Promise<void> {
   const t = token();
 
-  const apps = await get(t, '/v1/apps?limit=10');
+  // 🔴 UYGULAMA PAKET KİMLİĞİYLE SEÇİLİR (2026-12-02). Eskiden `/v1/apps?limit=10` → `[0]`
+  // alınıyordu; hesapta Recla da olduğu için araç RECLA'nın sürüm/build durumunu
+  // CryptoHighway'inki gibi basıyordu (ölçüldü). Build numarası kuralı (1.3.x < 2000) ve
+  // gönderim kararı bu çıktıya dayanır — yanlış uygulama sessizce yanlış karar demektir.
+  const bundleId = process.env.ASC_BUNDLE_ID ?? 'com.pcs.cryptohighway';
+  const apps = await get(t, `/v1/apps?filter[bundleId]=${encodeURIComponent(bundleId)}&limit=2`);
   if (apps.status !== 200) {
     console.error(`🔴 /v1/apps → ${apps.status}`, JSON.stringify(apps.json)?.slice(0, 240));
     process.exit(1);
   }
-  const app = (apps.json.data ?? [])[0];
+  const app = (apps.json.data ?? []).find((a: { attributes: { bundleId: string } }) => a.attributes.bundleId === bundleId);
   if (!app) {
-    console.error('🔴 Hesapta uygulama görünmüyor.');
-    process.exit(1);
+    console.error(`🔴 ${bundleId} bu hesapta bulunamadı — başka bir uygulamanın durumu BASILMAZ.`);
+    process.exit(2);
   }
   console.log(`\n═══ ${app.attributes.name}  (${app.attributes.bundleId})`);
   console.log(`    id=${app.id} · birincil dil=${app.attributes.primaryLocale}\n`);

@@ -75,12 +75,15 @@ async function main(): Promise<void> {
   const t = token();
   let eksik = 0;
 
-  const apps = await get(t, '/v1/apps?limit=10');
+  // 🔴 UYGULAMA PAKET KİMLİĞİYLE (2026-12-02): hesapta Recla da var; `[0]` RECLA'yı seçiyordu.
+  const ASC_PAKET = process.env.ASC_BUNDLE_ID ?? 'com.pcs.cryptohighway';
+  const apps = await get(t, `/v1/apps?filter[bundleId]=${encodeURIComponent(ASC_PAKET)}&limit=2`);
   if (apps.status !== 200) {
     console.error(`🔴 ÖLÇÜLEMEDİ: /v1/apps → ${apps.status}`);
     process.exit(1);
   }
-  const app = (apps.json.data ?? [])[0];
+  const app = (apps.json.data ?? []).find((a: { attributes?: { bundleId?: string } }) => a.attributes?.bundleId === ASC_PAKET);
+  if (!app) { console.error(`🔴 ${ASC_PAKET} bulunamadı.`); process.exit(2); }
   if (!app) {
     console.error('🔴 ÖLÇÜLEMEDİ: hesapta uygulama görünmüyor.');
     process.exit(1);

@@ -81,8 +81,11 @@ async function main() {
   T = token();
   console.log(`═══ SÜRÜM GÖNDERİMİ · ${SURUM} · build ${BUILD} · ${YAZ ? '✍️ YAZAR' : 'ÖN KONTROL (yazmaz)'}\n`);
 
-  const apps = await api('GET', '/v1/apps?limit=5');
-  const app = apps.json?.data?.[0];
+  // 🔴 UYGULAMA PAKET KİMLİĞİYLE (2026-12-02): hesapta Recla da var; `[0]` RECLA'yı seçiyordu.
+  const ASC_PAKET = process.env.ASC_BUNDLE_ID ?? 'com.pcs.cryptohighway';
+  const apps = await api('GET', `/v1/apps?filter[bundleId]=${encodeURIComponent(ASC_PAKET)}&limit=2`);
+  const app = (apps.json?.data ?? []).find((a: { attributes?: { bundleId?: string } }) => a.attributes?.bundleId === ASC_PAKET);
+  if (!app) { console.error(`🔴 ${ASC_PAKET} bulunamadı — başka uygulamaya GÖNDERİM YAPILMAZ.`); process.exit(2); }
   if (!app) dur('uygulama okunamadı', apps);
 
   // ── Sürümler

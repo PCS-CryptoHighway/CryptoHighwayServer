@@ -73,8 +73,11 @@ function zorunlu(ad: string, r: { status: number; json: unknown }): any {
 async function main(): Promise<void> {
   const t = token();
 
-  const apps = zorunlu('/v1/apps', await get(t, '/v1/apps?limit=10'));
-  const app = (apps.data ?? [])[0];
+  // 🔴 UYGULAMA PAKET KİMLİĞİYLE (2026-12-02): hesapta Recla da var; `[0]` RECLA'yı seçiyordu.
+  const ASC_PAKET = process.env.ASC_BUNDLE_ID ?? 'com.pcs.cryptohighway';
+  const apps = zorunlu('/v1/apps', await get(t, `/v1/apps?filter[bundleId]=${encodeURIComponent(ASC_PAKET)}&limit=2`));
+  const app = (apps.data ?? []).find((a: { attributes?: { bundleId?: string } }) => a.attributes?.bundleId === ASC_PAKET);
+  if (!app) { console.error(`🔴 ${ASC_PAKET} bulunamadı.`); process.exit(2); }
   if (!app) {
     console.error('🔴 ÖLÇÜLEMEDİ: hesapta uygulama görünmüyor.');
     process.exit(1);
