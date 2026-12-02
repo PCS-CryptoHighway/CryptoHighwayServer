@@ -22,6 +22,7 @@ import {
   Prisma,
   NotificationTopic, MemoryCoreTransactionType } from '@prisma/client';
 import { createOrder } from '../leverage/deployment/deployment.service';
+import { getQuotedPrice } from '../leverage/data-provider/grid-feed.service';
 import { closeAllActiveMissions } from '../leverage/activeMission/activeMission.service';
 import { withDrawFunds } from '../memoryCore/memoryCore.service';
 import { sendRewardEvent } from '../reward/reward.queue';
@@ -34,7 +35,6 @@ import {
   createSession,
   computeTargetForUser,
   OyuncuDagitimi,
-  getPriceSafe,
   addSnapshot,
   closeCycle,
   normalizeSignalAssets,
@@ -146,15 +146,39 @@ const openSignalOrder = async (params: {
   return { order, position };
 };
 
-const increaseMissionEnergy = async (params: {
+/**
+ * SİNYAL BÜYÜTME (SCALED) — yeni ortalama giriş fiyatı GERÇEK fiyattan.
+ *
+ * 🔴 KAPATILAN KUSUR (2026-12-03, ISLEM-CANLI-VERI-DENETIMI V1): fiyat
+ * `getPriceSafe` → `getCurrentPrice` ile okunuyordu. Redis'te canlı fiyat yokken
+ * o yol SESSİZCE yer tutucu döner (BTC 50.000 / ETH 3.000 / SOL 140) ve
+ * `marketPrice.lte(0)` kapısı onu YAKALAMAZ (50.000 > 0). Sonuç: oyuncunun
+ * eklediği teminat düşülüyor, pozisyonun ortalama girişi uydurma fiyatla
+ * yeniden yazılıyordu — besleme dönünce pozisyon gerçeğe çarpar.
+ *
+ * Artık işlemlerin kullandığı künyeli kaynak (`getQuotedPrice`) okunur;
+ * `FALLBACK` künyesinde para HAREKET ETMEZ ve eylem diğer para yollarıyla
+ * AYNI kodla düşer: 503 `PRICE_FEED_UNAVAILABLE` (iOS `ErrorMapper` bu kodu
+ * zaten cümleye çeviriyor).
+ */
+export const increaseMissionEnergy = async (params: {
   userId: string;
   position: ActiveMission;
   addEnergy: Decimal;
   sessionId: string;
 }) => {
-  const marketPrice = await getPriceSafe(params.position.symbol);
+  const quoted = await getQuotedPrice(params.position.symbol);
+  if (quoted.source === 'FALLBACK') {
+    throw new HttpError(
+      503,
+      'Price feed unavailable',
+      { symbol: params.position.symbol },
+      'PRICE_FEED_UNAVAILABLE',
+    );
+  }
+  const marketPrice = quoted.price;
   if (marketPrice.lte(0)) {
-    throw new HttpError(503, 'Market price unavailable', undefined, 'PRICE_FETCH_FAILED');
+    throw new HttpError(503, 'Price feed unavailable', { symbol: params.position.symbol }, 'PRICE_FEED_UNAVAILABLE');
   }
 
   await prisma.$transaction(async tx => {

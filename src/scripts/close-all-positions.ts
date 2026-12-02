@@ -13,7 +13,7 @@ import { Decimal } from '@prisma/client/runtime/library';
 import logger from '../core/config/logger';
 import { depositFunds } from '../features/memoryCore/memoryCore.service';
 import { getPoolByDeploymentSource } from '../features/memoryCore/memoryCore.pool-map';
-import { getCurrentPrice } from '../features/leverage/data-provider/grid-feed.service';
+import { getQuotedPrice } from '../features/leverage/data-provider/grid-feed.service';
 import { calculatePnL } from '../utils/p1xelScore';
 
 async function main() {
@@ -35,13 +35,21 @@ async function main() {
   const priceMap = new Map<string, Decimal>();
 
   for (const symbol of symbols) {
+    // 🔴 (2026-12-03, denetim V1) `getCurrentPrice` Redis boşken yer tutucu
+    // (BTC 50.000) dönüyordu ve bu betik onunla PARA İADE EDİYORDU. Künye
+    // FALLBACK ise betik hiçbir şeye dokunmadan durur — besleme dönünce koşulur.
+    let quoted: Awaited<ReturnType<typeof getQuotedPrice>>;
     try {
-      const price = await getCurrentPrice(symbol);
-      priceMap.set(symbol, price);
-      console.log(`  📊 ${symbol}: $${price.toFixed(2)}`);
+      quoted = await getQuotedPrice(symbol);
     } catch (err: any) {
       console.log(`  ⚠️  ${symbol}: price unavailable, using entry price as fallback`);
+      continue;
     }
+    if (quoted.source === 'FALLBACK') {
+      throw new Error(`PRICE_FEED_UNAVAILABLE: ${symbol} için canlı fiyat yok — hiçbir pozisyon kapatılmadı.`);
+    }
+    priceMap.set(symbol, quoted.price);
+    console.log(`  📊 ${symbol}: $${quoted.price.toFixed(2)}`);
   }
 
   let closed = 0;

@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import prisma from '../../core/config/db';
 import logger from '../../core/config/logger';
 import { HttpError } from '../../core/types/error';
-import { getCurrentPrice } from '../leverage/data-provider/grid-feed.service';
+import { getQuotedPrice } from '../leverage/data-provider/grid-feed.service';
 import { getMemoryCoreByUserId } from '../memoryCore/memoryCore.service';
 import {
   DeploymentSource,
@@ -101,9 +101,25 @@ export const getSignalPoolBalance = (memoryCore: MemoryCoreWithPools) => {
   return memoryCore.poolBalances.reduce((sum, pb) => sum.plus(pb.p1xBalance), new Decimal(0));
 };
 
+/**
+ * Sinyal turunun RESMÎ giriş/çıkış fiyatı için anlık fiyat.
+ *
+ * 🔴 (2026-12-03, denetim V1) Eskiden `getCurrentPrice` okunuyordu: Redis boşken
+ * yer tutucu (BTC 50.000 / ETH 3.000 / SOL 140) resmî fiyat diye YAZILIYOR ve
+ * sinyal geçmişindeki "resmî getiri" uydurma bir sayıdan hesaplanıyordu.
+ * Artık künyeli kaynak okunur; `FALLBACK` = "bilinmiyor" = 0. Sıfır bu dosyada
+ * zaten "fiyat yok" anlamındadır: getiri hesapları `officialEntryPrice.lte(0)`
+ * olan varlığı ATLAR (uydurma sayı yerine eksik sayı — dürüst olan).
+ * Para hareketi yapan çağıran bu fonksiyonu KULLANMAZ; `getQuotedPrice` okur.
+ */
 export const getPriceSafe = async (symbol: string) => {
   try {
-    return await getCurrentPrice(symbol);
+    const quoted = await getQuotedPrice(symbol);
+    if (quoted.source === 'FALLBACK') {
+      logger.warn('signal.price.snapshot.fallback', { symbol });
+      return new Decimal(0);
+    }
+    return quoted.price;
   } catch (error) {
     logger.warn('signal.price.snapshot.failed', { symbol, error });
     return new Decimal(0);
