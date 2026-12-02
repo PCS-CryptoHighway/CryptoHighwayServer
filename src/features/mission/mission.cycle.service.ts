@@ -48,13 +48,33 @@ export const normalizeSignalAssets = (assets: { symbol: string; percentage: numb
     .filter(asset => !CASH_SYMBOLS.has(asset.symbol));
 };
 
-export const buildSignalHash = (assets: NormalizedAsset[]) => {
+/**
+ * YÖN ANAHTARI — turun kimliğine YÖN girer (2026-12-02, günlük sinyal).
+ *
+ * Eskiden tur yalnız sepet yüzdelerinden tanınıyordu: sinyal SHORT'tan LONG'a
+ * dönse bile sepet aynıysa tur dönmüyor, Uygula oyuncuyu eski yönde bırakıp
+ * "zaten uyguladın" diyordu. Ham enum toleransı `sinyalYonunuTuret` ile aynı
+ * dağarcık (ATTACK=SHORT, REINFORCE=LONG); burada FIRLATMAZ — yönsüz/satış
+ * sinyalinin de bir turu vardır, anahtarı boş dizgedir.
+ */
+export const yonAnahtari = (label: string | null | undefined): '' | 'LONG' | 'SHORT' => {
+  const v = (label ?? '').trim().toUpperCase();
+  if (v === 'LONG' || v === 'REINFORCE') return 'LONG';
+  if (v === 'SHORT' || v === 'ATTACK') return 'SHORT';
+  return '';
+};
+
+export const buildSignalHash = (assets: NormalizedAsset[], yon: string = '') => {
   const canonical = [...assets]
     .sort((a, b) => a.symbol.localeCompare(b.symbol))
     .map(a => `${a.symbol}:${a.percentage.toFixed(6)}`)
     .join('|');
-  return crypto.createHash('sha256').update(canonical).digest('hex');
+  return crypto.createHash('sha256').update(`${yon}#${canonical}`).digest('hex');
 };
+
+/** Sinyalin TAM tur kimliği: sepet + yön. Tek kaynak — çağıranlar elle kurmaz. */
+export const signalHashOf = (signal: { truePositionLabel: string | null; assets: { symbol: string; percentage: number }[] }) =>
+  buildSignalHash(normalizeSignalAssets(signal.assets), yonAnahtari(signal.truePositionLabel));
 
 export const buildTargetMargins = (usableBalance: number, assets: NormalizedAsset[]) => {
   const totalPercentage = assets.reduce((acc, curr) => acc + curr.percentage, 0);
@@ -105,7 +125,7 @@ export const ensureSignalCycleForSignal = async (
   signal: Mission & { assets: MissionAsset[] },
 ): Promise<SignalCycleWithAssets> => {
   const normalizedAssets = normalizeSignalAssets(signal.assets);
-  const signalHash = buildSignalHash(normalizedAssets);
+  const signalHash = signalHashOf(signal);
 
   const openCycle = await prisma.missionCycle.findFirst({
     where: { status: 'OPEN' },
@@ -123,7 +143,26 @@ export const ensureSignalCycleForSignal = async (
     : new Map<string, Decimal>();
 
   return prisma.$transaction(async tx => {
-    if (openCycle) {
+    // TUR DEVRİ KİLİDİ (2026-12-02). Tur artık Uygula anında da dönebiliyor
+    // (yeni günün sinyali); aynı anda basan iki oyuncu yukarıdaki okumayı
+    // birlikte geçip İKİ yeni tur açardı. Kilit devri sıraya sokar; kilidi
+    // alan, tur hâlâ eskiyse devreder — ikinci gelen yeniyi bulup onu döner.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('mission-cycle-devri'))`;
+    const guncelAcik = await tx.missionCycle.findFirst({
+      where: { status: 'OPEN' },
+      include: { assets: true },
+      orderBy: { startedAt: 'desc' },
+    });
+    if (guncelAcik && guncelAcik.signalHash === signalHash) {
+      return guncelAcik;
+    }
+    if ((guncelAcik?.id ?? null) !== (openCycle?.id ?? null)) {
+      // Kilidi beklerken başka biri BAŞKA bir tura devretti: fiyat haritası
+      // o tur için çekilmedi; gerçeği uydurmadan dur — çağıran yeniden dener.
+      throw new HttpError(409, 'Signal cycle changed concurrently, retry.', undefined, 'CYCLE_RACE');
+    }
+
+    if (openCycle && guncelAcik) {
       await tx.missionCycle.update({
         where: { id: openCycle.id },
         data: {

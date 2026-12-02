@@ -1438,6 +1438,11 @@ model UserMissionProgress {
   currentStreak      Int       @default(0)
   longestStreak      Int       @default(0)
   lastActiveDate     DateTime?
+  /// GÜNLÜK SİNYAL MÜHRÜ (2026-12-02, Reader kararı): oyuncu bugünün sinyalini
+  /// en son hangi UTC gün uyguladı. Sinyal değişmediyse Uygula pozisyona
+  /// dokunmaz ama günü MÜHÜRLER; ikinci basış aynı gün "zaten uyguladın" der.
+  /// Koşullu tek UPDATE ile yazılır (aynı gün iki basış = tek mühür).
+  lastSignalSealDate DateTime?
   totalExecutions    Int       @default(0)
   signalLevel        Int       @default(1)
   signalXp           Int       @default(0)

@@ -30,7 +30,6 @@ import { Decimal } from '@prisma/client/runtime/library';
 import { decodeCursor, encodeCursor } from '../../utils/keyset-helpers';
 import {
   ensureSignalCycleForSignal,
-  ensureSignalCycleFromCurrentSignal,
   finalizeSession,
   createSession,
   computeTargetForUser,
@@ -40,7 +39,7 @@ import {
   closeCycle,
   normalizeSignalAssets,
 } from './mission.cycle.service';
-import { getProgress } from './mission.progress.service';
+import { getProgress, recordActivity } from './mission.progress.service';
 // Streak increment (recordActivity) artık LFA Omegatsu complete'ten tetiklenir (lfa.socket.ts).
 
 const CASH_SYMBOLS = new Set(['P1X', 'CASH']);
@@ -718,6 +717,41 @@ export const canExecute = async (userId: string) => {
 };
 
 /**
+ * GÜNLÜK SİNYAL MÜHRÜ (2026-12-02, Reader kararı) — oyuncu bugünün sinyalini uyguladı mı.
+ * Koşullu TEK UPDATE: "son mühür bugünden eskiyse bugüne yaz". Aynı anda iki basış
+ * gelirse yalnız biri satırı değiştirir (count 1), öbürü 0 görür → tek mühür.
+ */
+export const gunlukSinyalMuhru = async (
+  userId: string,
+  simdi: Date = new Date(),
+): Promise<'MUHURLENDI' | 'ZATEN_MUHURLU'> => {
+  const bugun = new Date(Date.UTC(simdi.getUTCFullYear(), simdi.getUTCMonth(), simdi.getUTCDate()));
+  try {
+    await prisma.userMissionProgress.upsert({ where: { userId }, create: { userId }, update: {} });
+  } catch (error) {
+    // Eşzamanlı ilk kayıt: satırı öbür istek yarattı — devam (P2002 = benzersizlik).
+    if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) throw error;
+  }
+  const { count } = await prisma.userMissionProgress.updateMany({
+    where: { userId, OR: [{ lastSignalSealDate: null }, { lastSignalSealDate: { lt: bugun } }] },
+    data: { lastSignalSealDate: bugun },
+  });
+  return count === 1 ? 'MUHURLENDI' : 'ZATEN_MUHURLU';
+};
+
+/**
+ * STREAK BİRLEŞMESİ (2026-12-02, Reader: "merge et sayılsın") — sinyal uygulamak TME
+ * streak'ine sayılır. Elle pozisyon kapatmanın emsali (`activeMission.service`):
+ * `'REACTION'` → günde +1 seri, zincir sayacına ve günlük P1X'e dokunmaz.
+ * Fire-and-forget: seri yazımı düşerse uygulama düşmez, ama SESSİZ de kalmaz.
+ */
+const sinyaliSeriyeSay = (userId: string): void => {
+  void recordActivity(userId, 'REACTION', 0).catch(err =>
+    logger.error('signal.execute.streak.failed', { userId, err }),
+  );
+};
+
+/**
  * @param allocations OYUNCU DAĞITIMI (2026-09-10) — `ApplySignalSheet`in kaydırıcıları.
  *   Yokken sinyalin kendi yüzdeleri (eski davranış birebir); varken döngü yüzdelerini
  *   ezer (`uygulaOyuncuDagitimi`: sembol kümesi + toplam 100 sınanır).
@@ -749,7 +783,12 @@ export const executeSignal = async (userId: string, allocations?: OyuncuDagitimi
     const isSellSignal = effectiveAssets.length === 0;
 
     // 3. Cycle management
-    const cycle = await ensureSignalCycleFromCurrentSignal(signal);
+    // 🔴 GÜNLÜK SİNYAL (2026-12-02): tur artık BUGÜNÜN sinyalinden kurulur.
+    // Eskiden açık tur körlemesine kullanılıyordu (`ensureSignalCycleFromCurrentSignal`):
+    // sinyal yön değiştirse bile oyuncu eski turda/eski yönde kalıyordu. Kimlik
+    // sepet + YÖN (`signalHashOf`); değiştiyse tur döner ve aşağıdaki dal
+    // oyuncunun pozisyonlarını yeni sinyale çevirir.
+    const cycle = await ensureSignalCycleForSignal(signal);
     let rotatedToNewSignal = false;
 
     const existingOpenSession = await prisma.userMissionSession.findFirst({
@@ -776,7 +815,8 @@ export const executeSignal = async (userId: string, allocations?: OyuncuDagitimi
         where: { id: signal.id },
         data: { executeCount: { increment: 1 } },
       });
-      // Streak artık LFA-based — mission execute streak tetiklemiyor.
+      await gunlukSinyalMuhru(userId);
+      sinyaliSeriyeSay(userId);
 
       logger.info('signal.execute.sell', { userId });
       return {
@@ -868,17 +908,35 @@ export const executeSignal = async (userId: string, allocations?: OyuncuDagitimi
       ts: new Date().toISOString(),
     })).catch(err => logger.error('signal.execute.socket.failed', { err }));
 
+    // 🔴 GÜNLÜK MÜHÜR (2026-12-02, Reader kararı): sinyal DEĞİŞMEDİYSE pozisyona
+    // dokunulmaz ama gün MÜHÜRLENİR — her gün bir gerçek tık. Eskiden burada
+    // "Sinyalleri zaten uygulamışsın" deniyordu ve ertesi gün basan oyuncu hiçbir
+    // şey kazanamıyordu. Aynı gün ikinci basış dürüstçe "zaten uyguladın" der.
     if (!actionHappened) {
-      const message = wasSameSignal ? 'Sinyalleri zaten uygulamışsın.' : 'Sinyalleri takip ediyorsun.';
-      return {
-        applied: false,
-        action: wasSameSignal ? 'NOOP_ALREADY_APPLIED' : 'NOOP_FOLLOWING',
-        message,
-        signalStatus: updatedSession.deviatedAt ? 'DEVIATED' : 'APPLIED',
-        results,
-        meta: { cycleId: cycle.id, addedEnergy: '0' },
-      };
+      const muhur = await gunlukSinyalMuhru(userId);
+      if (muhur === 'MUHURLENDI') sinyaliSeriyeSay(userId);
+      logger.info('signal.execute.seal', { userId, muhur, wasSameSignal });
+      return muhur === 'MUHURLENDI'
+        ? {
+            applied: true,
+            action: 'DAILY_SEALED' as const,
+            message: "Today's signal applied. Your positions already follow it — day sealed.",
+            signalStatus: updatedSession.deviatedAt ? 'DEVIATED' : 'APPLIED',
+            results,
+            meta: { cycleId: cycle.id, addedEnergy: '0' },
+          }
+        : {
+            applied: false,
+            action: 'ALREADY_SEALED_TODAY' as const,
+            message: "You already applied today's signal. Come back tomorrow.",
+            signalStatus: updatedSession.deviatedAt ? 'DEVIATED' : 'APPLIED',
+            results,
+            meta: { cycleId: cycle.id, addedEnergy: '0' },
+          };
     }
+
+    await gunlukSinyalMuhru(userId);
+    sinyaliSeriyeSay(userId);
 
     const openedCount = results.filter(r => r.status === 'OPENED').length;
     const scaledCount = results.filter(r => r.status === 'SCALED').length;
