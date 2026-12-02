@@ -386,7 +386,7 @@ taahhüdü yalana çevirir ve süit yeşil kalırdı. Artık kırıyor (3 mutasy
 | 4 | **5/5 set töreni SAHİPLİKTEN tetiklenir** | İki kez "bug" sanıldı, ikisinde de geri alındı; sunucu da unvanı sahiplikle veriyor |
 | 5 | **Verbatim EN başlıklar · Pro A/R glifleri · NOT YET / DAY ONE mantraları · screenShake kalibrasyonu · anchor sökülmüşlüğü · para işareti politikası** | Mühürlü kararlar |
 | 6 | **`RelicLore` 41 dize [K] (çevrilmez)** | Yapısal: `line(for:)` bilinmeyen kodda `doctrineLine`a düşüyor ⇒ [Ç] olsaydı aynı fonksiyon karışık dil dönerdi |
-| 7 | **Kapatılamaz disclaimer + SIMULATED çerçevesi** | Apple 3.1.5(a) · oyunun tezinin kendisi |
+| 7 | **Kapatılamaz disclaimer** (SIMULATED damgası 2026-12-03 Reader hükmüyle KALKTI: *"pozisyonlar ve data gerçek, $ virtual"* · *"sanal yok yazdım ya"* — bilgi TEK yerde: ilk açılış + Ayarlar › Yasal + mağaza açıklaması) | Apple 3.1.5(a) · oyunun tezinin kendisi |
 | 8 | **`forceWithDrawFunds`un satır kilidi** ve `cosmetic-purchase`ın advisory kilidi | Doğru desenin emsalleri — yeni kilit icat edilmez, bunlar kopyalanır |
 | 9 | **Belgeli 11 kırmızı (`tests/store/`)** | Kasıtlı borç; silinmez, **artmaz** |
 | 10 | **`DURUM.md` imlecinin aynı turda güncellenmesi** | Bitiş tanımının parçası — bayat imleç = bitmemiş iş |
