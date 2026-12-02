@@ -450,11 +450,22 @@ export const panelHtml = (): string => `<!doctype html>
       if (typeof kurallar === 'string') { try { kurallar = JSON.parse(kurallar); } catch (e) { kurallar = []; } }
       (kurallar || []).forEach(function (k) { el('kuralGovde').appendChild(kuralSatiri(k)); });
 
-      var yas = Math.round((Date.now() - new Date(s.updatedAt).getTime()) / 36e5);
+      // 🔴 TAZELİK YAYIN ANINDAN (2026-12-02). Eskiden 'updatedAt' okunuyordu; o alan
+      // her oyuncu Uygula'ya bastığında (uygulama sayacı) da değişiyor → 3 aylık donuk
+      // sinyal "1 saat önce yazıldı" görünüyordu. Yayın anı 'createdAt'tir; günlük
+      // düzende her gün "Yeni sinyal yayınla" yeni bir createdAt doğurur.
+      var yayin = new Date(s.createdAt);
+      var yayinSaat = Math.round((Date.now() - yayin.getTime()) / 36e5);
+      var bugunUtc = new Date().toISOString().slice(0, 10);
+      var bugunYazildi = yayin.toISOString().slice(0, 10) === bugunUtc;
       el('yayinOzeti').innerHTML =
-        'kimlik <b>' + String(s.id).slice(0, 8) + '</b> · son yazım <b>' + yas + ' saat önce</b>' +
+        (bugunYazildi
+          ? '<div class="tamam" style="font-weight:700">✓ Bugünün sinyali yayında (' + bugunUtc + ' UTC).</div>'
+          : '<div class="uyari" style="font-weight:700;font-size:14px">⚠ BUGÜNÜN SİNYALİ HENÜZ YAYINLANMADI — yayındaki sinyal ' +
+            yayin.toISOString().slice(0, 10) + ' tarihli (' + yayinSaat + ' saat önce). Formu doldurup "Yeni sinyal yayınla"ya bas.</div>') +
+        'kimlik <b>' + String(s.id).slice(0, 8) + '</b> · yayın <b>' + yayinSaat + ' saat önce</b>' +
         ' · uygulama sayısı <b>' + (s.executeCount || 0) + '</b> · tepki <b>' + (s.reactionCount || 0) + '</b>' +
-        '<div class="mini">Bu üç sayı sisteme aittir; panel onlara dokunmaz.</div>';
+        '<div class="mini">Bu üç sayı sisteme aittir; panel onlara dokunmaz. "Mevcut sinyali güncelle" yayın tarihini değiştirmez — günlük sinyal için "Yeni sinyal yayınla".</div>';
       el('baglantiDurumu').innerHTML = '<span class="tamam">okundu</span>';
       ciz();
     });
