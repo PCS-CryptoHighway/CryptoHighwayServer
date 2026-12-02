@@ -308,7 +308,13 @@ const reconcileSignalPositions = async (params: {
         error,
         targetEnergy,
       });
-      results.push({ symbol, status: 'FAILED', error });
+      // Oyuncuya giden sebep METİN olmalı: düz `Error` JSON'da `{}` olur ve sebep kaybolur
+      // (iOS 1.3 bu nesneyi string sanıp yanıtın tamamını çözemiyordu — 2.0 608deaf32 ile ölçüldü).
+      results.push({
+        symbol,
+        status: 'FAILED',
+        error: error instanceof HttpError ? (error.code ?? error.message) : 'SIGNAL_ASSET_FAILED',
+      });
     }
   }
 
