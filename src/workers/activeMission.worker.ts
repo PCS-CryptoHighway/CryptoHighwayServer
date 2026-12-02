@@ -57,7 +57,6 @@ export class ActiveMissionWorker {
   private liqObservedIds = new Set<string>();
   private liqObserveSummaryTimer: ReturnType<typeof setTimeout> | null = null;
 
-  private readonly PNL_UPDATE_CHANNEL = 'pcs:update';
   private readonly POS_CHANGE_CHANNEL = 'activeMissions:change';
   private readonly EQUITY_UPDATE_CHANNEL = 'equity:update';
 
@@ -305,30 +304,13 @@ export class ActiveMissionWorker {
         // FIX (audit MEDIUM): pozisyon-başına-tick INFO spam → debug.
         this.logger.debug(`[ActiveMissionWorker] pnl calc: pos=${pos.id.slice(0,8)} pnl=${pnl.toFixed(2)} changed=${changed}`);
 
+        // 🔴 (2026-12-03, denetim V5) Pozisyon başına `pcs:update` yayını
+        // BURADAN KALDIRILDI: 5 sn eski fiyatla hesaplanıyordu ve istemcinin
+        // canlı sayısını ezecekti. Yayın artık `liquidation.watcher` içinde,
+        // istemciye giden AYNI fiyat tikinden üretilir (`pnlGuncellemesi`).
+        // `changed` yalnız equity projeksiyonunu tetikler.
         if (changed) {
-          const payload = {
-            positionId: pos.id,
-            userId: pos.userId,
-            pcs: displayPnl.toFixed(2),
-          };
           affectedUsers.add(pos.userId);
-
-          const evt: PubSubEvent<typeof payload> = {
-            version: 'v1',
-            type: 'PNL_UPDATE',
-            payload,
-            meta: { ts: new Date().toISOString(), source: 'position-worker' },
-          };
-
-          const msg = JSON.stringify(evt);
-          // FIX (audit MEDIUM): channel-mismatch debugging'inden kalan pub.isOpen/isReady
-          // INFO log'u kaldırıldı (likidasyon fix landed); publish sayacı debug'a indirildi.
-          try {
-            const receivers = await this.pub.publish(this.PNL_UPDATE_CHANNEL, msg);
-            this.logger.debug(`[ActiveMissionWorker] pnl published to ${receivers} subscribers`);
-          } catch (err: any) {
-            this.logger.error('pnl.update.publish_failed', { positionId: pos.id, err: String(err) });
-          }
         }
 
         // TEK karar noktası — eşik (birleştirilmiş) + gözlem penceresi.

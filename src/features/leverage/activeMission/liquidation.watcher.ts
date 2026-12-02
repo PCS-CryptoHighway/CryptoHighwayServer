@@ -19,6 +19,42 @@ import { HttpError } from '../../../core/types/error';
 
 const POS_CHANGE_CHANNEL = 'activeMissions:change';
 const PRICE_UPDATE_CHANNEL = 'market:price_update';
+/** `wssOnline` bu kanalı istemciye `pnlUpdate` çerçevesi olarak iletir. */
+export const PNL_UPDATE_CHANNEL = 'pcs:update';
+
+/**
+ * POZİSYON PnL YAYINI — istemcinin gördüğü fiyat TİKİYLE AYNI fiyattan
+ * (2026-12-03, ISLEM-CANLI-VERI-DENETIMI V5).
+ *
+ * 🔴 KUSUR: `activeMission.worker` 5 sn'lik yoklamasıyla `{positionId, userId,
+ * pcs}` yayınlıyordu; iOS (1.3) ve RN istemcisi alanı `pnl` adıyla bekliyor →
+ * `try?` çözümü SESSİZCE düşüyordu, olay hiç ulaşmıyordu. Anahtarı düzeltip
+ * öyle bırakmak YENİ bir titreme doğururdu: 5 sn eski fiyatlı sayı, istemcinin
+ * her tikte kendi hesapladığı canlı sayıyı ezerdi.
+ *
+ * ÇÖZÜM: yayın, istemciye giden AYNI `market:price_update` mesajından burada
+ * üretilir — istemci o tikten hesapladığı sayıyı, sunucu da aynı tikten
+ * hesapladığını yollar. Worker'ın 5 sn'lik `pcs:update` yayını kaldırıldı.
+ *
+ * SÖZLEŞME (add-only): `pcs` korunur (2.0/eski okuyucu), `pnl` eklenir (aynı
+ * değer — iOS `PnlUpdatePayload.pnl: String`), `price` = hesabın tik fiyatı.
+ * Değer = kapanışta ÖDENECEK tutar (`calculatePnL − settledP1x`), worker'ın
+ * gösterim kuralıyla birebir. Yalnız 2 haneli değer DEĞİŞTİYSE yayınlanır.
+ */
+export const pnlGuncellemesi = (
+  pos: Pick<ActiveMission, 'id' | 'userId'> & { settledP1x?: Decimal | null },
+  grossPnl: Decimal,
+  price: Decimal,
+) => {
+  const deger = grossPnl.minus(pos.settledP1x ?? new Decimal(0)).toFixed(2);
+  return {
+    positionId: pos.id,
+    userId: pos.userId,
+    pcs: deger,
+    pnl: deger,
+    price: price.toString(),
+  };
+};
 
 export const LIQUIDATION_WATCHER_HEARTBEAT_KEY =
   'health:heartbeat:liquidationWatcher';
@@ -38,6 +74,8 @@ class LiquidationWatcher {
   private started = false;
   private byBase = new Map<string, ActiveMission[]>();
   private closing = new Set<string>();
+  /** Son yayınlanan PnL (2 hane) — değişmeyen değer tekrar yayınlanmaz. */
+  private lastPushedPnl = new Map<string, string>();
 
   /* ── GÜVENLİK PENCERESİ (bkz. liquidation.safety.ts) ─────────────────────
    * `hydratePubSubMission` düzeltmesi, pub/sub yolundan gelip bugüne kadar
@@ -183,6 +221,36 @@ class LiquidationWatcher {
 
     if (without.length) this.byBase.set(base, without);
     else this.byBase.delete(base);
+    if (pos.status !== ActiveMissionStatus.OPEN) this.lastPushedPnl.delete(pos.id);
+  }
+
+  /**
+   * Gösterim yayını — likidasyon/TP-SL kararını ASLA durduramaz. Senkron bir
+   * fırlatma (kapalı istemci, bozuk mock) burada yutulur; aksi hâlde aynı
+   * tikteki stop/likidasyon değerlendirmesi hiç koşmazdı (ilk sürümde
+   * `tests/tpsl/tpsl.trigger.test.ts` tam olarak bunu yakaladı).
+   */
+  private pushPnl(pos: ActiveMission, grossPnl: Decimal, price: Decimal, ts: string) {
+    try {
+      const payload = pnlGuncellemesi(pos, grossPnl, price);
+      if (this.lastPushedPnl.get(pos.id) === payload.pnl) return;
+      this.lastPushedPnl.set(pos.id, payload.pnl);
+      publisher
+        .publish(
+          PNL_UPDATE_CHANNEL,
+          JSON.stringify({
+            version: 'v1',
+            type: 'PNL_UPDATE',
+            payload,
+            meta: { ts, source: 'liquidation-watcher' },
+          }),
+        )
+        .catch(err =>
+          logger.error('pnl.update.publish_failed', { positionId: pos.id, err: String(err) }),
+        );
+    } catch (err) {
+      logger.error('pnl.update.publish_failed', { positionId: pos.id, err: String(err) });
+    }
   }
 
   private async onPriceUpdate(raw: string) {
@@ -207,6 +275,7 @@ class LiquidationWatcher {
     }
     const prices = evt?.payload?.prices;
     if (!prices) return;
+    const ts = new Date().toISOString();
 
     for (const [baseRaw, priceNum] of Object.entries(prices)) {
       const base = baseRaw.toUpperCase();
@@ -227,6 +296,8 @@ class LiquidationWatcher {
           });
           continue;
         }
+        // İstemciye giden AYNI tikten PnL yayını (kararı etkilemez).
+        this.pushPnl(pos, pnl, price, ts);
         // Eşik kuralı (BİRLEŞTİRİLMİŞ tek eşik = teminatın tamamı; gerekçe
         // liquidation.safety.ts başlığında) + boot güvenlik penceresi TEK
         // karar noktasında. Ham karşılaştırma YASAK — `activeMission.worker`

@@ -848,6 +848,9 @@ export async function initializeRedisSubscriptionsForWs(wss: WebSocketServer) {
           positionId: string;
           userId: string;
           pcs: string;
+          /** add-only (2026-12-03): iOS/RN `pnl` okur; `pcs` ile aynı değer. */
+          pnl?: string;
+          price?: string;
         }>;
         if (!evt?.payload?.userId) return;
 
@@ -875,7 +878,8 @@ export async function initializeRedisSubscriptionsForWs(wss: WebSocketServer) {
           return;
         }
 
-        logger.info(`WS sending pnlUpdate to ${evt.payload.userId}`);
+        // seviye DEBUG: yayın artık fiyat tikine bağlı (≈500 ms) — info tik başına satır olurdu.
+        logger.debug(`WS sending pnlUpdate to ${evt.payload.userId}`);
         sendToClient(evt.payload.userId, { type: 'pnlUpdate', payload: evt.payload });
       } catch (e) {
         logger.error(`Redis pcs:update parse error: ${String(e)}`);
