@@ -43,6 +43,7 @@ import argparse
 import re
 import sys
 from pathlib import Path
+import functools
 
 KOK = Path(__file__).resolve().parents[2]
 TABAN = KOK / "tools/plan/erteleme_tabani.txt"
@@ -62,10 +63,24 @@ ISARET = re.compile(r"(?://|#|\*)\s*(TODO|FIXME|HACK|XXX)\b", re.I)
 KENDI = "tools/plan/erteleme_kapisi.py"
 
 
+# 🔴 İÇ İÇE CHECKOUT BU AĞAÇ DEĞİLDİR (2026-12-02). `.claude/worktrees/<ad>` gibi
+# kendi `.git` girişi olan bir alt dizin BAŞKA bir checkout'tur; taranırsa onun
+# işaretleri İKİNCİ KEZ sayılır (ölçüm: ana klasörde 22 → 74, iki worktree yüzünden;
+# worktree'nin içinden koşunca 22). Muafiyet TÜRE verilir (kendi `.git`i olan dizin),
+# bir dizin ADINA değil — `.claude` diye bir af yoktur.
+@functools.lru_cache(maxsize=None)
+def _ic_ice_checkout(d: Path) -> bool:
+    if d == KOK or KOK not in d.parents:
+        return False
+    return (d / ".git").exists() or _ic_ice_checkout(d.parent)
+
+
 def say():
     bulgular = []
     for p in sorted(KOK.rglob("*")):
         if any(a in p.parts for a in ATLA):
+            continue
+        if _ic_ice_checkout(p.parent):
             continue
         if p.suffix not in UZANTI or not p.is_file():
             continue
