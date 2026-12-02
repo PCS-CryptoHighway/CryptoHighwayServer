@@ -168,7 +168,15 @@ if [ ! -f "$PKAPI" ]; then
   echo "   plan kapıları sessizce hiç koşmaz."
   exit 1
 fi
-PKOUT=$(bash "$PKAPI" 2>&1)
+# 🔴 GIT KANCA ORTAMI SIZIYORDU (2026-12-02). Git, kancayı çalıştırırken GIT_DIR /
+# GIT_WORK_TREE / GIT_INDEX_FILE'ı DIŞA AKTARIR. Plan kapılarının bir kısmı BAŞKA
+# depolara `git -C <depo>` ile soruyor (android_park → RN · inis_maliyeti → anatomi);
+# sızan GIT_DIR `-C`yi ezer ve cevap BU depodan döner. Ölçüm: worktree'den push'ta
+# android_park "RN HEAD = <bu commit>", inis_maliyeti dalları çözemedi → 2 sahte kırmızı;
+# aynı kapılar GIT_DIR'sız 18/18 yeşil. Kapılar zaten $KOK'tan koşar (cd yukarıda).
+PKOUT=$(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR \
+          -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_PREFIX \
+          bash "$PKAPI" 2>&1)
 PKOD=$?
 # VAKUM: koşucu 0 döndü ama SAYILABİLİR hüküm basmadıysa hiçbir şey ölçmemiştir.
 if [ $PKOD -eq 0 ] && ! printf '%s' "$PKOUT" | grep -q 'KAPI, KIRMIZI YOK'; then
