@@ -1,0 +1,24 @@
+# Damga sökümü nöbeti — mutasyon karnesi (ham çıktı, 2026-12-03)
+# M0 (mutasyonsuz): 1 süit · 24/24 yeşil. Her mutasyon kendi testini kırdı; ağaç geri alındı.
+== M1 src/seed/notification-templates.data.ts rc=1
+FAIL .claude/worktrees/damga-sokumu/tests/notification/oyuncu-metni-damga-yok.test.ts
+    ✕ hiçbir varyantın başlığı ya da gövdesi damga taşımaz (1 ms)
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 23 passed, 24 total
+== M2 src/features/leverage/activeMission/tp-sl.band.ts rc=1
+FAIL .claude/worktrees/damga-sokumu/tests/notification/oyuncu-metni-damga-yok.test.ts
+    ✕ hiçbir cümle damga taşımaz (1 ms)
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 23 passed, 24 total
+== M3 src/features/app/disclaimer.config.ts rc=1
+FAIL .claude/worktrees/damga-sokumu/tests/notification/oyuncu-metni-damga-yok.test.ts
+    ✕ EN ilk açılış gövdesi: no real money / no real trades / no deposits or withdrawals (1 ms)
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 23 passed, 24 total
+== M4 src/seed/content-translation.seed.ts rc=1
+FAIL .claude/worktrees/damga-sokumu/tests/notification/oyuncu-metni-damga-yok.test.ts
+    ✕ content-translation.seed.ts: GAME_TR + ITEM_TR değerlerinde damga yok (1 ms)
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 23 passed, 24 total
+?? tests/notification/oyuncu-metni-damga-yok.test.ts
+
