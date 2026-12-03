@@ -1,0 +1,173 @@
+# Kol S-bildirim — rapor (2026-12-03)
+
+**Dal:** `fix/bildirim-ham-deger-clash-ad` (taban `main` 989569a = canlıdaki kod)
+**Çalışma ağacı:** `.claude/worktrees/bildirim-ham`
+**Kapsam:** B turu sunucu bulguları **C-notifications-2** (bildirimde ham sunucu değeri) ve **H-clash-3** (Clash sıralamasında ad yerine kimlik parçası).
+**Push YOK · deploy YOK · main'e merge YOK · canlı veriye yazma YOK · canlı okuma YOK** (kol canlı okumaya izin vermedi; gerek de olmadı).
+
+**Commit'ler (sırayla):**
+1. `e4b3644` fix(bildirim) — fiyat cihaz dilinde tam rakam, sembol taban kodu
+2. `b9ed9ec` fix(siralama-odulu) — `{{tierName}}` iki göndericide aynı anlam
+3. `798e82e` feat(clash) — sıralama satırına görünen ad `name`
+4. `30b97f6` test(clash) — paylaşılan Redis bayrak önbelleği yarışından çıkış
+5. `534e6d1` test(nobet) — mutasyon sınavı 28/28 · kontrol 3/3
+6. docs(S-bildirim): rapor — bu dosya
+
+**Canlıya çıkış (şefin işi):** yalnız sunucu kodu deploy'u. Şablon tablosu değişmedi → canlı DB yazımı GEREKMEZ. Deploy sonrası YENİ bildirimler düzelir; DB'deki eski satırlar olduğu gibi kalır (§5 madde 4).
+
+---
+
+## 1. Oyuncu ne görecek (önce → sonra)
+
+Bildirimler ekranında, Türkçe cihazda:
+
+| Bildirim | Bugün | Bu daldan sonra |
+|---|---|---|
+| Pozisyon kapandı | `ETHUSD pozisyonun 1646.74 fiyattan kapandı.` | `ETH pozisyonun 1.646,74 fiyattan kapandı.` |
+| Pozisyon açıldı | `ETHUSD Short pozisyonun açıldı.` | `ETH Short pozisyonun açıldı.` |
+| Zarar durdur çalıştı | `ETHUSD pozisyonun 1650.00 seviyesinde kapandı (dolum 1646.74).` | `ETH pozisyonun 1.650,00 seviyesinde kapandı (dolum 1.646,74).` |
+| Emir doldu | `ETHUSD Short emrin 1646.74 fiyattan doldu.` | `ETH Short emrin 1.646,74 fiyattan doldu.` |
+| Likidasyon | `ETHUSD ağındaki operasyon başarısız oldu…` | `ETH ağındaki operasyon başarısız oldu…` |
+| Sıralama ödülü (ortak tahtalar) | `#1-1 · APS Master envanterine geçti.` | `Normal · APS Master envanterine geçti.` |
+| Sıralama ödülü (LFA) | `Primal · FireMaster envanterine geçti.` | (aynen — zaten doğruydu) |
+
+İngilizce cihazda rakam `1,646.74` biçiminde gelir. Kısaltma hiçbir yerde yok (para tam rakam yasası).
+
+Clash sıralaması: sunucu artık her satırda oyuncunun **adını** gönderiyor. Telefonda görünmesi için iOS'un bu alanı basması gerekiyor (sonraki iOS turu, §4).
+
+**Paraya bağı:** mağaza incelemesinde ve ilk oturumda Türkçe ekrana sızan ham kod (`ETHUSD`, `1646.74`, `#1-1`) "bitmemiş uygulama" izlenimi verir; bu dal o izlenimi sunucu tarafında kapatır. Doğrudan gelir üretmez — BAĞ ve İDDİA DOĞRULUĞU basamağıdır.
+
+---
+
+## 2. (a) C-notifications-2 — bildirimde ham değer
+
+### 2.1 Fiyat — cihaz dilinde tam rakam
+
+- **Yeni saf dosya:** `src/features/notification/bildirim-bicimi.ts`
+  - `fiyatYerel(deger)` → `{ 'tr-TR': '1.646,74', 'en-US': '1,646.74' }` (yerel haritası).
+  - `sayiMetni(deger, hane, dil)` · `fiyatHanesi(mutlak)` · `sembolKisa(symbol)` · `BILINMEYEN = '—'`.
+- **Kural kaynağı:** iOS `Doctrine/TASARIM-YONU-1.3.1.md` §2.9 — tam rakam, kısaltma yok; ayraç = uygulamanın seçili dili (TR `.`/`,` · EN `,`/`.`); fiyat hanesi KARAR 154 (≥1 → 2 · ≥0,01 → 5 · altı 8); işaret önde ASCII `-`, sıfıra yuvarlanan işaretsiz; bilinmeyen `—` (G8).
+- **Kullanıcının dili sunucuda nereden okunuyor — ölçüldü:** `DeviceToken.locale`. iOS `NotificationsDevicesViewModel` cihaz kaydında `AppLocale.pushLocale()` gönderiyor; o fonksiyon **uygulama dilinden** (`code`) `tr-TR` / `en-US` yazıyor (cihaz bölgesi değil — §2.9-3 ile birebir). Şablon varyantı da `notification.service` içinde aynı `device.locale` ile seçiliyor. Bu yüzden fiyat bir **yerel haritası** olarak gönderiliyor ve teslimde `renderString` (F25.13 deseni, `render-string.ts`) cihazın diline göre çözüyor — başlık, gövde ve rakam aynı merdivenden iner; Türkçe gövdeye İngilizce ayraç giremez. Üçüncü bir dil (ör. `de-DE`) İngilizceye düşer — şablon da öyle.
+- **Yuvarlama değişmedi:** rakamlar Decimal'in kendi `toFixed`'inden (HALF_UP) gelir, float'a çevrilmez. Test: EN metninden virgüller atılınca eski `toFixed(2)` ile bit-birebir aynı (11 örnek).
+- **Altı gönderici düzeltildi** (bulgu dört dosya saymıştı; ikizi `deployment.worker` ölçümde çıktı):
+  1. `activeMission.service` — elle kapanış `trade_position_closed` (sembol + fiyat)
+  2. `activeMission.service` — toplu kapanış `trade_position_closed` (sembol + fiyat)
+  3. `activeMission.service` — TP/SL `trade_tp_hit`/`trade_sl_hit` (sembol + fiyat + seviye)
+  4. `activeMission.service` — likidasyon `mission_failed` (sembol)
+  5. `deployment.service` — `trade_position_opened` (sembol)
+  6. `deployment.worker` — `trade_order_filled` (sembol + fiyat) ← ikiz
+- **Şablon metnine dokunulmadı** → canlı DB'de şablon yazımı gerekmez, yeni oyuncu metni yok.
+- **Push yükü (`dataJson`):** `price` artık `"1.646,74"` gibi yerel dize. iOS bu alanı okumuyor (ölçüldü: `AppDelegate` yalnız `deepLink` okuyor; `positionClosedDetail` ayrı bir soket olayı, etkilenmez).
+
+### 2.2 Sembol — `ETHUSD` → `ETH`
+
+- `sembolKisa`: yalnız **sondan** `USDT` · `USD` · `P1X` soneki sökülür; geriye bir şey kalmayacaksa (`USDT`) kod olduğu gibi döner.
+- **Mevcut eşleme var mıydı — ölçüldü:** sunucuda üç parça var, hiçbiri pozisyon bildirimine doğrudan uymuyor:
+  - `app/gunun-sinyali.ts › sembolAdi` — özel (dışa aktarılmıyor), yalnız `USD` sonekini söküyor ve `USDT/CASH/P1X`'i `CASH`'e eşliyor (sinyal sepeti anlamı; pozisyon için yanlış).
+  - `market/binance.service.ts › SYMBOL_MAP` — özel, yalnız `…USDT` → taban.
+  - `leverage/data-provider/grid-feed.service.ts › SYMBOL_MAP` — pozisyonun kabul edilen çift biçimlerinin listesi (*"Accepts multiple suffix formats: USD, USDT, P1X"*) → sonek listesi buradan.
+  - Sonuç iOS `CanliPnl.coin` ile aynı (`BTCUSD` / `BTCUSDT` → `BTC`). Site koduna (gunun-sinyali) dokunulmadı.
+
+### 2.3 Sıralama ödülü `{{tierName}}` — iki göndericide aynı anlam
+
+- **Ölçüm:** şablon gövdesi `{{tierName}} · {{itemName}} envanterine geçti.`; şablonun kendi notu yuvanın anlamını yazıyor: *"yerine kademe (`{{tierName}}`) geçti"*. LFA worker'ı kademeyi (`Primal`…) dolduruyordu; ortak servis (`minerift · fightarena · mergefall · market`) ham sıra aralığını (`#1-1`).
+- **Karar (SKILL — adlandırma; Reader'ın vetosu açık):** iki gönderici de **LFA ödül tablosunun mevcut kademe sözlüğünü** kullanır (Primal · Ancient · Paragon · Normal · Basic). Ortak servis kademeyi **verilenden** türetir (`odul-ozeti.ts › odulKademesi`):
+  - seviye-0 item → `Normal` (`grantReward` item'ı seviye 0'da verir; LFA tablosunda `Normal` = level 0, consumable değil),
+  - Gold / scroll → `Basic` (LFA tablosunda `Basic` = consumableOnly; `BASIC_CONSUMABLE_CODES`),
+  - karışık ödülde en yüksek kademe.
+  - Oyuncu metninde karşılığı zaten var: iOS `lfa.tut.rates.normal.t` *"Normal drop — Standard item"* · `lfa.tut.rates.basic.t` *"Basic drop — Gold, Scroll'lar"*. **Yeni metin yok.**
+- **Reddedilen iki seçenek (gerekçeli):**
+  1. *Sıradan türetmek* (1. sıra = Primal): ortak tahtada 1. sıra **seviye-0** APS Master alıyor — "Primal" yazmak oyuncuya almadığı bir kademeyi söylemek olurdu (sahicilik ihlali). Mutasyon T5 bunu kırmızıya çeviriyor.
+  2. *LFA'yı da `#1-1`'e çekmek*: tek satırlık "aynı anlam" olurdu ama LFA haberindeki gerçek bilgiyi (Primal) siler ve bulgunun "ham" dediği değeri yayardı.
+- **Sınıflanamayan ödül** (yalnız P1X gibi; bugünkü tohumda YOK — test 45 kademenin 45'ini sınıflıyor): kademe uydurulmaz, eski aralık basılır ve `leaderboard.reward.kademe_siniflanamadi` uyarısı düşer.
+- **LFA worker'ına dokunulmadı** (sıralama mekaniği donuk). `BASIC_ODUL_KODLARI` worker listesinin ikizi; test worker kaynağını okuyup eşitliği çiviliyor (kayan ikiz nöbeti).
+- **Hangi tahtadan geldiği hâlâ yazmıyor** — tahta adı ya yeni metin ya şablon değişikliği (canlı DB yazımı) ister → bu kolun dışında, §5.
+
+### 2.4 `marketTrend` (`Eğilim: DOWNTREND`) — **SKIPPED · P8**
+
+Mevcut Türkçe karşılık **yok** — ölçüm (yokluk iddiası kapsamıyla):
+- Sunucu `src/` · `scripts/` · `tools/` · `docs/`: `DOWNTREND` yalnız üretici (`uret-mission-korpusu.ts`), panel datalist'i ve kanıt JSON'larında; `content-translation.seed.ts` (ITEM_TR · GAME_TR) içinde trend yok; Türkçe "Düşüş/Yükseliş/Yatay" eşlemesi yok.
+- iOS `Localizable.strings` (tr): trend anahtarı yok; `SinyalBolumleri.swift` `marketTrend`i ham basıyor.
+- iOS `Doctrine/METIN-ONAYI-1.3.1.md`: trend satırı yok.
+⇒ Kurala göre **dokunulmadı.** P8 adayları (Reader onayı için, koda girmedi): `UPTREND → Yükseliş` · `DOWNTREND → Düşüş` · `SIDEWAYS → Yatay`. Onay gelirse uygulama yeri hazır: `periyot-etiketi.ts` deseninde bir yerel haritası, `mission.service` üç gönderici (`signal_created/updated/executed`).
+
+---
+
+## 3. (b) H-clash-3 — sıralamada ad
+
+- `clash.service.ts › getClashLadder`: `user` ilişkisinden `name` + `username` seçilir, satıra **EK alan `name`** konur. Eski alanlar (`userId · points · wins · losses · draws · retreats`) ve sıra (puan ↓, galibiyet ↓) aynen; `user` nesnesi yanıta **sızmaz**.
+- `gorunenAd(u)`: `name` doluysa o (kırpılmış), değilse `username`. Emsal: `orders.service` Vanguard + `events.service` sıralaması (`name ?? username`). Tek fark: boş/boşluk `name` yok sayılır (şema `name`'i `z.string()` ile alıyor, `""` geçebilir).
+- **Misafir doğrulandı:** `guest.service` misafire `name` yazmıyor, `username` = sunucunun kod adı (`generateGuestCodename`, ör. `still_blade_47`). Test GERÇEK `createGuestUser` ile misafir yarattı (`north_arrow_86`) ve sıralamada kod adının göründüğünü ölçtü.
+- **Geriye uyumlu:** bugünkü iOS `ClashLadderRow` yalnız bildiği alanları çözer → yeni alanı yok sayar.
+- `clash.route.ts` openapi açıklaması satır alanlarını yazar.
+
+---
+
+## 4. iOS sonraki tura not (bu kolun işi DEĞİL)
+
+- **Alan adı: `name`** (`String`, sunucu her satırda dolu gönderir).
+- `ClashService.swift › ClashLadderRow`'a `let name: String?` (eski sunucuda `nil`).
+- `ClashLobbyView › siralamaBlogu`: `String(r.userId.prefix(8))` yerine `r.name ?? "—"` (kimlik öneki asla).
+
+---
+
+## 5. Kapsam dışı — görülen ama dokunulmayan (BACKLOG adayı)
+
+1. **marketTrend TR karşılığı** — P8 (§2.4).
+2. **Ödül haberinde tahta adı** — yeni metin ya da şablon değişikliği (canlı yazım) ister.
+3. **Pazar yeri bildirimleri** (`marketplace_order_*`): `{{side}}` ham enum (`BUY/SELL`) Türkçe gövdede; `price` gövdede yok ama yükte ham. Ayrı kol.
+4. **DB'deki eski bildirim satırları** ham kalır (render edilmiş metin saklanıyor); temizlemek canlı veri yazımıdır → Reader onayı (ya da akışla eskimesi kabul edilir).
+5. **🔴 Test altyapısı — paylaşılan Redis, izole DB'yi deliyor (ölçüldü, bu kolda yakalandı):** `test-izole.sh` her koşuya ayrı Postgres verir ama Redis TEK (`localhost:6379`). `feature-flags:all` bayrak önbelleği (60 sn) bütün kutularca paylaşılıyor. Mutasyon sınavında üç başka çalışma ağacından 9 jest süreci koşarken benim misafir testim başka kutunun "misafir kapalı" setini okudu → `beforeAll` düştü (7/7 kırmızı; tek başına 1/7). Ters yönü de aynı derecede gerçek: bayrak açan bir test o anahtara 60 sn "AÇIK" yazıp başka kolun "kapalıyken 403" iddiasını (`tests/user/guest-entry.test.ts` ilk testi) bozabilir. Kendi testimi bayrak kapısını taklit ederek bu yarıştan çıkardım (6 yabancı süreç koşarken 5/5 yeşil). **Kalıcı çare kolun dışında:** `test-izole.sh` koşu başına Redis veritabanı numarası (ya da anahtar öneki) vermeli — yoksa paralel kollar birbirinin bayrak/kuyruk durumunu görmeye devam eder.
+
+---
+
+## 6. Testler ve kanıt
+
+**Yeni süitler (hepsi `npm run test:izole`, kendi geçici kutusunda):**
+
+| Süit | Test | Ne çiviler |
+|---|---|---|
+| `tests/notification/bildirim-bicimi.test.ts` | 27 | TR/EN örnekleri (karedeki 1646.74 · 1667.67) · KARAR 154 eşikleri · işaret · yuvarlama eşitliği · sembol · GERÇEK şablonla uçtan uca cümle · yapısal nöbet: `src/`'de bu bildirimleri gönderen dosyalar tam 3, veri bloğu tam 6, hepsinde `sembolKisa`/`fiyatYerel`, hiçbirinde `.toFixed(` |
+| `tests/reward/odul-kademesi.test.ts` | 13 | `odulKademesi` kuralları · kayan ikiz (worker listesi + tablo) · tohumun her kademesi sınıflanır · GERÇEK iki gönderici (kuyruk taklit): servis `Normal`/`Basic`, LFA `Primal` — aynı sözlük, ham aralık yok |
+| `tests/clash/ladder-ad.test.ts` | 7 | adlı/adsız/boş ad · GERÇEK misafir yaratılışı → kod adı (yalnız bayrak kapısı taklit — §5 madde 5) · anahtar kümesi + sıra + limit · saf `gorunenAd`. Kararlılık: 6 yabancı jest süreci koşarken 5/5 yeşil |
+
+**Güncellenen beklentiler (ham değeri çiviliyorlardı):** `tests/tpsl/tpsl.economy.test.ts` (`'BTCUSDT'`·`'95.00'` → `'BTC'` + yerel haritası) · `tests/leverage/likidasyon-push.test.ts` (`'BTCUSDT'` → `'BTC'`).
+
+**Regresyon koşuları** (ilk ikisi kod commit'lerinde, `30b97f6` test düzeltmesinden ÖNCE; HEAD'deki son koşu aşağıda "Son doğrulama"da):
+- Dokunulan yolların süitleri: **15 süit / 161 test yeşil** (tpsl.economy · likidasyon-push · leverage.worker-flow · side.bildirim-kelimesi · odul-haberi · clash/mac · leaderboard-reward-retry · lfa-leaderboard-reward · periyot-etiketi · render-yerel · notification-template-contract · oyuncu-metni-damga-yok · varyant-varsayilan · dagitim-sahiplenmesi · asili-donem-yeniden-hedef).
+- Klasör taraması `tests/icerik` + `tests/i18n` + `tests/notification` + `tests/clash`: **40 süit / 1055 test yeşil**.
+- `npx tsc --noEmit` (Mac, çalışma ağacı): **0 hata**.
+
+**Mutasyon sınavı:** `tools/nobet/bildirim_ham_mutasyon.py` → karne `tools/nobet/bildirim-ham-mutasyon-karnesi.txt`.
+**28/28 mutasyon kırmızı · 3/3 kontrol (yalnız yorum) yeşil · derlenmeyen yok.** Her kural ≥2 mutasyonla:
+
+| Kural | Kıran mutasyonlar |
+|---|---|
+| R-F1 ayraç dile göre | F1 TR ayraçları EN'inki (15 kırmızı) · F2 gruplama yok (11) |
+| R-F2 KARAR 154 eşikleri | F3 `gte(1)`→`gt(1)` · F4 0,01→0,001 |
+| R-F3 işaret / sıfır işaretsiz | F5 `-0,00` basılır · F1 |
+| R-F4 yuvarlama değişmedi | F9 HALF_UP → aşağı · F2 |
+| R-F5 her gönderici `fiyatYerel` | F0 eski `activeMission` dosyası · F6 toplu kapanış · F7 emir dolumu (ikiz) · F8 TP/SL seviyesi · **F8b aynı mutasyon DAVRANIŞ süitinde** (`tpsl.economy`, gerçek stop kapanışı) |
+| R-S1 sembol tabanı | S1 USDT listeden düşer · S2 önek aranır · S5 `USDT` → boş |
+| R-S2 her gönderici `sembolKisa` | F0 · S3 açılış · S4 likidasyon · **S4b DAVRANIŞ süiti** (`likidasyon-push`, gerçek watcher kapanışı) |
+| R-T1 kademe verilenden | T2 item → Basic · T3 karışıkta Gold ezer · **T5 sıradan "Primal"** (reddedilen seçenek kırmızı) |
+| R-T2 servis kademeyi gönderir | T0 eski servis dosyası (`#1-1`) · T1 kademe dalı kapalı |
+| R-T3 kayan ikiz | T4 COPY_SCROLL listeden düşer · T2 |
+| R-L1 görünen ad | L1 boş ad basılır · L2 yalnız username · L5 kimlik kısaltması |
+| R-L2 geriye uyum / sızıntı yok | L3 `user` nesnesi sızar · L2 |
+| R-L3 misafir kod adı | L6 yalnız misafirin adı gizlenir (1/7 — tam hedef) · L5 |
+
+⚠ **Sınavın kendisi bir kusur yakaladı:** ilk tam koşuda L6 `7/7` kırmızıydı — kanıt değil, `beforeAll` çöküşüydü (tek başına `1/7`). Sebep §5 madde 5'teki paylaşılan Redis yarışı. Test düzeltildi, sınav baştan koşuldu; karnedeki sayılar ikinci koşunun.
+
+**Son doğrulama (HEAD'de):** `tsc --noEmit` çıkış 0, çıktı yok · `tests/notification · reward · clash · tpsl · leverage · side · leaderboard` + `lfa-leaderboard-reward` + `notification-template-contract`: **72 süit / 801 test yeşil**.
+
+---
+
+## 7. Güvenlik çiti beyanı
+
+- Test yalnız `npm run test:izole -- <yol> --rootDir <çalışma ağacı>`; `.env*` hiçbir yere kopyalanmadı, `DATABASE_URL`/sır basılmadı.
+- `tsc` yalnız Mac'te.
+- Canlı veri: okuma da yazma da YOK.
+- Paylaşılan durum: yeni testler paylaşılan Redis'e yalnız kendine özgü bir anahtar (`lfa:leaderboard:test-kademe`) yazar; bayrak önbelleğine ve ödül kuyruğuna dokunmaz (§5 madde 5).
+- Ana depoya kaynak dosya yazılmadı. ⚠ Tek yan etki, dürüstçe: ilk test koşusunda jest'in HTML raporlayıcısı ana deponun `reports/report.html` dosyasının (gitignore'da, önceki koşulardan zaten vardı) üzerine yazdı; sonraki tüm koşular `--reporters=default` ile yapıldı. `git status` ana depoda temiz.
+- LFA mekaniği, şablon metinleri, para etiği: dokunulmadı. Yeni oyuncu metni: yok (`Normal`/`Basic` mevcut kademe adları, `—` mevcut bilinmeyen işareti).
