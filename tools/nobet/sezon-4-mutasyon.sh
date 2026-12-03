@@ -88,7 +88,7 @@ ESKI=""; YENI=""
 kos "M0" "YESIL" "mutasyonsuz taban: iki süit yeşil" "-"
 
 # ════ BOŞ VAAT KAPISI (events.service · season.service) ═══════════════════
-ESKI='e => e.type !== HXP_CARPAN_ETKINLIK_TIPI || hxpPenceresiyleKesisir(e, sezonPencereleri),'
+ESKI='e => e.type !== HXP_CARPAN_ETKINLIK_TIPI || hxpEtkinligiDuyurulur(e, hxpBaglami, now),'
 YENI='e => e.type !== HXP_CARPAN_ETKINLIK_TIPI || true,'
 kos "K1" "KIRMIZI" "süzgeç sökülürse sezonsuz '2X HIGHWAY PASS XP' yine duyurulur" "$EVENTS"
 
@@ -100,13 +100,34 @@ ESKI=$'    where: { active: true },\n    select: { startsAt: true, endsAt: true 
 YENI=$'    where: {},\n    select: { startsAt: true, endsAt: true },'
 kos "K3" "KIRMIZI" "karanlık (active:false) sezon sayılırsa açılış kararı verilmeden vaat edilir" "$SEASON"
 
-ESKI='hxpEtkinligiVar && flags.SEASON_ENABLED?.enabled === true ? await acikSezonPencereleri() : [];'
-YENI='hxpEtkinligiVar ? await acikSezonPencereleri() : [];'
+ESKI='return flags.SEASON_ENABLED?.enabled === true ? hxpVaatBaglami(now) : HXP_VAAT_YOK;'
+YENI='return hxpVaatBaglami(now);'
 kos "K4" "KIRMIZI" "SEASON_ENABLED kapalı oyuncuya da vaat edilir (tickSeasonXp ona hiç yazmaz)" "$EVENTS"
 
-ESKI='e => e.type !== HXP_CARPAN_ETKINLIK_TIPI || hxpPenceresiyleKesisir(e, sezonPencereleri),'
-YENI='e => hxpPenceresiyleKesisir(e, sezonPencereleri) || e.type !== HXP_CARPAN_ETKINLIK_TIPI,'
+ESKI='e => e.type !== HXP_CARPAN_ETKINLIK_TIPI || hxpEtkinligiDuyurulur(e, hxpBaglami, now),'
+YENI='e => hxpEtkinligiDuyurulur(e, hxpBaglami, now) || e.type !== HXP_CARPAN_ETKINLIK_TIPI,'
 kos "C1" "YESIL" "KONTROL: eşdeğer yeniden yazım (VEYA'nın sırası) yasayı kırmaz" "$EVENTS"
+
+# ── ONARIM #1 (inceleme, orta): ŞİMDİ rafı kesişimle değil "ŞU AN HXP işliyor mu" ile ──
+ESKI=$'    case \'ACTIVE\':\n      return baglam.suAnIsliyor;\n'
+YENI=''
+kos "N1" "KIRMIZI" "ŞİMDİ rafı yine kesişime düşerse sezon '2X'in ortasında bitince LIVE NOW kalır (HXP 0)" "$SEASON"
+
+ESKI='return { suAnIsliyor: aktif != null, pencereler };'
+YENI='return { suAnIsliyor: pencereler.length > 0, pencereler };'
+kos "N2" "KIRMIZI" "'şu an' sorusu getActiveSeason yerine 'açık sezon var mı'ya düşerse bitmiş/başlamamış sezon 2X yakar" "$SEASON"
+
+ESKI='const kalanBaslangic = etkinlik.startsAt > now ? etkinlik.startsAt : now;'
+YENI='const kalanBaslangic = etkinlik.startsAt;'
+kos "N3" "KIRMIZI" "devri gecikmiş SCHEDULED '2X'te geçmişte kalan pencere vaat sayılır" "$SEASON"
+
+ESKI='const kalanBaslangic = etkinlik.startsAt > now ? etkinlik.startsAt : now;'
+YENI='const kalanBaslangic = now > etkinlik.startsAt ? now : etkinlik.startsAt;'
+kos "N4" "YESIL" "KONTROL: max(başlangıç, şimdi)'nin eşdeğer yazımı yasayı kırmaz" "$SEASON"
+
+ESKI=$'    default:\n      return hxpPenceresiyleKesisir(etkinlik, baglam.pencereler);'
+YENI=$'    default:\n      return baglam.suAnIsliyor;'
+kos "N5" "KIRMIZI" "GEÇMİŞ rafı 'şimdi'ye bakarsa gerçekten ödemiş geçmiş '2X' RECENT'ten silinir" "$SEASON"
 
 # ════ SEED-SEASON-4 ═══════════════════════════════════════════════════════
 ESKI=$'  if (!s.uygula) {\n    yaz(\'KURU KOŞU bitti'

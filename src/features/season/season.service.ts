@@ -74,7 +74,7 @@ const DOUBLE_YIELD_CACHE_MS = 30_000;
  * HXP'yi ÇARPAN etkinlik tipi — TEK KAYNAK (2026-12-03).
  *
  * İki taraf aynı dizeyi okur: ÖDEME (`isDoubleYieldActive` → `tickSeasonXp`
- * 2×) ve DUYURU (`events.service › getEventCalendar` boş-vaat süzgeci). Tip
+ * 2×) ve DUYURU (`events.service` › takvim · detay · katılım boş-vaat süzgeci). Tip
  * adı bir yerde değişip ötekinde kalsaydı ya etkinlik duyurulur ama HXP'yi
  * çarpmaz ya da çarpar ama süzgeç onu tanımaz — ikisi de sessiz bir ikiz.
  */
@@ -93,13 +93,29 @@ export const HXP_CARPAN_ETKINLIK_TIPI = 'DOUBLE_YIELD';
  * içindeki 2× çarpandır — ve `tickSeasonXp` aktif sezon yoksa çarpana HİÇ
  * ULAŞMADAN döner. Ekrandaki vaadin ödeme yolunda karşılığı yoktu.
  *
- * ═══ KURAL ═══════════════════════════════════════════════════════════════
- * Etkinlik, penceresi AÇILMIŞ (`active: true`) bir sezonun penceresiyle
- * KESİŞİYORSA etkilidir. `status`e bilerek bakılmaz: SCHEDULED sezon devirde
- * ACTIVE olur, ENDED sezon geçmişte ödemiştir — ikisi de PENCEREYLE ölçülür.
- * `active: false` (karanlık doğmuş, açılmamış) sezon SAYILMAZ: o pencerede
- * `getActiveSeason` null döner, HXP işlemez. Oyuncu bayrağı (`SEASON_ENABLED`)
- * çağıranın işidir — bayrak kapalı oyuncuya `tickSeasonXp` zaten hiç yazmaz.
+ * ═══ KURAL — RAF BAŞINA AYRI SORU (onarım 2026-12-03, şüpheci inceleme) ═══
+ * Vaadin anlamı rafın ZAMANINA göre değişir; tek bir "kesişiyor mu" sorusu
+ * üç rafa birden cevap veremez (`hxpEtkinligiDuyurulur`):
+ *   · ŞİMDİ (ACTIVE)    → ŞU AN HXP işliyor mu = `getActiveSeason(now)` —
+ *                         `tickSeasonXp`in kullandığı AYNI sorgu, ikinci bir
+ *                         kopya değil. İlk kapı burada da kesişime bakıyordu:
+ *                         sezon "2X"in ORTASINDA biterse etkinlik sezon
+ *                         bittikten sonra da LIVE NOW kalıyor, iOS PulseLedger
+ *                         CANLI noktasını yakıyor, `tickSeasonXp` 0 yazıyordu
+ *                         (S4 "--uygula + 30 gün" → 2-3 Ocak 2027; 1-3 Ocak
+ *                         bir "2X" hafta sonu). Ortada BAŞLAYAN sezon da aynı
+ *                         sınıf: başlayana kadar 2× yok.
+ *   · YAKINDA (SCHEDULED) → etkinliğin KALAN penceresi
+ *                         [max(başlangıç, şimdi), bitiş) açılmış bir sezonla
+ *                         kesişiyor mu. (Devri gecikmiş, başlangıcı geçmiş
+ *                         SCHEDULED satırda geçmişte kalan kısım vaat sayılmaz.)
+ *   · GEÇMİŞ (SETTLING/ENDED) → penceresi açılmış bir sezonla kesişti mi —
+ *                         yani gerçekten bir an 2× ödedi mi.
+ * Kesişimde `status`e bilerek bakılmaz: SCHEDULED sezon devirde ACTIVE olur,
+ * ENDED sezon geçmişte ödemiştir — ikisi de PENCEREYLE ölçülür. `active: false`
+ * (karanlık doğmuş, açılmamış) sezon SAYILMAZ: o pencerede `getActiveSeason`
+ * null döner, HXP işlemez. Oyuncu bayrağı (`SEASON_ENABLED`) çağıranın işidir
+ * — bayrak kapalı oyuncuya `tickSeasonXp` zaten hiç yazmaz (`HXP_VAAT_YOK`).
  *
  * ⚠ YENİ METİN YOK: kapı yalnız GİZLER; boş raf istemcinin mevcut boş-raf
  *   satırıyla çizilir.
@@ -111,12 +127,43 @@ export function hxpPenceresiyleKesisir(
   return sezonPencereleri.some(s => s.startsAt < etkinlik.endsAt && s.endsAt > etkinlik.startsAt);
 }
 
-/** Açılmış (`active: true`) sezonların pencereleri — boş-vaat kapısının tek sorgusu. */
-export async function acikSezonPencereleri(): Promise<Array<{ startsAt: Date; endsAt: Date }>> {
-  return prisma.seasonDefinition.findMany({
+/** Boş-vaat kapısının bir andaki sezon bilgisi — `hxpVaatBaglami` doldurur. */
+export interface HxpVaatBaglami {
+  /** ŞU AN HXP işleyen (oyuncuya görünen) sezon var mı — `getActiveSeason` ile. */
+  readonly suAnIsliyor: boolean;
+  /** Açılmış (`active: true`) sezonların pencereleri — YAKINDA/GEÇMİŞ rafının ölçüsü. */
+  readonly pencereler: ReadonlyArray<{ startsAt: Date; endsAt: Date }>;
+}
+
+/** Sezonu olmayan (ya da `SEASON_ENABLED` kapalı) oyuncunun bağlamı: hiçbir HXP vaadi yok. */
+export const HXP_VAAT_YOK: HxpVaatBaglami = Object.freeze({ suAnIsliyor: false, pencereler: [] });
+
+/** Boş-vaat kapısının TEK sorgu noktası (takvim · detay · katılım aynı yerden okur). */
+export async function hxpVaatBaglami(now: Date): Promise<HxpVaatBaglami> {
+  const aktif = await getActiveSeason(now);
+  const pencereler = await prisma.seasonDefinition.findMany({
     where: { active: true },
     select: { startsAt: true, endsAt: true },
   });
+  return { suAnIsliyor: aktif != null, pencereler };
+}
+
+/** HXP çarpan etkinliği bu bağlamda oyuncuya DUYURULABİLİR mi — kural yukarıda. */
+export function hxpEtkinligiDuyurulur(
+  etkinlik: { status: string; startsAt: Date; endsAt: Date },
+  baglam: HxpVaatBaglami,
+  now: Date,
+): boolean {
+  switch (etkinlik.status) {
+    case 'ACTIVE':
+      return baglam.suAnIsliyor;
+    case 'SCHEDULED': {
+      const kalanBaslangic = etkinlik.startsAt > now ? etkinlik.startsAt : now;
+      return hxpPenceresiyleKesisir({ startsAt: kalanBaslangic, endsAt: etkinlik.endsAt }, baglam.pencereler);
+    }
+    default:
+      return hxpPenceresiyleKesisir(etkinlik, baglam.pencereler);
+  }
 }
 
 /** Test yardımcısı — cache'i sıfırla (deterministik faz testleri). */

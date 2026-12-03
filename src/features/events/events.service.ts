@@ -24,9 +24,11 @@ import { applyMutation, EconomyItemGrant } from '../memoryCore/economy.service';
 import { utcWeekKey } from '../orders/orders.service';
 import { isEffortMetric } from '../season/effort-metrics.config';
 import {
-  acikSezonPencereleri,
   HXP_CARPAN_ETKINLIK_TIPI,
-  hxpPenceresiyleKesisir,
+  HXP_VAAT_YOK,
+  HxpVaatBaglami,
+  hxpEtkinligiDuyurulur,
+  hxpVaatBaglami,
 } from '../season/season.service';
 import { getExcludedRewardUserIds } from '../user/account-link.guard';
 
@@ -39,9 +41,20 @@ interface RewardTierConfig {
   items?: EconomyItemGrant[];
 }
 
+type OyuncuBayraklari = Awaited<ReturnType<typeof evaluateFlagsForUser>>;
+
 async function eventsEnabled(userId: string): Promise<boolean> {
   const flags = await evaluateFlagsForUser(userId);
   return flags.EVENTS_ENABLED?.enabled === true;
+}
+
+/**
+ * 🔴 BOŞ VAAT KAPISI — oyuncu bağlamı (gerekçe: `season.service › hxpEtkinligiDuyurulur`).
+ * `SEASON_ENABLED` kapalı oyuncuya `tickSeasonXp` hiç yazmaz → bağlam boş, hiçbir HXP
+ * etkinliği duyurulmaz.
+ */
+async function oyuncununHxpBaglami(flags: OyuncuBayraklari, now: Date): Promise<HxpVaatBaglami> {
+  return flags.SEASON_ENABLED?.enabled === true ? hxpVaatBaglami(now) : HXP_VAAT_YOK;
 }
 
 // ── CALENDAR ─────────────────────────────────────────────────────────────────
@@ -125,16 +138,17 @@ export async function getEventCalendar(userId: string, now: Date = new Date()): 
     },
     orderBy: { startsAt: 'asc' },
   });
-  // 🔴 BOŞ VAAT KAPISI (2026-12-03) — gerekçe `season.service › hxpPenceresiyleKesisir`.
-  // HXP çarpan etkinliği ("2X HIGHWAY PASS XP") yalnız HXP İŞLEYEN bir
-  // pencerede listelenir: açılmış bir sezonla kesişmeli ve bu oyuncu için
-  // `SEASON_ENABLED` açık olmalı (kapalıysa `tickSeasonXp` ona hiç yazmaz).
-  // Diğer tipler DOKUNULMADAN geçer; sorgu yalnız listede HXP etkinliği varsa atılır.
+  // 🔴 BOŞ VAAT KAPISI (2026-12-03) — gerekçe `season.service › hxpEtkinligiDuyurulur`.
+  // HXP çarpan etkinliği ("2X HIGHWAY PASS XP") yalnız HXP İŞLEYEN yerde listelenir:
+  // ŞİMDİ rafında `tickSeasonXp` ŞU AN 2× yazıyor olmalı (iOS PulseLedger'ın CANLI
+  // noktası bu raftan beslenir), YAKINDA rafında kalan penceresi, GEÇMİŞ rafında
+  // penceresi açılmış bir sezonla kesişmeli; bu oyuncu için `SEASON_ENABLED` açık
+  // olmalı (kapalıysa `tickSeasonXp` ona hiç yazmaz). Diğer tipler DOKUNULMADAN
+  // geçer; sezon sorgusu yalnız listede HXP etkinliği varsa atılır.
   const hxpEtkinligiVar = adaylar.some(e => e.type === HXP_CARPAN_ETKINLIK_TIPI);
-  const sezonPencereleri =
-    hxpEtkinligiVar && flags.SEASON_ENABLED?.enabled === true ? await acikSezonPencereleri() : [];
+  const hxpBaglami = hxpEtkinligiVar ? await oyuncununHxpBaglami(flags, now) : HXP_VAAT_YOK;
   const events = adaylar.filter(
-    e => e.type !== HXP_CARPAN_ETKINLIK_TIPI || hxpPenceresiyleKesisir(e, sezonPencereleri),
+    e => e.type !== HXP_CARPAN_ETKINLIK_TIPI || hxpEtkinligiDuyurulur(e, hxpBaglami, now),
   );
   if (events.length === 0) {
     return { available: true, now: convergence ? [convergence] : [], soon: [], past: [] };

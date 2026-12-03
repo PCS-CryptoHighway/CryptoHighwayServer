@@ -1,6 +1,6 @@
 /**
  * BOŞ VAAT KAPISI — "2X HIGHWAY PASS XP" yalnız HXP İŞLEYEN pencerede duyurulur
- * (2026-12-03 · kol S-sezon · `season.service › hxpPenceresiyleKesisir`).
+ * (2026-12-03 · kol S-sezon · `season.service › hxpEtkinligiDuyurulur`).
  *
  * ═══ NEDEN ═══════════════════════════════════════════════════════════════
  * Canlı ölçüm (salt-okur, `tools/prod-yaz/sezon-4-durum-oku.js`): Sezon 3
@@ -18,13 +18,29 @@
  *  Y6 GEÇMİŞ           → bitmiş etkinlik yalnız gerçekten bir sezonla
  *                        kesiştiyse RECENT'te kalır.
  *
- * Mutasyon kanıtı: tools/nobet/sezon-4-mutasyon.sh (K1–K4 bu dosyayı kırar).
+ * ═══ ONARIM (şüpheci inceleme, 2026-12-03) — ŞİMDİ RAFI KESİŞİMLE ÖLÇÜLMEZ ═══
+ * İlk kapı her rafa "pencere bir yerde kesişiyor mu" sordu. Sezon "2X"in
+ * ORTASINDA biterse etkinlik sezon bittikten sonra da LIVE NOW kalıyordu ve
+ * `tickSeasonXp` 0 yazıyordu (Sezon 4 "--uygula anı + 30 gün" → 2-3 Ocak 2027'de
+ * biter; 1-3 Ocak bir "2X" hafta sonu). Yeni yasalar:
+ *  Y7  ŞİMDİ = ÖDEME   → ŞİMDİ rafı (ve iOS PulseLedger'ın CANLI noktası) yalnız
+ *                        `tickSeasonXp` ŞU AN 2× yazıyorsa "2X" taşır.
+ *  Y8  ORTADA BAŞLAYAN → sezon etkinliğin ortasında başlıyorsa başlayana kadar yok.
+ *  Y9  GECİKMİŞ DEVİR  → hâlâ SCHEDULED görünen "2X"te KALAN pencere ölçülür.
+ *
+ * Mutasyon kanıtı: tools/nobet/sezon-4-mutasyon.sh (K1–K4 · N1–N4 bu dosyayı kırar).
  * Koşum: npm run test:izole -- tests/faz4/hxp-bos-vaat-kapisi.test.ts
  */
 import prisma from '../../src/core/config/db';
 import redisClient from '../../src/core/config/redis';
-import { getEventCalendar } from '../../src/features/events/events.service';
-import { HXP_CARPAN_ETKINLIK_TIPI } from '../../src/features/season/season.service';
+import { EventCalendar, getEventCalendar } from '../../src/features/events/events.service';
+import {
+  __resetDoubleYieldCache,
+  HXP_CARPAN_ETKINLIK_TIPI,
+  tickSeasonXp,
+  XP_CONFIG,
+} from '../../src/features/season/season.service';
+import { processSeasonRollover } from '../../src/jobs/season-rollover.job';
 import { resetDatabase } from '../utils/resetDatabase';
 
 const USER = 'hxpBosVaatUser000001';
@@ -76,8 +92,8 @@ async function sezon(code: string, extra: Record<string, unknown> = {}) {
 }
 
 /** Takvimin üç rafındaki kodlar — raf adıyla. */
-async function raflar() {
-  const cal = await getEventCalendar(USER, NOW);
+async function raflar(an: Date = NOW) {
+  const cal = await getEventCalendar(USER, an);
   expect(cal.available).toBe(true);
   return {
     now: (cal.now ?? []).map(e => e.code),
@@ -85,6 +101,37 @@ async function raflar() {
     past: (cal.past ?? []).map(e => e.code),
   };
 }
+
+/**
+ * iOS PulseLedger'ın "CANLI ETKİNLİK" noktası (`PulseLedger.swift` › `.liveEventJoin`):
+ * `cal.now.filter { status == "ACTIVE" && !enrolled && !seen }`. Noktanın TEK kaynağı
+ * takvimin ŞİMDİ rafıdır — raf doğruysa nokta doğrudur; ikinci bir kaynak yoktur.
+ * (`seen` istemcinin yerel belleğidir; burada hiç bakılmamış oyuncu ölçülür.)
+ */
+function pulseKatilinabilir(cal: EventCalendar): string[] {
+  return (cal.now ?? []).filter(e => e.status === 'ACTIVE' && !e.enrolled).map(e => e.code);
+}
+
+async function yazilanHxp(): Promise<number> {
+  const r = await prisma.seasonXpEvent.aggregate({ where: { userId: USER }, _sum: { xp: true } });
+  return r._sum.xp ?? 0;
+}
+
+/** `an` anında bir LOGIN eylemi — ödeme yolunun o an GERÇEKTEN yazdığı HXP. */
+async function girisTiki(an: Date): Promise<number> {
+  const once = await yazilanHxp();
+  __resetDoubleYieldCache(); // çarpan önbelleği duvar saatine bağlı — her an taze sorulur
+  await tickSeasonXp(USER, 'LOGIN', 1, an);
+  return (await yazilanHxp()) - once;
+}
+
+// Sezon 4 "--uygula anı + 30 gün": 3 Aralık'ta açılırsa 2 Ocak'ta biter — ve
+// 1-3 Ocak bir "2X" hafta sonudur (etkinlik devrinin Cuma 18:00Z → Pazar 22:00Z kalıbı).
+const S4_BASLA = new Date('2026-12-03T12:00:00Z');
+const S4_BIT = new Date('2027-01-02T12:00:00Z');
+const OCAK_DY = 'double_yield_weekend--2027-01-01';
+const OCAK_BASLA = new Date('2027-01-01T18:00:00Z');
+const OCAK_BIT = new Date('2027-01-03T22:00:00Z');
 
 beforeAll(async () => {
   await resetDatabase();
@@ -109,7 +156,9 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  await prisma.liveEvent.deleteMany({});
+  await prisma.liveEvent.deleteMany({}); // katılım satırları cascade
+  await prisma.seasonXpEvent.deleteMany({});
+  await prisma.userSeasonProgress.deleteMany({});
   await prisma.seasonDefinition.deleteMany({});
   await bayrak('EVENTS_ENABLED', true);
   await bayrak('SEASON_ENABLED', true);
@@ -209,5 +258,68 @@ describe('boş vaat kapısı — HXP çarpan etkinliği', () => {
     await prisma.liveEvent.deleteMany({ where: { type: HXP_CARPAN_ETKINLIK_TIPI } });
     const r = await raflar();
     expect(r.soon).toHaveLength(2);
+  });
+});
+
+describe('ŞİMDİ rafı — duyuru ⇔ ödeme (onarım: kesişim değil "ŞU AN HXP işliyor mu")', () => {
+  it('Y7 · sezon "2X"in ORTASINDA biterse: biter bitmez ŞİMDİ rafından ve PulseLedger noktasından düşer', async () => {
+    // İncelemenin kanıt senaryosu, birebir: S4 2027-01-02T12:00Z biter; "2X" 01-01 18:00Z → 01-03 22:00Z.
+    await prisma.liveEvent.deleteMany({});
+    await sezon('season_4', { startsAt: S4_BASLA, endsAt: S4_BIT });
+    await etkinlik(OCAK_DY, HXP_CARPAN_ETKINLIK_TIPI, { startsAt: OCAK_BASLA, endsAt: OCAK_BIT });
+
+    // (a) YAKINDA — kalan penceresi açık sezonla kesişiyor (1 Ocak 18:00 → 2 Ocak 12:00 gerçekten 2×)
+    expect((await raflar(new Date('2026-12-31T12:00:00Z'))).soon).toContain(OCAK_DY);
+
+    // (b) ŞİMDİ, sezon içinde — görünür VE ödeme yolu gerçekten 2× yazar
+    await prisma.liveEvent.update({ where: { code: OCAK_DY }, data: { status: 'ACTIVE' } });
+    const sezonIcinde = new Date('2027-01-02T06:00:00Z');
+    await processSeasonRollover(sezonIcinde);
+    expect(pulseKatilinabilir(await getEventCalendar(USER, sezonIcinde))).toContain(OCAK_DY);
+    expect(await girisTiki(sezonIcinde)).toBe(XP_CONFIG.LOGIN.xp * 2);
+
+    // (c) ŞİMDİ, sezon BİTTİKTEN sonra (etkinlik hâlâ ACTIVE) — rafta yok, nokta yok, HXP 0
+    const sezonSonrasi = new Date('2027-01-03T06:00:00Z');
+    await processSeasonRollover(sezonSonrasi);
+    expect((await prisma.seasonDefinition.findUnique({ where: { code: 'season_4' } }))!.status).toBe('ENDED');
+    const cal = await getEventCalendar(USER, sezonSonrasi);
+    expect((cal.now ?? []).map(e => e.code)).not.toContain(OCAK_DY);
+    expect(pulseKatilinabilir(cal)).not.toContain(OCAK_DY);
+    expect(await girisTiki(sezonSonrasi)).toBe(0);
+
+    // (d) GEÇMİŞ — bittiğinde RECENT'te kalır: penceresinin bir kısmında GERÇEKTEN ödedi
+    await prisma.liveEvent.update({ where: { code: OCAK_DY }, data: { status: 'ENDED' } });
+    expect((await raflar(new Date('2027-01-04T06:00:00Z'))).past).toContain(OCAK_DY);
+  });
+
+  it('Y8 · sezon "2X"in ORTASINDA başlarsa: başlayana kadar ŞİMDİ rafında yok (HXP 0), başlayınca var (2×)', async () => {
+    await prisma.liveEvent.deleteMany({});
+    await etkinlik(OCAK_DY, HXP_CARPAN_ETKINLIK_TIPI, { status: 'ACTIVE', startsAt: OCAK_BASLA, endsAt: OCAK_BIT });
+    await sezon('season_5', {
+      status: 'SCHEDULED',
+      startsAt: new Date('2027-01-02T12:00:00Z'),
+      endsAt: new Date('2027-02-01T12:00:00Z'),
+    });
+
+    const basliyorOnce = new Date('2027-01-02T06:00:00Z');
+    await processSeasonRollover(basliyorOnce);
+    expect(pulseKatilinabilir(await getEventCalendar(USER, basliyorOnce))).not.toContain(OCAK_DY);
+    expect(await girisTiki(basliyorOnce)).toBe(0);
+
+    const basladiktanSonra = new Date('2027-01-03T06:00:00Z');
+    await processSeasonRollover(basladiktanSonra);
+    expect(pulseKatilinabilir(await getEventCalendar(USER, basladiktanSonra))).toContain(OCAK_DY);
+    expect(await girisTiki(basladiktanSonra)).toBe(XP_CONFIG.LOGIN.xp * 2);
+  });
+
+  it('Y9 · devri gecikmiş (hâlâ SCHEDULED) "2X": KALAN penceresi sezonla kesişmiyorsa YAKINDA rafında da yok', async () => {
+    // Etkinlik uzlaştırıcısı gecikirse (süreç yeniden başlarken) "2X" başlangıcı geçtiği hâlde
+    // SCHEDULED görünür; o anda ölçülen şey KALAN penceredir, geçmişte kalan kısmı değil.
+    await prisma.liveEvent.deleteMany({});
+    await sezon('season_4', { status: 'ENDED', startsAt: S4_BASLA, endsAt: S4_BIT });
+    await etkinlik(OCAK_DY, HXP_CARPAN_ETKINLIK_TIPI, { startsAt: OCAK_BASLA, endsAt: OCAK_BIT });
+    const r = await raflar(new Date('2027-01-03T06:00:00Z'));
+    expect(r.soon).not.toContain(OCAK_DY);
+    expect(r.now).not.toContain(OCAK_DY);
   });
 });
