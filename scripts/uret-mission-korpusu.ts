@@ -162,7 +162,7 @@ export const DAMGA = /simul|sanal|virtual/;
 const duzle = (metin: string): string =>
   metin
     .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/ı/g, 'i')
     .toLowerCase();
 export const damgaVarMi = (metin: string): boolean => DAMGA.test(duzle(metin));
