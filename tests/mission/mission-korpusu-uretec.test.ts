@@ -20,6 +20,8 @@
  *  Y8 DB           Kuru koşu YAZMAZ; `--yaz` yazar; ikinci koşu idempotent;
  *                  durum değişince aynı id'ler güncellenir, createdAt sabit;
  *                  `getCurrentSignal` sırası (createdAt desc) sonuncuyu verir.
+ *  Y9 TÜRKÇE YÜZDE Türkçe metin oyunun biçimiyle yazar (`-%0,19`), İngilizce
+ *                  "-0.19%" değil; canlı sayım betiği ikisini ayırır, yazmaz.
  *
  * Mutasyon kanıtı: tools/plan/kanit/mutasyon_mission_korpusu.py
  * Koşum: npm run test:izole -- tests/mission/mission-korpusu-uretec.test.ts
@@ -329,5 +331,36 @@ describe('Y8 · DB — kuru yazmaz, --yaz idempotent, güncelleme yerinde', () =
       where: { entityType_entityId_locale_field: { entityType: 'MISSION', entityId: guncel!.id, locale: 'tr', field: 'description' } },
     });
     expect(tr?.value).toContain('HARMAN merceği');
+  });
+});
+
+describe('Y9 · TÜRKÇE YÜZDE — oyunun biçimi', () => {
+  it('🔴 TR metin -%20,00 · +%0,20 · %0,00 yazar; İngilizce metin değişmedi', () => {
+    const s = bul(uret(KARISIK), 'BTC', 'MOMENTUM');
+    expect(s.tr.description).toContain('1 saat +%0,20, 24 saat +%6,00, 7 gün -%20,00. Yön:');
+    expect(s.komut.description).toContain('1h +0.20%, 24h +6.00%, 7d -20.00%. Direction:');
+    // İşaret YUVARLANMIŞ değerden: -0,004 eksi sıfır değil, işaretsiz sıfırdır (iOS `formattedPercent`).
+    const kusurat = durum('kusurat', { BTC: [77000, -0.004, 0, 0.5], ETH: [2450, 0, 0, 0], SOL: [130, 0, 0, 0] });
+    const k = bul(uret(kusurat), 'BTC', 'BLEND').tr;
+    expect(k.description).toContain('1 saat %0,00, 24 saat %0,00, 7 gün +%0,50.');
+    expect(k.reasoning).toContain('(1 saat %0,00, 24 saat %0,00, 7 gün +%0,50)');
+    for (const d of [BOGA, AYI, YATAY, KARISIK]) {
+      for (const r of uret(d)) expect(`${r.tr.description} ${r.tr.reasoning}`).not.toMatch(/\d%/);
+    }
+  });
+
+  it('🔴 canlı sayım betiği: eski biçimi sayar, yeni biçimi saymaz, yazamaz', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { olc } = require('../../tools/prod-yaz/sinyal-yuzde-oku');
+    const n = uret(BOGA).length; // Y8 korpusu bu DB'de duruyor
+    const temiz = { satir: n, ingilizceYuzde: 0 };
+    expect(await olc(prisma)).toEqual({ saltOkur: 'on', aciklama: temiz, gerekce: temiz, ekrandaki: { satir: 1, ingilizceYuzde: 0 } });
+
+    const guncel = await prisma.mission.findFirstOrThrow({ orderBy: { createdAt: 'desc' } });
+    await prisma.contentTranslation.updateMany({
+      where: { entityType: 'MISSION', entityId: guncel.id, locale: 'tr', field: 'description' },
+      data: { value: 'BTC üzerinde HARMAN merceği. Sepet ağırlıklı değişim: 1 saat -0.19%.' },
+    });
+    expect(await olc(prisma)).toMatchObject({ aciklama: { satir: n, ingilizceYuzde: 1 }, ekrandaki: { satir: 1, ingilizceYuzde: 1 } });
   });
 });

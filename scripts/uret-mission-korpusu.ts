@@ -172,6 +172,12 @@ export const damgaVarMi = (metin: string): boolean => DAMGA.test(duzle(metin));
 const clamp = (x: number): number => Math.max(-1, Math.min(1, x));
 const yuvarla = (x: number): number => Math.round(x * 100) / 100;
 const isaretli = (x: number): string => `${x >= 0 ? '+' : ''}${x.toFixed(2)}`;
+/** Türkçe yüzde oyunun biçimiyle (iOS `formattedPercent`): `-%0,19` · `+%1,20` · sıfır işaretsiz `%0,00`. */
+const yuzdeTR = (x: number): string => {
+  const sayi = Math.abs(x).toFixed(2);
+  const isaret = Number(sayi) === 0 ? '' : x < 0 ? '-' : '+';
+  return `${isaret}%${sayi.replace('.', ',')}`;
+};
 const fiyatMetni = (x: number): string => x.toFixed(2);
 
 export const yonu = (puan: number): 'LONG' | 'SHORT' | 'NONE' =>
@@ -271,7 +277,7 @@ const sembolOzeti = (durum: PiyasaDurumu, dil: 'en' | 'tr'): string =>
     const s = durum.semboller[c];
     return dil === 'en'
       ? `${c} ${fiyatMetni(s.fiyat)} USD (1h ${isaretli(s.yuzde1s)}%, 24h ${isaretli(s.yuzde24s)}%, 7d ${isaretli(s.yuzde7g)}%)`
-      : `${c} ${fiyatMetni(s.fiyat)} USD (1 saat ${isaretli(s.yuzde1s)}%, 24 saat ${isaretli(s.yuzde24s)}%, 7 gün ${isaretli(s.yuzde7g)}%)`;
+      : `${c} ${fiyatMetni(s.fiyat)} USD (1 saat ${yuzdeTR(s.yuzde1s)}, 24 saat ${yuzdeTR(s.yuzde24s)}, 7 gün ${yuzdeTR(s.yuzde7g)})`;
   }).join('; ');
 
 /** Tek satır türet — SAF. */
@@ -308,7 +314,7 @@ export const satirTuret = (durum: PiyasaDurumu, sepet: Sepet, mercek: Mercek, si
     `${mercek.en} lens on ${sepet.ad}. Basket-weighted change: 1h ${isaretli(yuzde1s)}%, 24h ${isaretli(yuzde24s)}%, 7d ${isaretli(yuzde7g)}%. ` +
     `Direction: ${yonEN}. ${mercek.cumleEN}`;
   const descriptionTR =
-    `${sepet.ad} üzerinde ${mercek.tr} merceği. Sepet ağırlıklı değişim: 1 saat ${isaretli(yuzde1s)}%, 24 saat ${isaretli(yuzde24s)}%, 7 gün ${isaretli(yuzde7g)}%. ` +
+    `${sepet.ad} üzerinde ${mercek.tr} merceği. Sepet ağırlıklı değişim: 1 saat ${yuzdeTR(yuzde1s)}, 24 saat ${yuzdeTR(yuzde24s)}, 7 gün ${yuzdeTR(yuzde7g)}. ` +
     `Yön: ${yonTR}. ${mercek.cumleTR}`;
   const reasoning =
     `Rule ${mercek.kural}: ${mercek.formul}; k=${k}, o=${o}, u=${u}; score ${puan} → ${yon === 'NONE' ? 'no direction' : yon} (threshold ±${ESIK}). ` +
