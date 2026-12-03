@@ -1,0 +1,80 @@
+SİNYAL BİLDİRİMİ + NET SERVET — MUTASYON KARNESİ (2026-12-03, canlı veri kolu V2)
+Süitler: tests/mission/sinyal-bildirim-gercek-eylem.test.ts · tests/p1xelScore/net-servet-teminat.test.ts
+
+✅ B1 · eski kod (taban commit): bildirim eylem kontrolünden önce, koşulsuz → KIRMIZI · Tests:       2 failed, 3 passed, 5 total
+      ✕ 🔴 E2 · aynı gün ikinci basış (ALREADY_SEALED_TODAY) → 0 bildirim (canl
+      ✕ 🔴 E5 · ertesi gün + gelir, besleme karanlık → büyütme FAILED → 0 bildi
+✅ B2 · mühür dalı mühür sonucuna bakmadan bildirir (ZATEN_MUHURLU da) → KIRMIZI · Tests:       3 failed, 2 passed, 5 total
+      ✕ 🔴 E2 · aynı gün ikinci basış (ALREADY_SEALED_TODAY) → 0 bildirim (canl
+      ✕ 🔴 E3 · ertesi günün ilk basışı (değişiklik yok) → DAILY_SEALED → tam 1
+      ✕ 🔴 E5 · ertesi gün + gelir, besleme karanlık → büyütme FAILED → 0 bildi
+✅ B3 · günün ilk mührü bildirimi sökülür → KIRMIZI · Tests:       1 failed, 4 passed, 5 total
+      ✕ 🔴 E3 · ertesi günün ilk basışı (değişiklik yok) → DAILY_SEALED → tam 1
+✅ B4 · FAILED koşulu ters (temiz mühür susar, düşen basış bildirir) → KIRMIZI · Tests:       2 failed, 3 passed, 5 total
+      ✕ 🔴 E3 · ertesi günün ilk basışı (değişiklik yok) → DAILY_SEALED → tam 1
+      ✕ 🔴 E5 · ertesi gün + gelir, besleme karanlık → büyütme FAILED → 0 bildi
+✅ B5 · açılış/büyütme bildirimi sökülür → KIRMIZI · Tests:       2 failed, 3 passed, 5 total
+      ✕ E1 · ilk basış pozisyonu AÇAR → tam 1 bildirim (35 ms)
+      ✕ 🔴 E4 · araya gelir girdi → büyütme (SCALED) → tam 1 bildirim; net serv
+✅ B6 · yalnız AÇILIŞ bildirir (büyütme sessiz kalır) → KIRMIZI · Tests:       1 failed, 4 passed, 5 total
+      ✕ 🔴 E4 · araya gelir girdi → büyütme (SCALED) → tam 1 bildirim; net serv
+✅ B7 · FAILED kalkanı sökülür (düşen sembollü mühür de 'hedefine ulaştı' der) → KIRMIZI · Tests:       1 failed, 4 passed, 5 total
+      ✕ 🔴 E5 · ertesi gün + gelir, besleme karanlık → büyütme FAILED → 0 bildi
+✅ B8 · kalkan yanlış durumu sınar (FAILED yerine LINKED) → KIRMIZI · Tests:       1 failed, 4 passed, 5 total
+      ✕ 🔴 E5 · ertesi gün + gelir, besleme karanlık → büyütme FAILED → 0 bildi
+✅ B9 · bildirim if dışına kayar (eski koşulsuz yerleşim) → KIRMIZI · Tests:       3 failed, 2 passed, 5 total
+      ✕ 🔴 E2 · aynı gün ikinci basış (ALREADY_SEALED_TODAY) → 0 bildirim (canl
+      ✕ 🔴 E3 · ertesi günün ilk basışı (değişiklik yok) → DAILY_SEALED → tam 1
+      ✕ 🔴 E5 · ertesi gün + gelir, besleme karanlık → büyütme FAILED → 0 bildi
+✅ B10 · yalnız BÜYÜTME bildirir (açılış sessiz kalır) → KIRMIZI · Tests:       1 failed, 4 passed, 5 total
+      ✕ E1 · ilk basış pozisyonu AÇAR → tam 1 bildirim (36 ms)
+✅ S1 · eski formül: toplam teminatı saymaz → KIRMIZI · Tests:       8 failed, 1 passed, 9 total
+      ✕ 🔴 N1 · açık teminat servete girer; bakiye/rezerv/envanter parçaları ay
+      ✕ 🔴 N2 · ödenecek uPnL dahil (hasat düşülü); teminat baseEnergy, energyP
+      ✕ 🔴 N4 · besleme karanlık (FALLBACK) → uydurma kâr yok; servet teminatı 
+      ✕ 🔴 N5 · yalnız AÇIK pozisyon; sinyal + elle ticaret ikisi de sayılır (5
+      ✕ 🔴 N6 · saatlik anlık görüntü toplamı pozisyonu taşır; p1xBalance likit
+      ✕ 🔴 N7 · /pnl/stats: aynı fiyat hareketi servete ve PnL'e AYNI tutarda y
+      ✕ 🔴 N8 · sinyal büyütmesi (increaseMissionEnergy, bakiyeden) serveti DEĞ
+      ✕ 🔴 N9 · pozisyon açılışı (createOrder: rezerv → pozisyon) serveti DEĞİŞ
+✅ S2 · uPnL dışı (yalnız teminat — maliyet) → KIRMIZI · Tests:       4 failed, 5 passed, 9 total
+      ✕ 🔴 N2 · ödenecek uPnL dahil (hasat düşülü); teminat baseEnergy, energyP
+      ✕ 🔴 N3 · taban 0: teminatın ötesindeki kayıp servete eksi yazılmaz (4 ms
+      ✕ 🔴 N7 · /pnl/stats: aynı fiyat hareketi servete ve PnL'e AYNI tutarda y
+      ✕ 🔴 N8 · sinyal büyütmesi (increaseMissionEnergy, bakiyeden) serveti DEĞ
+✅ S3 · taban 0 sökülür (teminatı aşan kayıp eksi yazılır) → KIRMIZI · Tests:       1 failed, 8 passed, 9 total
+      ✕ 🔴 N3 · taban 0: teminatın ötesindeki kayıp servete eksi yazılmaz (4 ms
+✅ S4 · taban yalnız teminata uygulanır (zarar tabansız) → KIRMIZI · Tests:       1 failed, 8 passed, 9 total
+      ✕ 🔴 N3 · taban 0: teminatın ötesindeki kayıp servete eksi yazılmaz (4 ms
+✅ S5 · teminat yerine energyP1x (teminat × kaldıraç) → KIRMIZI · Tests:       3 failed, 6 passed, 9 total
+      ✕ 🔴 N2 · ödenecek uPnL dahil (hasat düşülü); teminat baseEnergy, energyP
+      ✕ 🔴 N4 · besleme karanlık (FALLBACK) → uydurma kâr yok; servet teminatı 
+      ✕ 🔴 N7 · /pnl/stats: aynı fiyat hareketi servete ve PnL'e AYNI tutarda y
+✅ S6 · durum süzgeci sökülür (kapanmış pozisyon da sayılır) → KIRMIZI · Tests:       1 failed, 8 passed, 9 total
+      ✕ 🔴 N5 · yalnız AÇIK pozisyon; sinyal + elle ticaret ikisi de sayılır (6
+✅ S7 · yalnız sinyal pozisyonu sayılır (elle ticaret dışarıda) → KIRMIZI · Tests:       3 failed, 6 passed, 9 total
+      ✕ 🔴 N2 · ödenecek uPnL dahil (hasat düşülü); teminat baseEnergy, energyP
+      ✕ 🔴 N5 · yalnız AÇIK pozisyon; sinyal + elle ticaret ikisi de sayılır (5
+      ✕ 🔴 N7 · /pnl/stats: aynı fiyat hareketi servete ve PnL'e AYNI tutarda y
+✅ S8 · hasat iki kez sayılır (bakiyede + pozisyonda) → KIRMIZI · Tests:       1 failed, 8 passed, 9 total
+      ✕ 🔴 N2 · ödenecek uPnL dahil (hasat düşülü); teminat baseEnergy, energyP
+✅ S9 · anlık görüntü eski toplamı yazar → KIRMIZI · Tests:       1 failed, 8 passed, 9 total
+      ✕ 🔴 N6 · saatlik anlık görüntü toplamı pozisyonu taşır; p1xBalance likit
+✅ S10 · devralınan kalkan: FALLBACK fiyat süzülmez (yer tutucudan uPnL) → KIRMIZI · Tests:       1 failed, 8 passed, 9 total
+      ✕ 🔴 N4 · besleme karanlık (FALLBACK) → uydurma kâr yok; servet teminatı 
+✅ S11 · devralınan kalkan: ölçülmemiş fiyatta yer tutucu 50.000'e düşülür → KIRMIZI · Tests:       1 failed, 8 passed, 9 total
+      ✕ 🔴 N4 · besleme karanlık (FALLBACK) → uydurma kâr yok; servet teminatı 
+✅ S12 · açık + kapalı birlikte sayılır → KIRMIZI · Tests:       1 failed, 8 passed, 9 total
+      ✕ 🔴 N5 · yalnız AÇIK pozisyon; sinyal + elle ticaret ikisi de sayılır (5
+✅ S13 · durum ters: açık yerine KAPALI pozisyonlar okunur → KIRMIZI · Tests:       8 failed, 1 passed, 9 total
+      ✕ 🔴 N1 · açık teminat servete girer; bakiye/rezerv/envanter parçaları ay
+      ✕ 🔴 N2 · ödenecek uPnL dahil (hasat düşülü); teminat baseEnergy, energyP
+      ✕ 🔴 N4 · besleme karanlık (FALLBACK) → uydurma kâr yok; servet teminatı 
+      ✕ 🔴 N5 · yalnız AÇIK pozisyon; sinyal + elle ticaret ikisi de sayılır (5
+      ✕ 🔴 N6 · saatlik anlık görüntü toplamı pozisyonu taşır; p1xBalance likit
+      ✕ 🔴 N7 · /pnl/stats: aynı fiyat hareketi servete ve PnL'e AYNI tutarda y
+      ✕ 🔴 N8 · sinyal büyütmesi (increaseMissionEnergy, bakiyeden) serveti DEĞ
+      ✕ 🔴 N9 · pozisyon açılışı (createOrder: rezerv → pozisyon) serveti DEĞİŞ
+✅ K-B · yalnız yorum değişir → YEŞİL · Tests:       5 passed, 5 total
+✅ K-S · yalnız yorum değişir → YEŞİL · Tests:       9 passed, 9 total
+KARNE: 23/23 mutasyon en az bir iddiayı kırdı · kontrol ✅
