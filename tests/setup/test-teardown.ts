@@ -159,3 +159,27 @@ afterAll(async () => {
   // KALDIRILDI: `src/features/bot/` klasörü artık YOK. Bloğun tamamı ölü koddu
   // ve `catch {}` bunu gizliyordu.
 });
+
+/**
+ * SUPERTEST YALNIZ 127.0.0.1'DE AÇAR (2026-12-03) — sahte kırmızının kökü.
+ *
+ * `request(app)` her istekte `app.listen(0)` ile IPv6 `::` üstünde rastgele kapı açar, sonra `127.0.0.1:<kapı>`ya gider.
+ * O kapıyı 127.0.0.1'de tutan BAŞKA bir yerel süreç varsa (paralel ajan koşusu, önizleme sunucusu) istek ONA düşer:
+ * sahte 401 ya da boş gövde. Ölçüldü: ~300 koşuda 4; aynı gün yayın kapısını da bir kez kapattı (kpi-endpoint).
+ * `_listen2` IP'yi DNS'siz ve eşzamanlı bağlar (`listen(0, '127.0.0.1')` eşzamansızdır, `address()` null döner).
+ */
+const buTest = expect.getState().testPath;
+// Yalnız supertest kullanan süitte yüklenir: 500 süitin her birine ~0,1 sn eklemesin.
+if (buTest && require('fs').readFileSync(buTest, 'utf8').includes('supertest')) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const SupertestIstek: any = require('supertest/lib/test');
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  SupertestIstek.prototype.serverAddress = function (app: any, yol: string) {
+    if (!app.address()) {
+      app._listen2('127.0.0.1', 0, 4, 511);
+      this._server = app;
+    }
+    const protokol = app instanceof require('https').Server ? 'https' : 'http';
+    return `${protokol}://127.0.0.1:${app.address().port}${yol}`;
+  };
+}
