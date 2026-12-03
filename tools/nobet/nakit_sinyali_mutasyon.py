@@ -74,6 +74,8 @@ MUTASYONLAR = [
     ("M14", SERVIS, "lastSignalSealDate: { not: null }",
      "lastSignalSealDate: { gte: new Date(Date.now() - 7 * 86_400_000) }",
      "bir haftadan uzun nakitte bekleyen listeden düşer"),
+    ("M21", SERVIS, "lastSignalSealDate: { not: null }", "currentStreak: { gte: 0 }",
+     "sinyale hiç basmamış LFA oyuncusuna da bildirim gider"),
     ("M15", SERVIS, "        { userMissionSessions: { some: { status: 'OPEN' } } },\n", "",
      "mühür alanından önce basmış, pozisyonu duran oyuncu listeden düşer"),
     ("M16", SERVIS, GUNCELLE_ALICILARI,

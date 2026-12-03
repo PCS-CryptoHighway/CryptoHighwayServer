@@ -51,4 +51,4 @@ Bildirim listesinde süre sınırı YOK: bir nakit dönemi haftalar sürebilir. 
 ## Kanıt
 
 `tests/mission/nakit-sinyali.test.ts` — 28 test: düzeltmesiz kodda (main) 16 kırmızı, dalın ilk hâlinde 7
-kırmızı, şimdi 28 yeşil. Mutasyon 20/20 kırmızı, kontrol yeşil (`tools/nobet/nakit-sinyali-mutasyon-karnesi.txt`).
+kırmızı, şimdi 28 yeşil. Mutasyon 21/21 kırmızı, kontrol yeşil (`tools/nobet/nakit-sinyali-mutasyon-karnesi.txt`).

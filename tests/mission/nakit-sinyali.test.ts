@@ -90,6 +90,7 @@ jest.mock('../../src/features/mission/mission.progress.service', () => {
   };
 });
 
+import type { Server } from 'http';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import request from 'supertest';
 import prisma from '../../src/core/config/db';
@@ -138,9 +139,15 @@ uygulama.use((err: HttpError, _q: Request, res: Response, _n: NextFunction) => {
   res.status(err.statusCode ?? 500).json({ message: err.message, code: err.code });
 });
 
+/**
+ * Kapı 127.0.0.1'e AÇIKÇA bağlanır. `request(uygulama)` her istekte `::` üstünde rastgele kapı açıp 127.0.0.1'e
+ * gider; o kapıyı 127.0.0.1'de tutan BAŞKA bir yerel süreç varsa istek ona düşer (ölçüldü: ~300 koşuda 4 sahte 401).
+ */
+let sunucu: Server;
+
 /** Panelin `govde()`si ile aynı şekil (boş alan = `null`). */
 const panelden = (assets: Varlik[], fazla: Record<string, unknown> = {}) =>
-  request(uygulama)
+  request(sunucu)
     .post('/admin/intel')
     .set('X-Admin-Secret', ANAHTAR)
     .send({
@@ -169,7 +176,7 @@ const yayinla = async (assets: Varlik[], fazla: Record<string, unknown> = {}) =>
 
 /** Panelin ikinci düğmesi: "Mevcut sinyali güncelle". */
 const guncelle = (govde: Record<string, unknown>) =>
-  request(uygulama).patch('/admin/intel/current').set('X-Admin-Secret', ANAHTAR).send(govde);
+  request(sunucu).patch('/admin/intel/current').set('X-Admin-Secret', ANAHTAR).send(govde);
 
 /** Bir yayında kuyruğa konan bildirimler — dönen okuyucu tek oyuncunun duyduğunu verir. */
 const yayinHaberi = async (yayin: () => PromiseLike<unknown>) => {
@@ -245,6 +252,9 @@ const ertesiGun = (u: string) =>
 
 beforeAll(async () => {
   process.env.ADMIN_API_SECRET = ANAHTAR;
+  sunucu = await new Promise<Server>(hazir => {
+    const s = uygulama.listen(0, '127.0.0.1', () => hazir(s));
+  });
   await resetDatabase();
 }, 90000);
 beforeEach(() => {
@@ -252,6 +262,7 @@ beforeEach(() => {
 });
 afterAll(async () => {
   await Promise.all(mockSeriSozleri.splice(0));
+  await new Promise(bitti => sunucu.close(bitti));
   await prisma.$disconnect();
 });
 
@@ -430,6 +441,7 @@ describe('B — satış günü basan oyuncu "yeni sinyal" bildirim listesinden d
 
   it('🔴 iki düğmenin kitlesi aynı: 40 gündür nakitte bekleyen ✓ · mühürden önceki açık oturum ✓ · hiç basmamış ✗', async () => {
     const [nakitte, eskiOturum, hicBasmamis] = [await oyuncu(), await oyuncu(), await oyuncu()];
+    await prisma.userMissionProgress.create({ data: { userId: hicBasmamis } }); // LFA oynar, sinyale basmaz
     await yayinla(BTC);
     await bas(eskiOturum, BTC);
     await yayinla(HEPSINI_SAT);
