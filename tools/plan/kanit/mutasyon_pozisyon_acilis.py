@@ -9,7 +9,7 @@ AÇILIŞ CEVABINDAKİ POZİSYON (TH-4 b) — mutasyon koşusu (2026-12-03)
   nöbet:  tests/leverage/acilis-cevabi-pozisyon.test.ts
 
   M1  · temizleyici atlanır (ham satır döner)         → P1 Long · P1 Short · P5 görünür
-  M2  · canlı PnL katmanı atlanır                     → P1 Long · P1 Short · P4
+  M2  · canlı PnL katmanı atlanır                     → P1 Long · P1 Short · P4 · P7 ×2 (vakum)
   M3  · controller pozisyonu eklemez                  → P1 Long · P1 Short · P2
   M4  · alan yokken `null` yazılır                    → P3 · P4 · P4b
   M5  · pozisyon emrin alanlarını ezer                → P1 Long · P2
@@ -74,7 +74,7 @@ MUTASYONLAR = [
     ("M2 canlı PnL katmanı atlanır", HELPER,
      [("    const [canli] = await getActiveMissionsWithPnl([satir]);",
        "    const [canli] = [satir];")],
-     [LONG, SHORT, P4]),
+     [LONG, SHORT, P4, P7_HATA, P7_YER]),
     ("M3 controller pozisyonu eklemez", CTRL,
      [(CEVAP, "    res.status(201).json({ data });")],
      [LONG, SHORT, P2]),

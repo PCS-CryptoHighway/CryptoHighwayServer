@@ -39,7 +39,8 @@
  *
  * Mutasyon kanıtı: tools/plan/kanit/mutasyon_pozisyon_acilis.py
  *   (ham çıktı: tools/plan/kanit/pozisyon-acilis-mutasyon-2026-12-03.txt —
- *    10/10 mutasyon beklenen testte kırmızı, yorum kontrolü yeşil).
+ *    16/16 mutasyon beklenen testte kırmızı, yorum kontrolü yeşil; ilk
+ *    karne 10/10 idi, onarımda M11–M16 eklendi — eski karne git'te 06e60ec).
  */
 
 // ── Dış dünya: bu suite'in ölçtüğü şey değil (leverage.wallet-flow kalıbı) ──
