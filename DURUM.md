@@ -7,6 +7,15 @@
 > Çalışma dizini: bir **git worktree** (`.claude/worktrees/kusak-0`), dal
 > `asc-gonderim-kapisi`.
 >
+> 🟢 **2026-12-03 14:55 · CANLI VERİ YAZIMI — deploy YOK, kod değişikliği YOK (Reader açık onayı 14:48: "Hepsini uygula").**
+> (1) **Sezon 4 AÇIK:** `seed-season-4.ts --uygula && open-season-4.ts --uygula` → `getActiveSeason → season_4` (2026-12-03T11:48Z → 2027-01-02,
+> 50 kademe, yalnız ücretsiz şerit; premium Apple ürünü gelince bağlanır). Highway Pass 45,6 gün karanlıktı.
+> (2) **Bildirim kalıpları:** 5 kalıp × (taban + 2 dil) = 15 satırın sonundaki "Simülasyon." / "Simulated." silindi; diğer 30 kalıba DOKUNULMADI
+> (toplu yenileme yapılmadı; silinince canlı metin depo kaydıyla birebir aynı). (3) **Sinyal açıklamaları:** `Mission.description` 43 + `ContentTranslation`
+> MISSION/tr 43 = 86 satırın sonundaki "Simulated market on public price data." / "…simüle piyasa." silindi (`updatedAt`e bilerek dokunulmadı).
+> Yedek + betik: `tools/plan/kanit/{bildirim-kaliplari,sinyal-aciklamalari}-oncesi-2026-12-03.json` + `*-damga-sil-2026-12-03.js`. Bekleyen:
+> premium zinciri (ASC ürünü — Reader), 2027-01-02'den önce ardıl sezon planı, "Simüle piyasa. Gerçek disiplin." oyun kartı (game-4, dokunulmadı).
+>
 > 🟢 **2026-12-03 11:30 · SUNUCU S3 → main (şema göçü YOK) → `scripts/deploy.sh` · BACKLOG KAPANDI.** `fix/push-jeton-sessiz-kayip`:
 > FCM `messaging/invalid-argument` artık oyuncunun cihaz jetonunu SİLMİYOR (yalnız SDK'nın kesin ölü-jeton kodları siler:
 > registration-token-not-registered · invalid-registration-token — firebase-admin 13.6.0 kaynağından doğrulandı); teslim kaydı hata
