@@ -23,7 +23,7 @@ import {
 } from '../notification/preference/preference.service';
 import { sendRewardEvent } from '../reward/reward.queue';
 import { getSecureContext } from '../../core/config/context';
-import { purgeFklessUserRows, silinenPozisyonDuyurusu } from './guest-prune.service';
+import { kilitlenmedeBastan, purgeFklessUserRows, silinecekPozisyonlariKilitle } from './guest-prune.service';
 import { getDefaultAvatar, isAllowedAvatarUrl } from '../avatar/avatar.service';
 import admin from '../../core/config/firebase';
 import { purgeLfaTrace } from '../lfa/lfa.leaderboard';
@@ -249,8 +249,8 @@ export async function deleteUser(id: string) {
     //
     // Tek transaction: arşiv yazılamazsa silme de olmaz. Yarım hâl —
     // "kullanıcı gitti, kaydı da gitti" — tam kaçınılmak istenen sonuçtur.
-    const pozisyonlarGitti = await silinenPozisyonDuyurusu(id);
-    await prisma.$transaction(async tx => {
+    const pozisyonlarGitti = await kilitlenmedeBastan(() => prisma.$transaction(async tx => {
+      const duyur = await silinecekPozisyonlariKilitle(tx, id);
       const satinAlmalar = await tx.purchase.findMany({
         where: { userId: id },
         select: {
@@ -345,7 +345,8 @@ export async function deleteUser(id: string) {
         // şekle sahip olmasın ([[feedback_vakum_basari]]).
         fksizSilinen,
       });
-    });
+      return duyur;
+    }));
     pozisyonlarGitti();
 
     // 🔴 SİLME DB'NİN SINIRINDA DURUYORDU (2026-08-22).

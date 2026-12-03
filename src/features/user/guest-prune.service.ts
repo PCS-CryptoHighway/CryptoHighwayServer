@@ -98,15 +98,17 @@ export async function purgeFklessUserRows(
 }
 
 /**
- * SİLİNEN HESABIN AÇIK POZİSYONLARI izleyicilerden de düşer (2026-12-03). Satırlar Cascade ile gider, kapanış olayı
- * doğmaz: duyurulmazsa iki izleyici olmayan pozisyonu bellekte tutar ve her fiyat tikinde kârını yayınlardı.
- * Silmeden ÖNCE çağrılır; dönen fonksiyon silme COMMIT'LENDİKTEN sonra. Duyuru düşerse silme düşmez.
+ * SİLİNEN HESABIN AÇIK POZİSYONLARI — silme transaction'ının İLK işi (2026-12-03).
+ *
+ * 1. KİLİTLER. Kapanış "pozisyon → cüzdan" sırasıyla kilitler, Cascade ise cüzdandan başlar: ikisi birbirini bekliyor,
+ *    veritabanı birini düşürüyor ve hesap SİLİNMİYORDU (silme × hasat 250 denemede 98, × TP 5, × elle kapatma 9).
+ * 2. DUYURUR. Cascade kapanış olayı doğurmaz: duyurulmazsa iki izleyici olmayan pozisyonu bellekte tutar ve her fiyat
+ *    tikinde kârını yayınlardı. Dönen fonksiyon COMMIT'TEN SONRA çağrılır. Duyuru düşerse silme düşmez.
  */
-export async function silinenPozisyonDuyurusu(userId: string): Promise<() => void> {
-  const acik = await prisma.activeMission.findMany({
-    where: { userId, status: 'OPEN' },
-    select: { id: true, userId: true, symbol: true },
-  });
+export async function silinecekPozisyonlariKilitle(tx: Tx, userId: string): Promise<() => void> {
+  const acik = await tx.$queryRaw<{ id: string; userId: string; symbol: string }[]>`
+    SELECT "id", "userId", "symbol" FROM "ActiveMission"
+    WHERE "userId" = ${userId} AND "status" = 'OPEN' ORDER BY "id" FOR UPDATE`;
   return () =>
     acik.forEach(p => {
       publisher
@@ -121,6 +123,24 @@ export async function silinenPozisyonDuyurusu(userId: string): Promise<() => voi
         )
         .catch(error => logger.warn('user.delete.position_publish_failed', { positionId: p.id, error: String(error) }));
     });
+}
+
+/**
+ * KİLİTLENMEDE DÜŞEN SİLME BAŞTAN DENENİR — iki silme yolu da buradan geçer (2026-12-03).
+ *
+ * Cascade onlarca tabloyu kendi sırasıyla kilitler. O an emri dolan, emir açan ya da ödül alan bir işlem aynı satırları
+ * ters sırayla isterse veritabanı birini düşürür (silme × limit dolumu: 200 denemede 21 hesap silinmedi). Düşen
+ * transaction iz bırakmaz; rakip bittiği için ikinci deneme geçer.
+ */
+export async function kilitlenmedeBastan<T>(silme: () => Promise<T>): Promise<T> {
+  for (let hak = 3; ; hak--) {
+    try {
+      return await silme();
+    } catch (error) {
+      if (hak === 1 || !String(error).includes('40P01')) throw error;
+      logger.warn('user.delete.deadlock_retry', { kalanHak: hak - 1 });
+    }
+  }
 }
 
 export interface PrunableGuest {
@@ -188,8 +208,8 @@ export async function findPrunableGuests(idleDays: number, now: Date = new Date(
  * kalıcı) bir hesabı silmek yapısal imkânsız (deleteMany where isGuest).
  */
 export async function pruneGuestUser(userId: string): Promise<{ deleted: boolean }> {
-  const pozisyonlarGitti = await silinenPozisyonDuyurusu(userId);
-  const result = await prisma.$transaction(async tx => {
+  const pozisyonlarGitti = await kilitlenmedeBastan(() => prisma.$transaction(async tx => {
+    const duyur = await silinecekPozisyonlariKilitle(tx, userId);
     await purgeFklessUserRows(tx, userId);
     // Yarış korkuluğu: son bakışta hâlâ misafir mi? (link transition'ı
     // isGuest=false yazar; count 0 ise HİÇBİR ŞEY silinmemiş sayılır —
@@ -198,16 +218,16 @@ export async function pruneGuestUser(userId: string): Promise<{ deleted: boolean
     if (del.count !== 1) {
       throw new Error('PRUNE_ABORT_NOT_GUEST');
     }
-    return true;
-  }).catch((error: unknown) => {
+    return duyur;
+  })).catch((error: unknown) => {
     if (error instanceof Error && error.message === 'PRUNE_ABORT_NOT_GUEST') {
       logger.info('guestPrune.skipped_not_guest', { userId });
-      return false;
+      return null;
     }
     throw error;
   });
 
-  if (!result) return { deleted: false };
+  if (!pozisyonlarGitti) return { deleted: false };
   pozisyonlarGitti();
 
   // 2. Firebase — DB dışı; tx'e giremez. Hata non-fatal AMA loglanır:
