@@ -15,6 +15,10 @@
  *
  * Yarış gerçekten koşar (iki eşzamanlı işlem, çok tekrar): `YARIS_N=250` ile ölçüm, varsayılan 40 ile nöbet.
  * Rastlantıya bırakılmayan iki kurulum ayrıca vardır: hasat, kapanışın tam ortasında biter.
+ *
+ * KİLİT SIRASI hesap silmeyi, emir açılışını ve UYGULA'yı da bağlar (aynı gün, ikinci inceleme): silme kapanışla
+ * çakışınca hesap SİLİNMİYORDU (× hasat 250 denemede 98), iki eşzamanlı emir %10 risk tavanını 80/80 aşıyordu, ikinci
+ * UYGULA sermayenin %90'ı yerine %99,7'ye kadarını bağlıyordu.
  */
 
 jest.mock('bullmq', () => ({
@@ -79,13 +83,18 @@ import { Decimal } from '@prisma/client/runtime/library';
 import prisma from '../../src/core/config/db';
 import { resetDatabase } from '../utils/resetDatabase';
 import { getQuotedPrice } from '../../src/features/leverage/data-provider/grid-feed.service';
+import { setSecureContext } from '../../src/core/config/context';
 import { depositFunds } from '../../src/features/memoryCore/memoryCore.service';
+import { computeTargetForUser } from '../../src/features/mission/mission.cycle.service';
 import { increaseMissionEnergy } from '../../src/features/mission/mission.service';
 import {
   closeActiveMission,
   closeAllActiveMissions,
   harvestOpenProfits,
 } from '../../src/features/leverage/activeMission/activeMission.service';
+import { createOrder } from '../../src/features/leverage/deployment/deployment.service';
+import { pruneGuestUser } from '../../src/features/user/guest-prune.service';
+import { deleteUser } from '../../src/features/user/user.service';
 
 const N = Number(process.env.YARIS_N || 40);
 const kunye = getQuotedPrice as unknown as jest.Mock;
@@ -124,6 +133,32 @@ const elleKapat = (k: Kurulum) =>
 const hepsiniKapat = (k: Kurulum) => closeAllActiveMissions(k.userId, undefined, k.position.source);
 const hasat = (k: Kurulum) => harvestOpenProfits(k.userId);
 const buyut = (k: Kurulum) => increaseMissionEnergy({ ...k, addEnergy: new Decimal(1_000) });
+const emirVer = (baseEnergy: string, source: DeploymentSource = 'MARKETPLACE') => (k: Kurulum) =>
+  createOrder({
+    userId: k.userId, symbol: 'BTCUSD', side: 'REINFORCE', type: 'MARKET', mode: 'MARKET', powerMultiplier: 1, baseEnergy, source,
+  });
+const hesapSil = (k: Kurulum) =>
+  setSecureContext({ userId: k.userId, roles: ['USER'], permissions: [] }, () => deleteUser(k.userId)) as Promise<unknown>;
+const buda = async (k: Kurulum) => {
+  await prisma.user.update({ where: { id: k.userId }, data: { isGuest: true } });
+  return pruneGuestUser(k.userId);
+};
+const hesapDuruyor = (k: Kurulum) => prisma.user.count({ where: { id: k.userId } });
+
+/** Cüzdanı başka bir işlem tutarken rakipler bu sırayla gelir: kim neyi tutup neyi bekliyor, rastlantıya kalmaz. */
+async function cuzdanDoluyken(k: Kurulum, ...rakipler: ((k: Kurulum) => Promise<unknown>)[]) {
+  const giden: Promise<unknown>[] = [];
+  await prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT 1 FROM "MemoryCore" WHERE "userId" = ${k.userId} FOR UPDATE`;
+    for (const rakip of rakipler) {
+      const is = rakip(k);
+      is.catch(() => undefined); // sonucu aşağıda okunur
+      giden.push(is);
+      await bekle(150);
+    }
+  });
+  return Promise.allSettled(giden);
+}
 
 /** Toplam ve havuz ayrı satırlardır; ikisi de aynı sayıyı söylemelidir. */
 async function bakiye(userId: string) {
@@ -263,3 +298,98 @@ describe('hasat, kapanışın tam ortasında biter (rastlantısız)', () => {
     expect(await bakiye(k.userId)).toEqual([11_500, 11_500]);
   }, 60000);
 });
+
+describe('hesap silme × para işlemi', () => {
+  type Adli = [string, (k: Kurulum) => Promise<unknown>][];
+  const ISLEMLER: Adli = [
+    ['TP kapanışı', kapat('TAKE_PROFIT')],
+    ['elle kapatma', elleKapat],
+    ['hasat', hasat],
+    ['hepsini kapat', hepsiniKapat],
+  ];
+  const SILMELER: Adli = [['hesap silme', hesapSil], ['misafir budama', buda]];
+
+  it.each(ISLEMLER)('🔴 × %s — hesap her denemede silinir, kimse 500 almaz', async (_ad, islem) => {
+    const sayim = { deneme: 0, silinmeyenHesap: 0, sunucuHatasi: 0 };
+    for (let i = 0; i < N; i++) {
+      const k = await kur('MARKETPLACE');
+      const sonuclar = await Promise.allSettled([
+        bekle(Math.random() * 14).then(() => hesapSil(k)),
+        bekle(Math.random() * 28).then(() => islem(k)),
+      ]);
+      sayim.deneme++;
+      sayim.silinmeyenHesap += await hesapDuruyor(k);
+      if (sonuclar.some(s => s.status === 'rejected' && s.reason?.statusCode !== 409)) sayim.sunucuHatasi++;
+    }
+    expect(sayim).toEqual({ deneme: N, silinmeyenHesap: 0, sunucuHatasi: 0 });
+  }, 600_000);
+
+  it.each(SILMELER)('🔴 %s pozisyonu baştan tutar — o an gelen kapanış bekler, 409 alır (rastlantısız)', async (_ad, sil) => {
+    const k = await kur('MARKETPLACE');
+    expect(await cuzdanDoluyken(k, sil, kapat('TAKE_PROFIT'))).toMatchObject([
+      { status: 'fulfilled' },
+      { reason: { code: 'POSITION_STATE_CHANGED' } },
+    ]);
+    expect(await hesapDuruyor(k)).toBe(0);
+  }, 60000);
+
+  it.each(SILMELER)('🔴 %s kilitlenmede düşerse baştan dener (rastlantısız)', async (_ad, sil) => {
+    const k = await kur('MARKETPLACE');
+    let silme!: Promise<PromiseSettledResult<unknown>[]>;
+    // Emir cüzdanı tutuyor. Silme oyuncu satırını alıp cüzdanı bekler; emir de kendi satırını yazmak için oyuncuyu.
+    kunye.mockImplementationOnce(async () => {
+      silme = Promise.allSettled([sil(k)]);
+      await bekle(200);
+      return { price: new Decimal(60_000), source: 'PROXY' };
+    });
+    await Promise.allSettled([emirVer('100')(k)]);
+    expect(await silme).toMatchObject([{ status: 'fulfilled' }]);
+    expect(await hesapDuruyor(k)).toBe(0);
+  }, 60000);
+});
+
+describe('emir açılışı (rastlantısız)', () => {
+  it('🔴 sinyal açılışı × sinyalin toplu kapanışı — kilitlenmez, kapanış parasını öder', async () => {
+    const k = await kur('MISSION');
+    // Pozisyon hâlâ açıkken aynı sinyal ikinci kez açılamaz: açılış 409.
+    expect(await cuzdanDoluyken(k, emirVer('100', 'MISSION'), hepsiniKapat)).toMatchObject([
+      { reason: { statusCode: 409 } },
+      { status: 'fulfilled' },
+    ]);
+    expect(await bakiye(k.userId)).toEqual([11_500, 11_500]);
+  }, 60000);
+
+  // Sinyal pozisyonu tavanı doldurmaz: 11.000 sermayede elle işleme 1.100 boş.
+  const barbelliKapat = (k: Kurulum) =>
+    prisma.memoryCore.update({ where: { userId: k.userId }, data: { strategyMode: 'MISSION_FOLLOW' } });
+  it.each([
+    ['ikinci emir', emirVer('1000'), emirVer('1000')],
+    ['Barbell o an kapatılırken verilen emir', barbelliKapat, emirVer('5000')],
+  ] as [string, (k: Kurulum) => Promise<unknown>, (k: Kurulum) => Promise<unknown>][])(
+    '🔴 %s %10 risk tavanını aşamaz',
+    async (_ad, once, sonra) => {
+      expect(await cuzdanDoluyken(await kur('MISSION'), once, sonra)).toMatchObject([
+        { status: 'fulfilled' },
+        { reason: { code: 'BARBELL_RISK_EXCEEDED' } },
+      ]);
+    },
+    60000,
+  );
+});
+
+it.each(['ActiveMission', 'MemoryCorePoolBalance'])(
+  '🔴 UYGULA hedefi: %s okunurken cüzdandan pozisyona geçen para ne iki kez sayılır ne eksik',
+  async tablo => {
+    const k = await kur('MISSION');
+    let hedef!: ReturnType<typeof computeTargetForUser>;
+    await prisma.$transaction(async tx => {
+      await tx.$executeRawUnsafe(`LOCK TABLE "${tablo}" IN ACCESS EXCLUSIVE MODE`);
+      hedef = computeTargetForUser(k.userId, { assets: [{ symbol: 'BTCUSD', percentage: 100 }] } as never);
+      await bekle(150); // okuma başladı, kilitli tabloyu bekliyor
+      await tx.activeMission.update({ where: { id: k.position.id }, data: { baseEnergy: 2_000 } });
+      await tx.memoryCorePoolBalance.updateMany({ where: { memoryCore: { userId: k.userId } }, data: { p1xBalance: 9_000 } });
+    });
+    expect((await hedef).usableBalance).toBe(9_900); // sermaye hep 11.000, sinyale %90'ı
+  },
+  60000,
+);

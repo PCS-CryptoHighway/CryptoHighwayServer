@@ -24,6 +24,7 @@ HESAP = "src/features/user/user.service.ts"
 MISAFIR = "src/features/user/guest-prune.service.ts"
 BETIK = "src/scripts/close-all-positions.ts"
 ACILIS = "src/features/leverage/deployment/deployment.service.ts"
+TUR = "src/features/mission/mission.cycle.service.ts"
 
 YARIS = "tests/leverage/pozisyon-para-yarisi.test.ts"
 HAVUZ = "tests/leverage/toplu-likidasyon-havuzu.test.ts"
@@ -34,11 +35,13 @@ ARAC = "tests/scripts/close-all-positions.test.ts"
 
 KAPANIS_HESABI = "      const { refund, craftedP1x } = kapanisHesabi(currentPos, currentPrice!, closeReason);\n"
 KUYRUK_HATASI = "          .catch(error => logger.error('closePosition.leaderboard_failed', { positionId, error }));\n"
+FOTOGRAF = "    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },\n"
+CUZDAN_OKU = "      prisma.memoryCore.findUniqueOrThrow({ where: { userId }, include: { poolBalances: true } }),\n"
 
 # (ad, dosya, süit, [(eski, yeni), ...], bozulan kural)
 MUTASYONLAR = [
     ("K1", POZ, YARIS, [(' ORDER BY "id" FOR UPDATE`', ' ORDER BY "id"`')],
-     "satır kilidi sökülür (yalnız yeniden okuma kalır)"),
+     "pozisyon kilidi sökülür (yalnız cüzdan kilidi kalır)"),
     ("K2", POZ, YARIS, [("grossPnl.minus(pos.settledP1x ?? new Decimal(0))", "grossPnl")],
      "ödenmiş kâr kapanıştan düşülmez"),
     ("K3", POZ, YARIS, [("kapanisKaydi(guncel.get(aday.id) ?? aday)", "kapanisKaydi(aday)")],
@@ -46,6 +49,24 @@ MUTASYONLAR = [
     ("K4", POZ, YARIS,
      [("for (const p of await acikPozisyonlariKilitle(tx, userId, profitable.map(x => x.id))) {", "for (const p of profitable) {")],
      "hasat satırları baştan kilitlemez (kilit sırası bozulur)"),
+    ("K5", POZ, YARIS, [("  await cuzdaniKilitle(tx, userId);\n", "")],
+     "kapanış cüzdanı satırı yazdıktan sonra kilitler"),
+    ("H1", MISAFIR, YARIS, [(' ORDER BY "id" FOR UPDATE`', ' ORDER BY "id"`')],
+     "hesap silme pozisyonları kilitlemez"),
+    ("H2", MISAFIR, YARIS, [("if (hak === 1 || ", "if (hak > 0 || ")],
+     "kilitlenmede düşen silme baştan denenmez"),
+    ("R1", ACILIS, YARIS, [("        await cuzdaniKilitle(tx, cmd.userId);\n", "")],
+     "risk tavanı cüzdan kilidi olmadan okunur"),
+    ("R2", ACILIS, YARIS,
+     [("        if (new Decimal(cmd.baseEnergy).gt(available)) {",
+       "        const acik = await tx.memoryCore.count({ where: { userId: cmd.userId, strategyMode: 'BARBELL' } });\n"
+       "        if (acik && new Decimal(cmd.baseEnergy).gt(available)) {")],
+     "Barbell o an kapanırsa risk tavanı atlanır"),
+    ("U1", TUR, YARIS, [(FOTOGRAF, "")], "UYGULA cüzdan ile pozisyonları ayrı anlarda okur"),
+    ("U2", TUR, YARIS,
+     [(FOTOGRAF, ""), (CUZDAN_OKU, ""), ("const [memoryCore, openMissionPositions] =", "const [openMissionPositions, memoryCore] ="),
+      ("        },\n      }),\n    ],\n", "        },\n      }),\n" + CUZDAN_OKU + "    ],\n")],
+     "UYGULA yalnız okuma sırasını çevirir (para bu kez eksik sayılır)"),
     ("L1", POZ, HAVUZ,
      [(KAPANIS_HESABI, KAPANIS_HESABI
        + "      if (closeReason === 'LIQUIDATION') await yuksekSuIsaretiYaz(userId, 'ceremony.firstFall', '1', 'server');\n")],
