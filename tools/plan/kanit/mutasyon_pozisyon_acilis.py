@@ -3,6 +3,9 @@
 AÇILIŞ CEVABINDAKİ POZİSYON (TH-4 b) — mutasyon koşusu (2026-12-03)
   kaynak: src/features/leverage/deployment/acilan-pozisyon.ts
           src/features/leverage/deployment/deployment.controller.ts
+          src/features/leverage/activeMission/activeMission.service.ts
+            (yalnız M14 · M16 — P7'nin iddiası oradaki fiyat kalkanına dayanır;
+             bu dal o dosyayı DEĞİŞTİRMEZ, koşucu yalnız geçici bozar + geri yazar)
   nöbet:  tests/leverage/acilis-cevabi-pozisyon.test.ts
 
   M1  · temizleyici atlanır (ham satır döner)         → P1 Long · P1 Short · P5 görünür
@@ -18,6 +21,9 @@ AÇILIŞ CEVABINDAKİ POZİSYON (TH-4 b) — mutasyon koşusu (2026-12-03)
   M11 · `orderId` süzgeci sökülür                     → P6
   M12 · `orderId` yerine "en yeni açık pozisyon"      → P6 (yalnız sıradan bağımsız sonda yakalar)
   M13 · satır okuması (`findFirst`) try'ın dışına      → P4b (P4 bunu görmez)
+  M14 · PnL katmanı fiyat hatasını yutmaz (fırlatır)   → P7 fırlatır
+  M15 · fiyat yoksa alan atlanır (eski YANLIŞ iddia)   → P7 fırlatır · P7 FALLBACK
+  M16 · FALLBACK yer tutucusu fiyat sayılır            → P7 FALLBACK (sahte kâr)
   KONTROL · yalnız yorum değişir                      → yeşil
 
 Hüküm `✕` satırlarından okunur: her mutasyonun BEKLENEN testleri kırmızı
@@ -42,8 +48,9 @@ from pathlib import Path
 KOK = Path(__file__).resolve().parents[3]
 HELPER = KOK / "src/features/leverage/deployment/acilan-pozisyon.ts"
 CTRL = KOK / "src/features/leverage/deployment/deployment.controller.ts"
+SERVICE = KOK / "src/features/leverage/activeMission/activeMission.service.ts"
 TEST = "tests/leverage/acilis-cevabi-pozisyon.test.ts"
-DOSYALAR = [HELPER, CTRL]
+DOSYALAR = [HELPER, CTRL, SERVICE]
 YEDEK = KOK / "tools/plan/kanit/.mutasyon-pozisyon-acilis"
 YEDEK.mkdir(parents=True, exist_ok=True)
 
@@ -55,6 +62,8 @@ P3 = "LIMIT (PENDING)"
 P4 = "canlı PnL katmanı patlar"
 P4B = "veritabanı okuması (findFirst) reddedilir"
 P6 = "ikinci cevap BU emrin pozisyonunu taşır"
+P7_HATA = "fiyat okuması fırlatır"
+P7_YER = "fiyat yer tutucu (FALLBACK)"
 
 # (ad, dosya, [(eski, yeni), ...], beklenen kırmızı testler)
 MUTASYONLAR = [
@@ -111,6 +120,20 @@ MUTASYONLAR = [
      [("  try {\n", ""),
       ("    if (!satir) return undefined;\n", "    if (!satir) return undefined;\n  try {\n")],
      [P4B]),
+    # Onarım (2026-12-03): rapor ve başlık yorumu "fiyat künyesi düşerse alan
+    # yok" diyordu — YANLIŞTI. P7 doğrusunu çiviler; üç mutasyon üç yoldan bozar.
+    ("M14 fiyat hatası yutulmaz", SERVICE,
+     [("        logger.error(`${scope}.price_fetch_failed`, { symbol, error });\n",
+       "        throw error;\n")],
+     [P7_HATA]),
+    ("M15 fiyat yoksa alan atlanır", HELPER,
+     [("    const [canli] = await getActiveMissionsWithPnl([satir]);\n",
+       "    const [canli] = await getActiveMissionsWithPnl([satir]);\n    if (canli === satir) return undefined;\n")],
+     [P7_HATA, P7_YER]),
+    ("M16 FALLBACK fiyat sayılır", SERVICE,
+     [("          logger.warn(`${scope}.price_placeholder_skipped`, { symbol });\n          return;\n",
+       "          logger.warn(`${scope}.price_placeholder_skipped`, { symbol });\n")],
+     [P7_YER]),
     ("KONTROL yalnız yorum değişir", HELPER,
      [("  // Dolmamış emrin pozisyonu yoktur — DB'ye hiç gidilmez.",
        "  // Dolmamış emrin pozisyonu yoktur — DB'ye hiç gidilmez. (kontrol)")],

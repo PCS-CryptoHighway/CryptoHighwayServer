@@ -16,7 +16,8 @@
  *       değil) ve cevap eskisiyle birebir.
  *   P4  Pozisyon okuması düşerse emir YİNE 201 döner; alan atlanır. Para
  *       hareketi commit edilmiş bir emri cevap süsü yüzünden 500'e çevirmek
- *       "açılmadı" deyip pozisyonu açık bırakmaktır.
+ *       "açılmadı" deyip pozisyonu açık bırakmaktır. (P4: okumadan SONRAKİ
+ *       katman beklenmedik biçimde fırlatır — fiyat hatası DEĞİL, bkz. P7.)
  *   P4b Aynısı, düşen şey satırın VERİTABANI okumasıyken (`findFirst`
  *       reddedilir). try/catch'in üretimde fiilen koruduğu okuma budur;
  *       okuma try'ın dışına taşınırsa yalnız bu test kırmızı yanar.
@@ -28,6 +29,10 @@
  *       satırını taşır, eskisini değil. P1'in tek satırlı fikstürü bunu
  *       ısıramaz (onarım 2026-12-03: `orderId` süzgeci sökülünce 10/10 yeşil
  *       kalıyordu). Sıradan bağımsız sonda: iki emir ayrı ayrı sorulur.
+ *   P7  Fiyat cevap anında okunamazsa (fırlatır ya da FALLBACK yer tutucu)
+ *       alan YİNE gelir: PnL katmanı fiyat sorununu kendi içinde yutar,
+ *       `pnlUsd` veritabanındaki değerdir ("0") ve liste satırıyla aynıdır.
+ *       (Onarım: rapor + yorum "fiyat künyesi düşerse alan yok" diyordu.)
  *
  * Kapsam itirafı: iOS'un satırı gerçekten listeye eklediği BU depoda ölçülmez
  * (istemci işi, TH-4 a); burası yalnız sözleşmeyi çiviler.
@@ -308,11 +313,15 @@ describe('P3 — dolmamış emir: `position` anahtarı HİÇ yok', () => {
 
 // ─────────────────────────────────────────────────────────────────────────────
 describe('P4 — pozisyon okuması düşerse emir YİNE başarılı', () => {
+  // DİKKAT (onarım 2026-12-03): fiyat hataları bu katmandan ÇIKMAZ —
+  // `measuredPriceMap` onları yutar ve alan yine gelir (P7). Burada taklit
+  // edilen, satır okunduktan SONRA gelen beklenmedik bir hatadır (bugün
+  // üretimde bilinen bir yolu yok); gelirse emir yine başarılı kalmalı.
   it('canlı PnL katmanı patlar ⇒ 201, `position` yok, emir alanları aynı, pozisyon açık', async () => {
     const u = await mkOyuncu('dusus');
     const patlat = jest
       .spyOn(activeMissionService, 'getActiveMissionsWithPnl')
-      .mockRejectedValueOnce(new Error('sim: fiyat künyesi okunamadı'));
+      .mockRejectedValueOnce(new Error('sim: PnL katmanında beklenmedik hata'));
 
     const y = await ac(u, { side: 'REINFORCE', type: 'MARKET' });
     const patlamaSayisi = patlat.mock.calls.length;
@@ -506,4 +515,62 @@ describe('P6 — iki açık pozisyonlu oyuncu: satır BU emrin satırıdır', ()
     expect(satirIkinci?.id).toBe(ikinci.govde.data.position.id);
     expect(satirIkinci?.orderId).toBe(ikinci.govde.data.id);
   });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+describe('P7 — fiyat cevap anında okunamazsa alan YİNE gelir (pnlUsd = DB değeri)', () => {
+  // Onarım (2026-12-03): rapor + yardımcının başlık yorumu "fiyat künyesi
+  // düşerse alan yok" diyordu — YANLIŞTI. `measuredPriceMap` fiyat hatasını
+  // ve FALLBACK yer tutucusunu kendi içinde yutar; satır olduğu gibi döner.
+  // Dolum ölçülmüş fiyattan olur (100); fiyat TAM yayın anında — commit'ten
+  // sonra, cevap kurulmadan önce — kararır. Senkron: zamanlamaya bırakılmaz.
+  const karartmalar: Array<[string, () => void]> = [
+    [
+      'fiyat okuması fırlatır',
+      () => mockedQuoted.mockRejectedValue(new Error('sim: fiyat beslemesi yok')),
+    ],
+    [
+      'fiyat yer tutucu (FALLBACK)',
+      // Yer tutucu GERÇEK görünen bir sayıdır (BTC 50.000): PnL katmanı onu
+      // kullansaydı açılış cevabında devasa sahte kâr görünürdü.
+      () => mockedQuoted.mockResolvedValue({ price: D(50_000), source: 'FALLBACK' }),
+    ],
+  ];
+
+  it.each(karartmalar)(
+    '%s ⇒ 201, position VAR, pnlUsd DB değeri ("0"), liste satırıyla aynı',
+    async (_ad, karart) => {
+      const u = await mkOyuncu('karanlik');
+      let karanlikOncesiOkuma = -1;
+      mockedPublish.mockImplementation((kanal: string) => {
+        if (kanal === 'activeMissions:change') {
+          karart();
+          karanlikOncesiOkuma = mockedQuoted.mock.calls.length;
+        }
+        return Promise.resolve(1);
+      });
+
+      const y = await ac(u, { side: 'REINFORCE', type: 'MARKET' });
+      expect(y.next).not.toHaveBeenCalled();
+      expect(y.statusKodu).toBe(201);
+      expect(y.govde.data.status).toBe('FILLED');
+      // vakum: dolum ölçülmüş fiyattan oldu VE cevabın PnL katmanı fiyatı
+      // gerçekten KARANLIKTA okumaya çalıştı (katman atlanırsa okuma olmaz).
+      expect(karanlikOncesiOkuma).toBeGreaterThanOrEqual(1);
+      expect(mockedQuoted.mock.calls.length).toBeGreaterThan(karanlikOncesiOkuma);
+
+      // Alan GELİR: düşen şey satır okuması değil, yalnız fiyat.
+      expect('position' in y.govde.data).toBe(true);
+      const pos = y.govde.data.position;
+      expect(pos.orderId).toBe(y.govde.data.id);
+      expect(pos.entryPrice).toBe('100');
+      expect(pos.pnlUsd).toBe('0'); // veritabanındaki değer (craftedP1x @default(0))
+      expect(pos.tpSlBand).not.toBeNull();
+
+      // Liste de aynı anda AYNI satırı basar — davranış tutarlı.
+      const liste = await pozisyonListesi(u);
+      expect(liste.govde.data).toHaveLength(1);
+      expect(pos).toEqual(liste.govde.data[0]);
+    },
+  );
 });

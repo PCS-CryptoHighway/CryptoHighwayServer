@@ -66,8 +66,15 @@ LIMIT: emir `PENDING`, pozisyon worker'da sonra). Liste: iOS `PositionsService.g
 | **MARKET emri** (normal yol) | `FILLED` | **VAR** |
 | LIMIT emri | `PENDING` | **YOK** — anahtar hiç yok (`null` değil). Dolum worker'da sonra; mevcut `BekleyenLimitler` yolu aynen çalışır. Sunucu DB'ye hiç gitmez. |
 | MARKET, ama pozisyon cevap anında artık açık değil (arada likidasyon / toplu kapanış) | `FILLED` | **YOK** |
-| MARKET, ama pozisyon okuması düştü (DB / fiyat künyesi) | `FILLED` | **YOK** — emir yine 201 başarılı; sunucu `createOrder.position_echo_failed` loglar |
+| MARKET, ama pozisyon satırının **veritabanı** okuması düştü (ya da sonrasında beklenmedik bir hata) | `FILLED` | **YOK** — emir yine 201 başarılı; sunucu `createOrder.position_echo_failed` loglar |
+| MARKET, ama canlı **fiyat** cevap anında okunamadı (hata ya da `FALLBACK` yer tutucusu) | `FILLED` | **VAR** — `pnlUsd` veritabanındaki son değer (açılışta `"0"`); aynı anda çekilen liste de aynı satırı basar |
 | Bu dal canlıya çıkmadan önceki sunucu | — | **YOK** |
+
+> ⚠ **DÜZELTME (onarım S-pozisyon, 2026-12-03):** bu tablonun ilk hâli "pozisyon okuması düştü (DB / fiyat
+> künyesi) → YOK" diyordu. **Fiyat kısmı YANLIŞTI.** `measuredPriceMap` fiyat hatasını ve `FALLBACK` yer
+> tutucusunu kendi içinde yutar (sembol haritaya girmez), `getActiveMissionsWithPnl` satırı olduğu gibi döndürür:
+> alan GELİR, `pnlUsd` veritabanındaki değerdir. Şüpheci inceleme ölçtü; nöbet **P7** iki yolu da (fırlatma +
+> yer tutucu) çiviler. Alanı düşüren tek gerçek okuma satırın veritabanı okumasıdır (nöbet **P4b**).
 
 ### 3.3 iOS ne yapmalı (öneri — iOS kolunun kararı)
 
@@ -78,7 +85,8 @@ LIMIT: emir `PENDING`, pozisyon worker'da sonra). Liste: iOS `PositionsService.g
 3. `side` DONUK tel kelimesidir (ATTACK → "LONG"); yön **`direction`**dan okunur — listedeki satırlarla aynı
    kural (`SideFormatter`).
 4. `pnlUsd` cevap anındaki ödenecek PnL'dir (dolumdan milisaniyeler sonra ≈ 0); canlı sayım iOS'un tik
-   hattında zaten var.
+   hattında zaten var. Fiyat o an okunamadıysa veritabanındaki son değerdir (açılışta `"0"`) — listedeki
+   satırla aynı kural.
 5. Alan yoksa: bugünkü yol (`repository.invalidateOnMutation()` + `positionsDirty` → liste) aynen.
 
 Not: 1.3.1 adayında MARKET emri `status: "FILLED"` yüzünden ZATEN `.doldu` sayılıyor; alan gelince
