@@ -49,6 +49,65 @@ export function odulOzeti(rewards: unknown, adlar?: ReadonlyMap<string, string>)
 }
 
 /**
+ * LFA ödül tablosunun `Basic` kademesini oluşturan kodlar — İKİZİ
+ * `lfa-leaderboard-reward.worker.ts` › `BASIC_CONSUMABLE_CODES`. Worker
+ * import EDİLMEZ (Redis/cron açar, saf test asılı kalır); iki listenin aynı
+ * kaldığını `tests/reward/odul-kademesi.test.ts` worker kaynağından okuyarak
+ * çiviler (kayan ikiz nöbeti).
+ */
+export const BASIC_ODUL_KODLARI: readonly string[] = [
+  'GOLD',
+  'REFINEMENT_BOOST_SCROLL',
+  'REFINEMENT_COPY_SCROLL',
+];
+
+export type OdulKademesi = 'Normal' | 'Basic';
+
+/**
+ * Ödülün KADEMESİ — bildirimdeki `{{tierName}}` yuvası için
+ * (C-notifications-2, 2026-12-03).
+ *
+ * 🔴 KUSUR NEYDİ (telefon karesi): aynı başlık (*"🏆 GÜNLÜK · 1. SIRA"*) iki
+ * göndericiden İKİ AYRI ANLAMLA geliyordu — LFA worker'ı *"Primal ·
+ * FireMaster"* (KADEME), ortak servis *"#1-1 · APS Master"* (ham SIRA
+ * ARALIĞI; başlıktaki sırayı ikinci kez, ham biçimde söylüyordu). Şablonun
+ * kendi notu yuvanın anlamını zaten yazıyor: *"yerine kademe (`{{tierName}}`)
+ * geçti"*.
+ *
+ * SÖZLÜK YENİ DEĞİL — YENİ METİN YOK: LFA ödül tablosunun kademe adları
+ * (`REWARD_TABLE`: Primal · Ancient · Paragon · Normal · Basic); oyuncu
+ * metninde karşılıkları da var (iOS `lfa.tut.rates.normal.t` *"Normal drop —
+ * Standard item"* · `lfa.tut.rates.basic.t` *"Basic drop — Gold, Scroll'lar"*).
+ *
+ * KADEME VERİLENDEN TÜRER, SIRADAN DEĞİL:
+ *  · Ortak servis item'ı `grantReward` ile SEVİYE 0'da verir ⇒ LFA tablosunun
+ *    `Normal` satırı (`level: 0`, consumable değil).
+ *  · Gold ve scroll'lar ⇒ LFA tablosunun `Basic` satırı (`consumableOnly`,
+ *    `BASIC_ODUL_KODLARI`).
+ *  ⚠ 1. sıraya "Primal" YAZILMAZ: LFA'da 1. sıra Primal (11010) item alır,
+ *    ortak tahtada 1. sıra seviye-0 item alır — sıradan türetmek oyuncuya
+ *    ALMADIĞI bir kademeyi söylerdi.
+ *  · Birden çok ödül → en yüksek kademe (`Normal` > `Basic`).
+ *  · Sınıflanamayan ödül (P1X/PCS/bilinmeyen tip) kademe taşımaz; listede
+ *    sınıflanan HİÇBİR şey yoksa `null` — kademe UYDURULMAZ, çağıran karar
+ *    verir (bugünkü tohumda böyle bir ödül yok; test bunu da çiviler).
+ */
+export function odulKademesi(rewards: unknown): OdulKademesi | null {
+  if (!Array.isArray(rewards)) return null;
+  let kademe: OdulKademesi | null = null;
+  for (const r of rewards) {
+    const o = (r ?? {}) as { type?: unknown; itemCode?: unknown };
+    if (o.type === 'GOLD') {
+      kademe = kademe ?? 'Basic';
+    } else if (o.type === 'ITEM' && typeof o.itemCode === 'string' && o.itemCode) {
+      if (BASIC_ODUL_KODLARI.includes(o.itemCode)) kademe = kademe ?? 'Basic';
+      else kademe = 'Normal';
+    }
+  }
+  return kademe;
+}
+
+/**
  * Ödül listesindeki ITEM kodlarını toplar — çağıran TEK sorguyla adları
  * getirsin diye (kademe başına sorgu değil; N+1 dersi `getOfferRail`).
  */

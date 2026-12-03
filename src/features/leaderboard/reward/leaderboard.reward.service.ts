@@ -8,7 +8,7 @@ import { resolvePeriodDates } from '../../../utils/time';
 import { sendNotificationEvent } from '../../notification/notification.queue';
 import { withoutBots } from '../../bots/bot.identity';
 import { getExcludedRewardUserIds } from '../../user/account-link.guard';
-import { odulOzeti, odulItemKodlari } from './odul-ozeti';
+import { odulOzeti, odulItemKodlari, odulKademesi } from './odul-ozeti';
 import { periyotEtiketi } from './periyot-etiketi';
 
 /**
@@ -502,6 +502,22 @@ export const distributeLeaderboardRewards = async (
     // F25.14: bildirim gövdesi kod değil AD taşır — tüm kademeler için TEK sorgu.
     const adlar = await itemAdlari(config.tiers.flatMap(t => odulItemKodlari(t.rewards)));
 
+    // 🔴 C-notifications-2 (2026-12-03): `{{tierName}}` LFA worker'ında ödülün
+    // KADEMESİ ("Primal"), burada ham sıra aralığıydı ("#1-1") — aynı başlık
+    // altında iki anlam. Artık iki gönderici de kademeyi LFA ödül tablosunun
+    // sözlüğüyle söyler (`odulKademesi`, verilenden türer). Sınıflanamayan
+    // ödülde kademe UYDURULMAZ: eski aralık basılır ve SESSİZ kalmaz (warn).
+    const kademeAdi = (t: { minRank: number; maxRank: number; rewards: unknown }): string => {
+      const kademe = odulKademesi(t.rewards);
+      if (kademe) return kademe;
+      logger.warn('leaderboard.reward.kademe_siniflanamadi', {
+        leaderboardId,
+        minRank: t.minRank,
+        maxRank: t.maxRank,
+      });
+      return `#${t.minRank}-${t.maxRank}`;
+    };
+
     for (const entry of results) {
       // Kısmi dağıtımın tekrarında YALNIZ daha önce başarısız olanlar denenir;
       // başarılı olanlara ikinci kez ödül verilmez.
@@ -539,7 +555,7 @@ export const distributeLeaderboardRewards = async (
               period: periyotEtiketi(periodType),
               // F25.14: `Item.name` (kod değil).
               itemName: odulOzeti(tier.rewards, adlar),
-              tierName: `#${tier.minRank}-${tier.maxRank}`,
+              tierName: kademeAdi(tier),
             },
           });
         } catch (e) {
