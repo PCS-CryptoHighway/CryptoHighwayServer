@@ -30,6 +30,7 @@ import { setSecureContext } from '../../core/config/context';
 import { createSignal, updateCurrentSignal } from './mission.service';
 import { panelGirdisiniDogrula, type PanelGirdi } from './intel-panel.dogrula';
 import { panelHtml } from './intel-panel.html';
+import { aciklamaCeliskileri, celiskiSatiri } from './sinyal-aciklama-tutarlilik';
 
 const router = Router();
 
@@ -94,6 +95,46 @@ async function trYaz(missionId: string, tr?: { description?: string | null; reas
   return n;
 }
 
+/**
+ * AÇIKLAMA ↔ SEPET/YÖN ÇELİŞKİSİ — yazımdan ÖNCE, EN + TR birlikte (2026-12-03).
+ *
+ * Panel formu "Bağlan"da yayındaki açıklamayla (EN + TR) dolar; Reader sepeti
+ * ya da yönü değiştirip metne dokunmazsa ESKİ metin yeni sepetle yayına
+ * çıkıyordu (2026-12-02: sepet %100 BTC, metin "BTC/ETH/SOL 50/30/20 · Yön:
+ * SHORT"). Sunucu elle yazılmış metni EZMEZ; çelişkiyi sebep satırıyla söyler.
+ * Güncellemede denetlenen ETKİN hâldir: gönderilmeyen alan yayındakinden,
+ * gönderilmeyen TR metni kayıtlı çeviriden okunur (boş/null = silinecek).
+ * Servis (`mission.service`) EN metni ayrıca denetler — TR metni yalnız
+ * panelin yazdığı bir alandır, onun kapısı burasıdır.
+ */
+async function celiskiHatalari(temiz: PanelGirdi, kip: 'yeni' | 'guncelle'): Promise<string[]> {
+  const metinMi = 'description' in temiz || 'truePositionLabel' in temiz || temiz.assets !== undefined
+    || (temiz.tr !== undefined && temiz.tr.description !== undefined);
+  if (!metinMi) return [];
+
+  let yayinda: { id: string; description: string | null; truePositionLabel: string | null;
+    assets: Array<{ symbol: string; percentage: unknown }> } | null = null;
+  let kayitliTr: string | null = null;
+  if (kip === 'guncelle') {
+    yayinda = await prisma.mission.findFirst({ orderBy: { createdAt: 'desc' }, include: { assets: true } });
+    if (!yayinda) return []; // 404'ü servis söyler
+    const tr = await prisma.contentTranslation.findFirst({
+      where: { entityType: 'MISSION', entityId: yayinda.id, locale: 'tr', field: 'description' },
+      select: { value: true },
+    });
+    kayitliTr = tr?.value ?? null;
+  }
+
+  const trGelen = temiz.tr?.description;
+  const celiskiler = aciklamaCeliskileri({
+    description: temiz.description ?? yayinda?.description ?? null,
+    trDescription: trGelen !== undefined ? trGelen : kayitliTr,
+    truePositionLabel: 'truePositionLabel' in temiz ? temiz.truePositionLabel : yayinda?.truePositionLabel ?? null,
+    assets: (temiz.assets ?? yayinda?.assets ?? []).map(a => ({ symbol: a.symbol, percentage: Number(a.percentage) })),
+  });
+  return celiskiler.map(celiskiSatiri);
+}
+
 // ── Panel sayfası ────────────────────────────────────────────────────────
 router.get('/intel/panel', (req, res, next) => {
   try {
@@ -134,6 +175,7 @@ router.post('/intel', async (req, res, next) => {
     kapi(req as never);
     const girdi = (req.body ?? {}) as PanelGirdi;
     const { hatalar, temiz } = panelGirdisiniDogrula(girdi, 'yeni');
+    if (!hatalar.length) hatalar.push(...(await celiskiHatalari(temiz, 'yeni')));
     // ⚠ `HttpError` ile FIRLATILMAZ: genel hata katmanı `details`i yanıta KOYMAZ
     // (yalnız günlüğe yazar) ⇒ panelde 'kaydedilmedi' yazardı, SEBEBİ yazmazdı —
     // testle yakalandı. Sebep listesi panelin işine yarayan tek şeydir.
@@ -157,6 +199,7 @@ router.patch('/intel/current', async (req, res, next) => {
     kapi(req as never);
     const girdi = (req.body ?? {}) as PanelGirdi;
     const { hatalar, temiz } = panelGirdisiniDogrula(girdi, 'guncelle');
+    if (!hatalar.length) hatalar.push(...(await celiskiHatalari(temiz, 'guncelle')));
     // ⚠ `HttpError` ile FIRLATILMAZ: genel hata katmanı `details`i yanıta KOYMAZ
     // (yalnız günlüğe yazar) ⇒ panelde 'kaydedilmedi' yazardı, SEBEBİ yazmazdı —
     // testle yakalandı. Sebep listesi panelin işine yarayan tek şeydir.

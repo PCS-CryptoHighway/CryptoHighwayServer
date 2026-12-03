@@ -27,6 +27,16 @@ oturumlara bildirim + `signal:update` yayını. "Mevcut sinyali güncelle" =
 Panel tazeliği yayın anından okur ve bugün yazılmadıysa uyarır
 (`src/features/mission/intel-panel.html.ts#panelHtml`).
 
+**Açıklama ↔ sepet/yön kapısı (2026-12-03):** panel formu "Bağlan"da yayındaki metinle (EN + TR)
+dolar; sepet ya da yön değişip metin kalırsa yazım 400 ile REDDEDİLİR ve sebep satır satır söylenir
+(`src/features/mission/intel-panel.route.ts#celiskiHatalari` — güncellemede gönderilen ∪ yayındaki ∪
+kayıtlı TR denetlenir). Saf denetim `src/features/mission/sinyal-aciklama-tutarlilik.ts#aciklamaCeliskileri`
+yalnız BEYAN biçimlerini iddia sayar (`BTC/ETH/SOL 50/30/20` · `lens on BTC.` · `BTC üzerinde … merceği` ·
+`Direction:` / `Yön:`); serbest cümle iddia değildir. Servis kapısı (EN, Firebase `/intel` yolu da):
+`src/features/mission/mission.service.ts#createSignal` · `src/features/mission/mission.service.ts#updateCurrentSignal`
+→ `SIGNAL_DESCRIPTION_CONFLICT`; tek başına kilit (`executeAllowed`) değişimi denetlenmez. Sunucu metni
+EZMEZ ve TÜRETMEZ — açıklamayı sepetten türeten tek yer korpus betiğidir (`scripts/uret-mission-korpusu.ts`).
+
 **Okuma:** oyun `src/features/mission/mission.service.ts#getCurrentSignal` (createdAt desc) ·
 site `src/features/app/gunun-sinyali.ts#okuGununSinyali` → kart
 `src/features/app/gunun-sinyali.ts#gununSinyaliKarti` (bayatsa tarihle söyler; okunamazsa kart yok).
@@ -85,6 +95,9 @@ tören onayı `src/features/mission/mission.progress.service.ts#ackStreakCeremon
 4. **Mühür kutlaması yok** — 1.3 DAILY_SEALED'ı sade bilgi kutusuyla gösterir; kutlama sonraki iOS sürümü.
 5. **Otomatik paylaşım (X / video)** robotun işi; robotun okuyacağı tek kayıt `getCurrentSignal`
    ile aynıdır.
+6. **Canlıdaki 2026-12-02 kaydı çelişkili** (sepet %100 BTC; EN+TR açıklama "BTC/ETH/SOL 50/30/20 …
+   SHORT"). Kayıt DÜZELTİLMEDİ — prod yazımı Reader onayı ister. Kapı inince panelden bir sonraki
+   "Güncelle"/"Yayınla", metin sepete göre yeniden yazılmadan REDDEDİLİR (bilinçli: çelişki görünür olur).
 
 ## 5 · KAYNAK HARİTASI (bu kartın dayandıkları)
 

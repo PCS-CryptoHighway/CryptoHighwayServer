@@ -2,6 +2,7 @@ import prisma from '../../core/config/db';
 import { publisher } from '../../core/config/redis';
 import { SIGNAL_UPDATE_CHANNEL } from './signal.channel';
 import { HttpError } from '../../core/types/error';
+import { aciklamaCeliskileri, celiskiMesaji } from './sinyal-aciklama-tutarlilik';
 import { prismaProblems } from '../../utils/problems';
 import { validate } from '../../utils/validate';
 import logger from '../../core/config/logger';
@@ -354,6 +355,17 @@ export const createSignal = async (data: unknown) => {
 
     const { assets, ...signalData } = parsed;
 
+    // Açıklama sepeti/yönü yalanlıyorsa yazılmaz — metin EZİLMEZ, ret görünür
+    // (`sinyal-aciklama-tutarlilik.ts` başlığı; TR metni panel rotası ayrıca denetler).
+    const celiskiler = aciklamaCeliskileri({
+      description: signalData.description,
+      truePositionLabel: signalData.truePositionLabel,
+      assets,
+    });
+    if (celiskiler.length) {
+      throw new HttpError(400, celiskiMesaji(celiskiler), { celiskiler }, 'SIGNAL_DESCRIPTION_CONFLICT');
+    }
+
     const result = await prisma.mission.create({
       data: {
         ...signalData,
@@ -423,6 +435,23 @@ export const updateCurrentSignal = async (data: unknown) => {
     // Check if there are keys to update
     if (Object.keys(signalData).length === 0 && !assets) {
       return currentSignal;
+    }
+
+    // 🔴 SEPET DEĞİŞİR, AÇIKLAMA KALIRDI (2026-12-02 kaydı: sepet %100 BTC,
+    // açıklama "BTC/ETH/SOL 50/30/20 … Direction: SHORT"). Güncelleme sonrası
+    // ETKİN hâl (gönderilen ∪ yayındaki) denetlenir; elle yazılmış metin EZİLMEZ.
+    // Yalnız metni/sepeti/yönü dokunan istek denetlenir — tek başına kilit
+    // (`executeAllowed`) değişimi eski bir metin yüzünden engellenmez.
+    if ('description' in signalData || 'truePositionLabel' in signalData || assets) {
+      const celiskiler = aciklamaCeliskileri({
+        description: signalData.description ?? currentSignal.description,
+        truePositionLabel:
+          'truePositionLabel' in signalData ? signalData.truePositionLabel : currentSignal.truePositionLabel,
+        assets: assets ?? currentSignal.assets,
+      });
+      if (celiskiler.length) {
+        throw new HttpError(400, celiskiMesaji(celiskiler), { celiskiler }, 'SIGNAL_DESCRIPTION_CONFLICT');
+      }
     }
 
     const result = await prisma.$transaction(async (tx) => {
