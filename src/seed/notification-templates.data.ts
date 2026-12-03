@@ -218,8 +218,8 @@ export const NOTIFICATION_TEMPLATES: NotificationTemplateSeed[] = [
     key: 'mission_failed',
     deepLink: '/terminal',
     variants: [
-      { locale: 'tr-TR', title: 'Operasyon Başarısız', body: '{{symbol}} ağındaki operasyon başarısız oldu. Enerji Memory Core\'a iade edildi.' },
-      { locale: 'en-US', title: 'Mission Failed', body: 'Mission failed on {{symbol}} network. Energy returned to Memory Core.' }
+      { locale: 'tr-TR', title: 'Operasyon Başarısız', body: '{{symbol}} ağındaki operasyon başarısız oldu.' },
+      { locale: 'en-US', title: 'Mission Failed', body: 'Mission failed on {{symbol}} network.' }
     ]
   },
 
