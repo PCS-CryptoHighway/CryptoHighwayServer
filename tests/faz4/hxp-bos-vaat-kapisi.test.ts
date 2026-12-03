@@ -28,9 +28,11 @@
  *                        `tickSeasonXp` ŞU AN 2× yazıyorsa "2X" taşır.
  *  Y8  ORTADA BAŞLAYAN → sezon etkinliğin ortasında başlıyorsa başlayana kadar yok.
  *  Y9  GECİKMİŞ DEVİR  → hâlâ SCHEDULED görünen "2X"te KALAN pencere ölçülür.
+ *  Y10 SÜRESİ DOLMUŞ   → uzlaştırıcı çevirmeden (≤5 dk) ACTIVE kalan "2X" ŞİMDİ
+ *                        rafında yok — o dakikalarda ödeme 1×.
  *  E1–E3 DETAY/KATILIM → takvimde gizli "2X" kodla da açılmaz, katılım yazılmaz.
  *
- * Mutasyon kanıtı: tools/nobet/sezon-4-mutasyon.sh (K1–K4 · N1–N3 · N5 · B1–B2 · E1–E3 bu dosyayı kırar).
+ * Mutasyon kanıtı: tools/nobet/sezon-4-mutasyon.sh (K1–K4 · N1–N3 · N5–N7 · B1–B2 · E1–E3 bu dosyayı kırar).
  * Koşum: npm run test:izole -- tests/faz4/hxp-bos-vaat-kapisi.test.ts
  */
 import prisma from '../../src/core/config/db';
@@ -124,13 +126,15 @@ async function yazilanHxp(): Promise<number> {
   return r._sum.xp ?? 0;
 }
 
-/** `an` anında bir LOGIN eylemi — ödeme yolunun o an GERÇEKTEN yazdığı HXP. */
-async function girisTiki(an: Date): Promise<number> {
+/** `an` anında bir oyun eylemi — ödeme yolunun o an GERÇEKTEN yazdığı HXP. */
+async function tik(an: Date, metric: 'LOGIN' | 'OMEGATSU_COMPLETE'): Promise<number> {
   const once = await yazilanHxp();
   __resetDoubleYieldCache(); // çarpan önbelleği duvar saatine bağlı — her an taze sorulur
-  await tickSeasonXp(USER, 'LOGIN', 1, an);
+  await tickSeasonXp(USER, metric, 1, an);
   return (await yazilanHxp()) - once;
 }
+
+const girisTiki = (an: Date) => tik(an, 'LOGIN');
 
 // Sezon 4 "--uygula anı + 30 gün": 3 Aralık'ta açılırsa 2 Ocak'ta biter — ve
 // 1-3 Ocak bir "2X" hafta sonudur (etkinlik devrinin Cuma 18:00Z → Pazar 22:00Z kalıbı).
@@ -338,6 +342,25 @@ describe('ŞİMDİ rafı — duyuru ⇔ ödeme (onarım: kesişim değil "ŞU AN
     const r = await raflar(new Date('2027-01-03T06:00:00Z'));
     expect(r.soon).not.toContain(OCAK_DY);
     expect(r.now).not.toContain(OCAK_DY);
+  });
+
+  it('Y10 · süresi dolmuş ama uzlaştırıcı henüz çevirmemiş (hâlâ ACTIVE) "2X": ŞİMDİ rafında yok — ödeme o an 1×', async () => {
+    // `reconcileEvents` 5 dakikada bir koşar; bitişten sonraki dakikalarda satır ACTIVE kalır.
+    // `isDoubleYieldActive` `endsAt > now` der → o dakikalarda 2× YOK; vaat de olmamalı.
+    await prisma.liveEvent.deleteMany({});
+    await sezon('season_4', { startsAt: new Date('2026-12-20T00:00:00Z'), endsAt: new Date('2027-01-19T00:00:00Z') });
+    await etkinlik(OCAK_DY, HXP_CARPAN_ETKINLIK_TIPI, { status: 'ACTIVE', startsAt: OCAK_BASLA, endsAt: OCAK_BIT });
+    const OMEGATSU = XP_CONFIG.OMEGATSU_COMPLETE.xp; // günde 50 kez sayılır — aynı gün üç ölçüm sığar
+
+    const icinde = new Date(OCAK_BIT.getTime() - 60 * 60_000); // bitişten 1 sa önce: rafta ve 2×
+    expect(pulseKatilinabilir(await getEventCalendar(USER, icinde))).toContain(OCAK_DY);
+    expect(await tik(icinde, 'OMEGATSU_COMPLETE')).toBe(OMEGATSU * 2);
+
+    // tam bitiş anı (yarı-açık pencere) ve 2 dk sonrası — satır hâlâ ACTIVE
+    for (const an of [OCAK_BIT, new Date(OCAK_BIT.getTime() + 2 * 60_000)]) {
+      expect(pulseKatilinabilir(await getEventCalendar(USER, an))).not.toContain(OCAK_DY);
+      expect(await tik(an, 'OMEGATSU_COMPLETE')).toBe(OMEGATSU); // 1× — vaat yokken ödeme de yok
+    }
   });
 });
 

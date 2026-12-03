@@ -6,6 +6,10 @@
 # KIRMIZI yandığı burada ölçülür. Derlenmeyen mutasyon kanıt DEĞİLDİR —
 # `Tests: 0 total` görülürse hüküm "DERLENMEDİ" basılır.
 #
+# ONARIM (2026-12-03, şüpheci inceleme — `Doctrine/RAPOR-S-SEZON-…` §11): her
+# kapatılan bulgu ≥2 mutasyonla: #1 N1–N3·N5–N7 (+N4 kontrol) · #2 B1–B2 · #3 S6b–S6c ·
+# #4 S11–S12 · #5 V1–V2·W1–W2 · #6 L1–L2 · #7 E1–E3 · #8 Y1–Y3. K1/K4/C1 yeni koda taşındı.
+#
 # HEDEFLER (yalnız bu çalışma ağacı; her mutasyondan sonra KOŞULSUZ geri yükleme,
 # sonda `git diff --quiet` ile doğrulama):
 #   src/features/events/events.service.ts   (boş vaat süzgeci)
@@ -109,7 +113,7 @@ YENI='e => hxpEtkinligiDuyurulur(e, hxpBaglami, now) || e.type !== HXP_CARPAN_ET
 kos "C1" "YESIL" "KONTROL: eşdeğer yeniden yazım (VEYA'nın sırası) yasayı kırmaz" "$EVENTS"
 
 # ── ONARIM #1 (inceleme, orta): ŞİMDİ rafı kesişimle değil "ŞU AN HXP işliyor mu" ile ──
-ESKI=$'    case \'ACTIVE\':\n      return baglam.suAnIsliyor;\n'
+ESKI=$'    case \'ACTIVE\':\n      return baglam.suAnIsliyor && etkinlik.startsAt <= now && etkinlik.endsAt > now;\n'
 YENI=''
 kos "N1" "KIRMIZI" "ŞİMDİ rafı yine kesişime düşerse sezon '2X'in ortasında bitince LIVE NOW kalır (HXP 0)" "$SEASON"
 
@@ -128,6 +132,14 @@ kos "N4" "YESIL" "KONTROL: max(başlangıç, şimdi)'nin eşdeğer yazımı yasa
 ESKI=$'    default:\n      return hxpPenceresiyleKesisir(etkinlik, baglam.pencereler);'
 YENI=$'    default:\n      return baglam.suAnIsliyor;'
 kos "N5" "KIRMIZI" "GEÇMİŞ rafı 'şimdi'ye bakarsa gerçekten ödemiş geçmiş '2X' RECENT'ten silinir" "$SEASON"
+
+ESKI='      return baglam.suAnIsliyor && etkinlik.startsAt <= now && etkinlik.endsAt > now;'
+YENI='      return baglam.suAnIsliyor;'
+kos "N6" "KIRMIZI" "süresi dolmuş ama hâlâ ACTIVE '2X' ŞİMDİ rafında kalır — uzlaştırıcı gecikmesinde 2× vaat, 1× ödeme" "$SEASON"
+
+ESKI='      return baglam.suAnIsliyor && etkinlik.startsAt <= now && etkinlik.endsAt > now;'
+YENI='      return baglam.suAnIsliyor && etkinlik.startsAt <= now && etkinlik.endsAt >= now;'
+kos "N7" "KIRMIZI" "tam bitiş anında '2X' rafta kalır (isDoubleYieldActive endsAt > now der)" "$SEASON"
 
 # ── ONARIM #2 (inceleme, düşük): kesişimin İKİ sınırı da çivili (yarı-açık pencere) ──
 ESKI='return sezonPencereleri.some(s => s.startsAt < etkinlik.endsAt && s.endsAt > etkinlik.startsAt);'

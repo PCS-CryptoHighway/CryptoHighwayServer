@@ -96,9 +96,13 @@ export const HXP_CARPAN_ETKINLIK_TIPI = 'DOUBLE_YIELD';
  * ═══ KURAL — RAF BAŞINA AYRI SORU (onarım 2026-12-03, şüpheci inceleme) ═══
  * Vaadin anlamı rafın ZAMANINA göre değişir; tek bir "kesişiyor mu" sorusu
  * üç rafa birden cevap veremez (`hxpEtkinligiDuyurulur`):
- *   · ŞİMDİ (ACTIVE)    → ŞU AN HXP işliyor mu = `getActiveSeason(now)` —
+ *   · ŞİMDİ (ACTIVE)    → ŞU AN 2× ödeniyor mu = `getActiveSeason(now)` —
  *                         `tickSeasonXp`in kullandığı AYNI sorgu, ikinci bir
- *                         kopya değil. İlk kapı burada da kesişime bakıyordu:
+ *                         kopya değil — VE etkinliğin kendi penceresi şimdiyi
+ *                         kapsıyor mu (`isDoubleYieldActive`in `startsAt <= now
+ *                         < endsAt` koşulu: uzlaştırıcı 5 dakikada bir koşar,
+ *                         süresi dolmuş "2X" o dakikalarda hâlâ ACTIVE görünür
+ *                         ama 2× ÖDEMEZ). İlk kapı burada da kesişime bakıyordu:
  *                         sezon "2X"in ORTASINDA biterse etkinlik sezon
  *                         bittikten sonra da LIVE NOW kalıyor, iOS PulseLedger
  *                         CANLI noktasını yakıyor, `tickSeasonXp` 0 yazıyordu
@@ -156,7 +160,7 @@ export function hxpEtkinligiDuyurulur(
 ): boolean {
   switch (etkinlik.status) {
     case 'ACTIVE':
-      return baglam.suAnIsliyor;
+      return baglam.suAnIsliyor && etkinlik.startsAt <= now && etkinlik.endsAt > now;
     case 'SCHEDULED': {
       const kalanBaslangic = etkinlik.startsAt > now ? etkinlik.startsAt : now;
       return hxpPenceresiyleKesisir({ startsAt: kalanBaslangic, endsAt: etkinlik.endsAt }, baglam.pencereler);
