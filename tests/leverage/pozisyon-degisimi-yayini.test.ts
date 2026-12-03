@@ -12,10 +12,12 @@
  * 1. 🔴 Büyütme commit'lenince UPDATED yayını gider ve izleyicinin SONRAKİ tik kârı yeni giriş + yeni teminatla hesaplanır.
  * 2. Büyütme düşerse (besleme karanlık) yayın YOK.
  * 3. 🔴 Hasattan sonra izleyici "ödenecek kâr"ı hasat düşülmüş yayınlar.
- * 4. 🔴 Para ödendikten sonra düşen yan iş (gösterim okuması, sıralama kuyruğu) oyuncuya 500 göstermez.
+ * 4. 🔴 Her pozisyon yayını COMMIT'TEN SONRA gider: geri alınan işlem izleyiciye hiç duyurulmaz.
+ * 5. 🔴 Para ödendikten sonra düşen yan iş (gösterim okuması, sıralama kuyruğu) oyuncuya 500 göstermez.
  */
 
 process.env.LIQUIDATION_OBSERVE_ONLY_MS = '0';
+process.env.GRID_STREAM_ENABLED = 'false';
 
 jest.mock('bullmq', () => ({
   Queue: class {
@@ -48,7 +50,7 @@ jest.mock('../../src/features/notification/notification.queue', () => ({
 
 jest.mock('../../src/features/leaderboard/leaderboard.queue', () => ({
   LEADERBOARD_QUEUE_NAME: 'leaderboard_entry',
-  leaderboardQueue: { add: jest.fn().mockResolvedValue(undefined), addBulk: jest.fn() },
+  leaderboardQueue: { add: jest.fn().mockResolvedValue(undefined), addBulk: jest.fn().mockResolvedValue(undefined) },
 }));
 
 jest.mock('../../src/features/leverage/data-provider/grid-feed.service', () => ({
@@ -64,7 +66,13 @@ import { getCurrentPrice, getQuotedPrice } from '../../src/features/leverage/dat
 import { liquidationWatcher, startLiquidationWatcher } from '../../src/features/leverage/activeMission/liquidation.watcher';
 import { __resetObserveWindowForTests } from '../../src/features/leverage/activeMission/liquidation.safety';
 import { increaseMissionEnergy } from '../../src/features/mission/mission.service';
-import { closeActiveMission, harvestOpenProfits } from '../../src/features/leverage/activeMission/activeMission.service';
+import {
+  addOrder,
+  closeActiveMission,
+  closeAllActiveMissions,
+  harvestOpenProfits,
+} from '../../src/features/leverage/activeMission/activeMission.service';
+import { ActiveMissionWorker } from '../../src/workers/activeMission.worker';
 import { leaderboardQueue } from '../../src/features/leaderboard/leaderboard.queue';
 
 const yayin = publisher.publish as unknown as jest.Mock;
@@ -167,6 +175,62 @@ describe('sinyal pozisyonuna para eklenince', () => {
       increaseMissionEnergy({ userId, position, addEnergy: new Decimal(500), sessionId: session.id }),
     ).rejects.toMatchObject({ code: 'PRICE_FEED_UNAVAILABLE' });
     expect(teslimEt()).toHaveLength(0);
+  }, 60000);
+});
+
+describe('işçi süreç (activeMission.worker) aynı yayını dinler', () => {
+  it('🔴 büyütmeden sonra oyuncunun toplam kârı YENİ giriş ve YENİ teminatla hesaplanır', async () => {
+    const { userId, session, position } = await kur();
+    const kanal = jest.fn().mockResolvedValue(undefined);
+    const isciYayin = { publish: jest.fn().mockResolvedValue(1), setEx: jest.fn().mockResolvedValue('OK') };
+    const sessiz = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
+    const isci = new ActiveMissionWorker({
+      prisma, logger: sessiz, publisher: isciYayin, subscriber: { subscribe: kanal, unsubscribe: jest.fn() },
+    });
+    await isci.start(); // eski satır belleğe alındı
+    kunye.mockResolvedValue({ price: new Decimal(60_000), source: 'PROXY' });
+    await increaseMissionEnergy({ userId, position, addEnergy: new Decimal(1_000), sessionId: session.id });
+    teslimEt().forEach(o => kanal.mock.calls[0][1](JSON.stringify(o)));
+
+    await (isci as unknown as { handlePriceUpdate: (s: string, f: Decimal) => Promise<void> }).handlePriceUpdate('BTCUSD', new Decimal(66_000));
+    await new Promise(r => setTimeout(r, 100));
+    await isci.stop();
+    const toplam = JSON.parse(isciYayin.publish.mock.calls.filter(c => c[0] === 'equity:update').pop()![1]).payload;
+    expect([toplam.baseEnergy, toplam.pendingCraftP1x]).toEqual(['2000.00', '750.00']);
+  }, 60000);
+});
+
+describe('yayın commit\'ten sonra gider', () => {
+  type Kurulum = Awaited<ReturnType<typeof kur>>;
+  const yollar: [string, (k: Kurulum) => Promise<unknown>][] = [
+    ['büyütme', k => increaseMissionEnergy({ ...k, addEnergy: new Decimal(1_000), sessionId: k.session.id })],
+    ['hasat', k => harvestOpenProfits(k.userId)],
+    ['TP/SL kaydı', k => addOrder(k.position.id, k.userId, { takeProfitPrice: new Decimal(70_000), stopLossPrice: null })],
+    ['tek kapanış', k => closeActiveMission({ positionId: k.position.id, userId: k.userId, closePrice: '60000', closeReason: 'TAKE_PROFIT' })],
+    ['toplu kapanış', k => closeAllActiveMissions(k.userId, undefined, 'MISSION')],
+  ];
+
+  it.each(yollar)('🔴 %s', async (_ad, is) => {
+    const k = await kur();
+    kunye.mockResolvedValue({ price: new Decimal(60_000), source: 'PROXY' });
+    const sira: string[] = [];
+    const gercek = prisma.$transaction.bind(prisma) as (...a: unknown[]) => Promise<unknown>;
+    const casus = jest.spyOn(prisma, '$transaction').mockImplementation(((...a: unknown[]) =>
+      gercek(...a).then(r => {
+        sira.push('commit');
+        return r;
+      })) as never);
+    yayin.mockImplementation((kanal: string) => {
+      if (kanal === 'activeMissions:change') sira.push('yayin');
+      return Promise.resolve(1);
+    });
+    try {
+      await is(k);
+    } finally {
+      casus.mockRestore();
+      yayin.mockResolvedValue(1);
+    }
+    expect(sira).toEqual(['commit', 'yayin']);
   }, 60000);
 });
 
