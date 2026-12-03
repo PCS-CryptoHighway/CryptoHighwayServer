@@ -7,6 +7,12 @@
 > Çalışma dizini: bir **git worktree** (`.claude/worktrees/kusak-0`), dal
 > `asc-gonderim-kapisi`.
 >
+> 🟢 **2026-12-03 20:20 · SUNUCU S4 → main (şema göçü YOK) → `scripts/deploy.sh`.** İki incelenmiş dal: (1) `fix/lfa-faz-bayragi`:
+> boss fazı sürerken telefona "faz kapalı" gitmiyor (FireMaster takılı oyuncuda faz başına 26–33 aç-kapa → 1) · kırık serinin zincir sayısı
+> önce sinyal gelince de biter · Türkçe sinyal üreticisi yüzdeyi oyunun biçimiyle yazar. (2) `fix/acik-emir-lfa-odul`: Açık Emirler satırı
+> uygulamanın `Order` modelini doldurur (canlıda bekleyen limit emri 0) · LFA tahtası ödeyen tablonun kendisini vaat eder (Primal/Ancient/Paragon…).
+> Raporlar `docs/LFA-FAZ-BAYRAGI-RAPOR.md` · `docs/rapor-acik-emir-lfa-odul-2026-12-03.md`. **SIRADA:** `fix/nakit-sinyali` ("Hepsini sat") onarımda.
+>
 > 🟢 **2026-12-03 14:55 · CANLI VERİ YAZIMI — deploy YOK, kod değişikliği YOK (Reader açık onayı 14:48: "Hepsini uygula").**
 > (1) **Sezon 4 AÇIK:** `seed-season-4.ts --uygula && open-season-4.ts --uygula` → `getActiveSeason → season_4` (2026-12-03T11:48Z → 2027-01-02,
 > 50 kademe, yalnız ücretsiz şerit; premium Apple ürünü gelince bağlanır). Highway Pass 45,6 gün karanlıktı.
