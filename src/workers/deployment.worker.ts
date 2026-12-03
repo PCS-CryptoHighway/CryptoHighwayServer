@@ -367,6 +367,14 @@ export class DeploymentWorker {
           side: yonKelimesi ?? '',
           price: fiyatYerel(filled),
           path: 'market',
+          // TH-6 B4 (2026-12-03): iOS limit dolumu push'unu YALNIZ kendi
+          // defterinin (`BekleyenLimitler`) kutladığı ya da canlı bağlantıda
+          // kutlayacağı emirde susturur; eşleştirme anahtarı emrin kimliği
+          // (pozisyonun `orderId`siyle aynı değer). Kimlik yoksa iOS toast'ı
+          // aynen gösterir — sessiz kayıp yok. Şablon metni bu değişkeni
+          // KULLANMAZ; yalnız push `data`sına iner. Değer metin (uuid).
+          // Sözleşme: iOS `Doctrine/G1-E0B-RAPOR.md` §6.1(b).
+          orderId: ord.id,
         },
       });
 
