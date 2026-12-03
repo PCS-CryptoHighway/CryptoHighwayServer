@@ -54,6 +54,13 @@ devri advisory lock ile tek açık tur garantili.
    `UserMissionProgress.lastSignalSealDate`, koşullu tek UPDATE (N eşzamanlı basış = tek mühür).
 4. Streak'e sayar: `src/features/mission/mission.service.ts#sinyaliSeriyeSay` (üç başarı dalı).
 5. Ödül olayı yalnız pozisyon açılınca (`SIGNAL_APPLIED` → tek seferlik görev).
+6. "Sinyal çalıştı" bildirimi (`signal_executed`) yalnız gerçek eylemde (2026-12-03, V2):
+   pozisyon açıldı/büyüdü ya da günün ilk mührü (düşen sembol yoksa) —
+   `src/features/mission/mission.service.ts#sinyalCalistiBildir`. Boş basış (ALREADY_SEALED_TODAY) sessiz.
+   Mühürsüz büyütme dalı: hedef `src/features/mission/mission.cycle.service.ts#computeTargetForUser`
+   (BARBELL: (bakiye + sinyal teminatı) × %90), fark `src/features/mission/mission.service.ts#increaseMissionEnergy`
+   ile bakiyeden teminata geçer (`SCALED_WITH_NEW_BALANCE`). Teminat net servette sayılır:
+   `src/features/p1xelScore/p1xelScore.service.ts#calculateCurrentNetWorth`.
 
 **iOS 1.3:** `action` serbest metin; tanımadığı eylemi (DAILY_SEALED) sunucu mesajıyla sade kutuda
 gösterir. Mesajlar Reader onaylı: "Today's signal applied. Your positions already follow it — day
@@ -98,6 +105,20 @@ tören onayı `src/features/mission/mission.progress.service.ts#ackStreakCeremon
 6. **Canlıdaki 2026-12-02 kaydı çelişkili** (sepet %100 BTC; EN+TR açıklama "BTC/ETH/SOL 50/30/20 …
    SHORT"). Kayıt DÜZELTİLMEDİ — prod yazımı Reader onayı ister. Kapı inince panelden bir sonraki
    "Güncelle"/"Yayınla", metin sepete göre yeniden yazılmadan REDDEDİLİR (bilinçli: çelişki görünür olur).
+7. **Aynı sinyalde ikinci basış her zaman mühür DEĞİL** (Reader 2026-12-02: *"değişmediyse GÜNÜ
+   MÜHÜRLER"*). Kod: sinyal aynıyken son Uygula'dan sonra bakiyeye P1X girdiyse (LFA ödülü, satın alma…)
+   hedef büyür ve basış mühür yerine BÜYÜTME yapar — hedef (bakiye + sinyal teminatı) × %90'a tamamlanır,
+   yani son Uygula'dan beri bakiyedeki net artışın %90'ı (BARBELL) pozisyona geçer
+   (§2 Uygula adım 6: `computeTargetForUser` → `increaseMissionEnergy`). Canlı kanıt (salt-okur,
+   2026-12-02 23:54:34Z): teminat 267.437.803.278 → 4.829.759.309.334; bakiyeden pozisyona
+   4.562.321.506.056 P1X (defter WITHDRAW · MISSION_SCALE). Davranış DEĞİŞTİRİLMEDİ — ekonomi kararı
+   ölçümün (yetki testi 2); burada yalnız kayda geçti. Oyuncu tarafı: 1.3 taşınan tutarı göstermiyor
+   (iOS V1 kolu).
+8. **Düşen basışa "günü mühürledin" deniyor.** Uygula'da bir sembol açılamaz/büyütülemezse (ör. fiyat
+   beslemesi karanlık → `PRICE_FEED_UNAVAILABLE`) ve başka eylem olmadıysa kod mühür dalına girer:
+   cevap DAILY_SEALED ("Your positions already follow it — day sealed."), seri sayılır; oysa pozisyon
+   hedefte değil. 2026-12-03 V2'den beri bu basışta bildirim GİTMEZ; cevap ve seri davranışı
+   DEĞİŞTİRİLMEDİ (ayrı kalem).
 
 ## 5 · KAYNAK HARİTASI (bu kartın dayandıkları)
 
