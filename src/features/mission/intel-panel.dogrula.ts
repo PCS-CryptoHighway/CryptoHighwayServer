@@ -23,11 +23,11 @@
  *
  * Bu dosya saf: prisma/express/ağ bilmez, yalnız girdi→(hatalar, temiz veri).
  */
+import { NAKIT_SEMBOLU, nakitMi, satisSinyaliMi } from './sinyal-nakit';
 import { yasakDilTara } from './yasak-dil';
 
 export const OLCEK_ALT = -1;
 export const OLCEK_UST = 1;
-export const NAKIT_SEMBOLU = 'USDT';
 export const YON_SECENEKLERI = ['LONG', 'SHORT'] as const;
 export const OLASILIK_SECENEKLERI = ['HIGH', 'MEDIUM', 'LOW'] as const;
 
@@ -127,7 +127,9 @@ export function panelGirdisiniDogrula(girdi: PanelGirdi, kip: 'yeni' | 'guncelle
       const temizVarliklar: PanelVarlik[] = [];
       const gorulen = new Set<string>();
       for (const [i, a] of girdi.assets.entries()) {
-        const sembol = String(a?.symbol ?? '').trim().toUpperCase();
+        const ham = String(a?.symbol ?? '').trim().toUpperCase();
+        // Nakdin her yazılışı tek sembolle saklanır: ekran yalnız onu "CASH" çizer.
+        const sembol = nakitMi(ham) ? NAKIT_SEMBOLU : ham;
         if (!sembol) hatalar.push(`assets[${i}].symbol: boş`);
         if (gorulen.has(sembol)) hatalar.push(`assets[${i}].symbol: ${sembol} iki kez yazılmış`);
         gorulen.add(sembol);
@@ -146,6 +148,15 @@ export function panelGirdisiniDogrula(girdi: PanelGirdi, kip: 'yeni' | 'guncelle
       temiz.assets = temizVarliklar;
     }
   }
+
+  // ── Boş alan: panel onu `null` yollar, servis şeması `null` metni reddeder (400 "received null").
+  //    Yeni sinyalde boş uyarı/gerekçe = alan yok. Boş YÖN yalnız satış sinyalinde meşrudur (coin yok,
+  //    emir açılmaz); alım sinyalinde ret KALIR — yönsüz yayın oyuncunun pozisyonunu kapatıp açamazdı.
+  if (kip === 'yeni') {
+    if (temiz.warningLabel === null) delete temiz.warningLabel;
+    if (temiz.reasoning === null) delete temiz.reasoning;
+  }
+  if (temiz.truePositionLabel === null && satisSinyaliMi(temiz.assets ?? [])) temiz.truePositionLabel = '';
 
   // ── Para etiği: yazılan her metin taranır
   const isabetler = yasakDilTara([

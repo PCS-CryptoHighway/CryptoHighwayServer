@@ -397,6 +397,17 @@ describe('K — karma sepet BTC 50 + nakit 50', () => {
     expect(await acik(v)).toEqual([]);
   }, 60000);
 
+  it.each(['CASH', 'P1X'])('🔴 nakdin öbür yazılışı (%s, panel dışı yazım) aynı kuraldır', async symbol => {
+    const sepet = [{ symbol: 'BTC', percentage: 50 }, { symbol, percentage: 50 }];
+    await prisma.mission.create({
+      data: {
+        truePositionLabel: 'LONG', currentMarket: 'x', marketTrend: 'x', trendValue: 0, mediumTermProbability: 'x',
+        mtpiValue: 0, longTermProbability: 'x', ltpiValue: 0, description: 'x', assets: { create: sepet },
+      },
+    });
+    expect((await bas(await oyuncu(), sepet)).results.map(r => [r.symbol, r.amountP1x])).toEqual([['BTCUSD', '4500']]);
+  }, 60000);
+
   it('KONTROL: sinyalde nakit yoksa dağılımdaki nakit satırı hâlâ reddedilir', async () => {
     await yayinla([{ symbol: 'BTC', percentage: 100 }]);
     expect(await basKodu(await oyuncu(), KARMA)).toBe('ALLOCATION_SYMBOL_UNKNOWN');

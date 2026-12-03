@@ -175,8 +175,8 @@ MUTASYONLAR = [
 ]
 
 KONTROLLER = [
-    ("K-B", SERVIS, SUIT_B, "const CASH_SYMBOLS = new Set(['P1X', 'CASH']);",
-     "const CASH_SYMBOLS = new Set(['P1X', 'CASH']); // kontrol: yalnız yorum"),
+    ("K-B", SERVIS, SUIT_B, "const linkMissionToSession = async (positionId: string, sessionId: string) => {",
+     "const linkMissionToSession = async (positionId: string, sessionId: string) => { // kontrol: yalnız yorum"),
     ("K-S", PNL, SUIT_S, "const DAY_MS = 24 * 60 * 60 * 1000;",
      "const DAY_MS = 24 * 60 * 60 * 1000; // kontrol: yalnız yorum"),
 ]

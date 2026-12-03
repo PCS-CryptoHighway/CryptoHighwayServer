@@ -15,6 +15,7 @@
  */
 import prisma from '../../core/config/db';
 import logger from '../../core/config/logger';
+import { nakitMi, satisSinyaliMi } from '../mission/sinyal-nakit';
 import type { Lang } from './site.shell';
 
 export const APP_STORE_URL = 'https://apps.apple.com/app/id6758083635';
@@ -56,9 +57,8 @@ export const esc = (s: string): string =>
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 const sembolAdi = (s: string): string => {
-  const u = s.toUpperCase().trim();
-  if (u === 'USDT' || u === 'CASH' || u === 'P1X') return 'CASH';
-  return u.replace(/USD$/, '');
+  if (nakitMi(s)) return 'CASH';
+  return s.toUpperCase().trim().replace(/USD$/, '');
 };
 
 const yonEtiketi = (lang: Lang, yon: string | null): string => {
@@ -81,10 +81,12 @@ export function gununSinyaliKarti(lang: Lang, s: SiteSinyali | null, simdi: Date
     .map(v => `${Math.round(v.percentage)}% ${esc(sembolAdi(v.symbol))}`)
     .join(' · ');
   const aciklama = lang === 'tr' && s.aciklamaTR ? s.aciklamaTR : s.aciklamaEN;
+  // Satış sinyalinin yönü yoktur: panel formunda kalan dünkü LONG/SHORT "100% CASH"in üstüne basılmaz.
+  const yon = satisSinyaliMi(s.varliklar) ? null : s.yon;
   return `
   <div class="card" id="todays-signal">
     <div class="eyebrow">◇ ${c.eyebrow} ◇</div>
-    <div class="position">${esc(yonEtiketi(lang, s.yon))}</div>
+    <div class="position">${esc(yonEtiketi(lang, yon))}</div>
     ${sepet ? `<p class="founder-count">${sepet}</p>` : ''}
     <p class="founder-line">${esc(aciklama)}</p>
     <p class="form-note">${esc(tazelik)} ${esc(c.not)}</p>

@@ -12,8 +12,7 @@ import {
   MissionAsset,
 } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
-
-const CASH_SYMBOLS = new Set(['P1X', 'CASH']);
+import { NAKIT_SEMBOLU, nakitMi } from './sinyal-nakit';
 
 const toInteger = (num: number) => Math.floor(num);
 
@@ -38,14 +37,14 @@ export const normalizeTradingSymbol = (symbol: string) => {
   return `${s}USD`;
 };
 
+/** Sepetin TİCARET satırları: nakit HAM sembolden elenir, çeviri ondan SONRA (bkz. `sinyal-nakit.ts`). */
 export const normalizeSignalAssets = (assets: { symbol: string; percentage: number }[]): NormalizedAsset[] => {
   return assets
-    .filter(asset => asset.percentage > 0)
+    .filter(asset => asset.percentage > 0 && !nakitMi(asset.symbol))
     .map(asset => ({
       symbol: normalizeTradingSymbol(asset.symbol),
       percentage: asset.percentage,
-    }))
-    .filter(asset => !CASH_SYMBOLS.has(asset.symbol));
+    }));
 };
 
 /**
@@ -436,7 +435,7 @@ export const uygulaOyuncuDagitimi = (
   // Sembol ölçeği: döngü `BTCUSD` saklar, istemci sinyalin ham `BTC`sini görür
   // (`getCurrentSignal` normalize etmez). İki taraf da aynı ölçeğe çekilir;
   // aksi hâlde her gerçek istek ALLOCATION_SYMBOL_UNKNOWN ile düşerdi.
-  const olcek = (s: string) => normalizeTradingSymbol(s);
+  const olcek = (s: string) => (nakitMi(s) ? NAKIT_SEMBOLU : normalizeTradingSymbol(s));
   const bilinen = new Set(cycleAssets.map(a => olcek(a.symbol)));
   const gorulen = new Set<string>();
   let toplam = 0;
@@ -458,10 +457,16 @@ export const uygulaOyuncuDagitimi = (
   return cycleAssets.map(a => ({ ...a, percentage: pay.get(olcek(a.symbol)) ?? 0 }));
 };
 
+/**
+ * @param nakitPayi Sinyalin nakit yüzdesi. Nakit turda durmaz ve emir OLMAZ, ama payı
+ *   ölçeklemeye girer: girmezse `buildTargetMargins` kalan coinleri 100'e büyütür ve
+ *   "BTC 50 · CASH 50" sinyalinde oyuncu iki kat BTC taşırdı. Pay bakiyede kalır.
+ */
 export const computeTargetForUser = async (
   userId: string,
   cycle: SignalCycleWithAssets,
   allocations?: OyuncuDagitimi | null,
+  nakitPayi = 0,
 ) => {
   const memoryCore = await getMemoryCoreByUserId(userId);
   const openMissionPositions = await prisma.activeMission.findMany({
@@ -483,14 +488,19 @@ export const computeTargetForUser = async (
   const usableBalance = toInteger(Number(signalCapital));
   // Oyuncu dağıtımı varsa döngü yüzdelerini EZER; yoksa eski davranış birebir.
   const cycleAssets = uygulaOyuncuDagitimi(
-    cycle.assets.map(asset => ({
-      symbol: asset.symbol,
-      percentage: asset.percentage,
-    })),
+    [
+      ...cycle.assets.map(asset => ({
+        symbol: asset.symbol,
+        percentage: asset.percentage,
+      })),
+      ...(nakitPayi > 0 ? [{ symbol: NAKIT_SEMBOLU, percentage: nakitPayi }] : []),
+    ],
     allocations,
   );
 
   const targetMargins = buildTargetMargins(usableBalance, cycleAssets);
+  const nakitHedefi = targetMargins.get(NAKIT_SEMBOLU) ?? 0;
+  targetMargins.delete(NAKIT_SEMBOLU);
   const targetTotal = Array.from(targetMargins.values()).reduce((sum, val) => sum + val, 0);
 
   logger.info('signal.computeTarget', {
@@ -507,6 +517,7 @@ export const computeTargetForUser = async (
     memoryCore,
     openMissionPositions,
     targetMargins,
+    nakitHedefi,
     usableBalance,
     targetTotal,
     currentAppliedTotal: Number(openMargin.toFixed(0, Decimal.ROUND_DOWN)),

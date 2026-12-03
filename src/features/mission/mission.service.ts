@@ -40,10 +40,9 @@ import {
   closeCycle,
   normalizeSignalAssets,
 } from './mission.cycle.service';
+import { nakitYuzdesi } from './sinyal-nakit';
 import { getProgress, recordActivity } from './mission.progress.service';
 // Streak increment (recordActivity) artık LFA Omegatsu complete'ten tetiklenir (lfa.socket.ts).
-
-const CASH_SYMBOLS = new Set(['P1X', 'CASH']);
 
 type ExecuteRule = {
   label: string;
@@ -844,6 +843,33 @@ const sinyalCalistiBildir = (userId: string, marketTrend: string | null | undefi
 };
 
 /**
+ * POZİSYON DEĞİŞTİRMEYEN basışın cevabı — alım ve satış dalı aynı cümleyi söyler:
+ * günün ilk basışı günü mühürler, aynı gün tekrarı "zaten uyguladın" der.
+ */
+const muhurCevabi = (
+  muhur: 'MUHURLENDI' | 'ZATEN_MUHURLU',
+  ortak: { signalStatus: 'APPLIED' | 'DEVIATED'; results: ApplyResult[]; cycleId: string },
+) => {
+  const { cycleId, ...alanlar } = ortak;
+  const meta = { cycleId, addedEnergy: '0' };
+  return muhur === 'MUHURLENDI'
+    ? {
+        applied: true,
+        action: 'DAILY_SEALED' as const,
+        message: "Today's signal applied. Your positions already follow it — day sealed.",
+        ...alanlar,
+        meta,
+      }
+    : {
+        applied: false,
+        action: 'ALREADY_SEALED_TODAY' as const,
+        message: "You already applied today's signal. Come back tomorrow.",
+        ...alanlar,
+        meta,
+      };
+};
+
+/**
  * @param allocations OYUNCU DAĞITIMI (2026-09-10) — `ApplySignalSheet`in kaydırıcıları.
  *   Yokken sinyalin kendi yüzdeleri (eski davranış birebir); varken döngü yüzdelerini
  *   ezer (`uygulaOyuncuDagitimi`: sembol kümesi + toplam 100 sınanır).
@@ -866,7 +892,7 @@ export const executeSignal = async (userId: string, allocations?: OyuncuDagitimi
       throw new HttpError(403, gate.message, undefined, 'EXECUTE_BLOCKED');
     }
 
-    // 2. Check if this is a SELL signal (%100 CASH)
+    // 2. SATIŞ SİNYALİ Mİ — sepette coin yok (panel "Hepsini sat": nakit %100)
     const effectiveAssets = normalizeSignalAssets(
       gate.overrideAssets
         ? gate.overrideAssets.map((a, i) => ({ id: `override-${i}`, symbol: a.symbol, percentage: a.percentage, signalId: signal.id }))
@@ -889,28 +915,33 @@ export const executeSignal = async (userId: string, allocations?: OyuncuDagitimi
       orderBy: { createdAt: 'desc' },
     });
 
-    if (existingOpenSession && existingOpenSession.cycleId !== cycle.id) {
-      await closeAllActiveMissions(userId, undefined, DeploymentSource.MISSION);
-      await finalizeSession(existingOpenSession);
-      rotatedToNewSignal = true;
-    }
-
-    // 4. SELL signal — close all signal positions
+    // 4. SATIŞ SİNYALİ — bütün sinyal pozisyonları kapanır
     if (isSellSignal) {
-      await closeAllActiveMissions(userId, undefined, DeploymentSource.MISSION);
-      if (existingOpenSession && existingOpenSession.cycleId === cycle.id) {
-        await finalizeSession(existingOpenSession);
+      const kapananlar = await closeAllActiveMissions(userId, undefined, DeploymentSource.MISSION);
+      const kapanmayan = await prisma.activeMission.count({
+        where: { userId, status: ActiveMissionStatus.OPEN, source: DeploymentSource.MISSION },
+      });
+      if (kapanmayan > 0) {
+        // Besleme karanlıkken kapanış yolu uydurma fiyattan para oynatmaz, pozisyonu ATLAR.
+        // "Kapatıldı" demek yalan olurdu: gün mühürlenmez, oturum açık kalır, oyuncu yeniden basar.
+        throw new HttpError(503, 'Price feed unavailable', { kapanmayan }, 'PRICE_FEED_UNAVAILABLE');
       }
-      await closeCycle(cycle.id);
+      if (existingOpenSession) await finalizeSession(existingOpenSession);
+      // Satış sinyalinin turu BOŞTUR ve herkesindir: basan oyuncu kapatırsa sıradaki basış yeni bir
+      // boş tur açardı (geçmişe basış başına bir satır). Boş turu yeni sinyal devreder.
+      if (cycle.assets.length > 0) await closeCycle(cycle.id);
 
       await prisma.mission.update({
         where: { id: signal.id },
         data: { executeCount: { increment: 1 } },
       });
-      await gunlukSinyalMuhru(userId);
-      sinyaliSeriyeSay(userId);
+      const muhur = await gunlukSinyalMuhru(userId);
+      // Oyuncu zaten sinyalin dışındaysa bu basış satış değil GÜNÜN MÜHRÜDÜR ("kapatıldı" denmez).
+      const satildi = kapananlar.length > 0 || existingOpenSession !== null;
+      if (satildi || muhur === 'MUHURLENDI') sinyaliSeriyeSay(userId);
 
-      logger.info('signal.execute.sell', { userId });
+      logger.info('signal.execute.sell', { userId, kapanan: kapananlar.length, satildi, muhur });
+      if (!satildi) return muhurCevabi(muhur, { signalStatus: 'APPLIED', results: [], cycleId: cycle.id });
       return {
         applied: true,
         action: 'SOLD_ALL' as const,
@@ -918,6 +949,12 @@ export const executeSignal = async (userId: string, allocations?: OyuncuDagitimi
         results: [],
         meta: { cycleId: cycle.id, addedEnergy: '0' },
       };
+    }
+
+    if (existingOpenSession && existingOpenSession.cycleId !== cycle.id) {
+      await closeAllActiveMissions(userId, undefined, DeploymentSource.MISSION);
+      await finalizeSession(existingOpenSession);
+      rotatedToNewSignal = true;
     }
 
     // 5. BUY signal — open/scale positions
@@ -933,9 +970,14 @@ export const executeSignal = async (userId: string, allocations?: OyuncuDagitimi
           signalId: signal.id,
         });
 
-    const computed = await computeTargetForUser(userId, cycle, allocations);
+    const computed = await computeTargetForUser(userId, cycle, allocations, nakitYuzdesi(signal.assets));
 
-    if (computed.targetMargins.size === 0 && computed.openMissionPositions.length === 0) {
+    // Hepsini nakitte tutmayı seçen oyuncunun parası yetersiz değildir (`nakitHedefi`).
+    if (
+      computed.targetMargins.size === 0 &&
+      computed.nakitHedefi === 0 &&
+      computed.openMissionPositions.length === 0
+    ) {
       throw new HttpError(400, 'Insufficient funds to apply signal');
     }
 
@@ -1009,23 +1051,11 @@ export const executeSignal = async (userId: string, allocations?: OyuncuDagitimi
         }
       }
       logger.info('signal.execute.seal', { userId, muhur, wasSameSignal });
-      return muhur === 'MUHURLENDI'
-        ? {
-            applied: true,
-            action: 'DAILY_SEALED' as const,
-            message: "Today's signal applied. Your positions already follow it — day sealed.",
-            signalStatus: updatedSession.deviatedAt ? 'DEVIATED' : 'APPLIED',
-            results,
-            meta: { cycleId: cycle.id, addedEnergy: '0' },
-          }
-        : {
-            applied: false,
-            action: 'ALREADY_SEALED_TODAY' as const,
-            message: "You already applied today's signal. Come back tomorrow.",
-            signalStatus: updatedSession.deviatedAt ? 'DEVIATED' : 'APPLIED',
-            results,
-            meta: { cycleId: cycle.id, addedEnergy: '0' },
-          };
+      return muhurCevabi(muhur, {
+        signalStatus: updatedSession.deviatedAt ? 'DEVIATED' : 'APPLIED',
+        results,
+        cycleId: cycle.id,
+      });
     }
 
     await gunlukSinyalMuhru(userId);

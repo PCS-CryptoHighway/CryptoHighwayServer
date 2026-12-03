@@ -14,6 +14,8 @@
  * `USDT` → "CASH", diğer semboller "Spot BTC", makro hükmü eşikleri
  * (>=0.5 · >0 · ==0 · >-0.5 · diğer). Amaç: "eksiksiz" gözle doğrulanabilsin.
  */
+import { NAKIT_SEMBOLU } from './sinyal-nakit';
+
 export const panelHtml = (): string => `<!doctype html>
 <html lang="tr">
 <head>
@@ -159,12 +161,12 @@ export const panelHtml = (): string => `<!doctype html>
       </table>
       <div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap">
         <button id="varlikEkle" class="ikincil">+ Satır</button>
-        <button id="hepsiniSat" class="tehlike">Hepsini sat (USDT %100)</button>
+        <button id="hepsiniSat" class="tehlike">Hepsini sat (${NAKIT_SEMBOLU} %100)</button>
         <span id="toplamYuzde" class="mini"></span>
       </div>
-      <div class="ipucu">Sembol büyük harfe çevrilir. Nakit satırı tam olarak <b>USDT</b> olmalı — ekran onu "CASH" yazar.
+      <div class="ipucu">Sembol büyük harfe çevrilir. Nakit satırı tam olarak <b>${NAKIT_SEMBOLU}</b> olmalı — ekran onu "CASH" yazar.
       Yüzdeler tam sayı olmalı ve toplam 100 etmeli. Fiyat akışı BTC · ETH · SOL için kurulu.</div>
-      <div class="ipucu uyari">"Hepsini sat" tek satır USDT %100 yazar: sunucu bunu satış sinyali sayar ve açık sinyal pozisyonlarını kapatır.</div>
+      <div class="ipucu uyari">"Hepsini sat" tek satır ${NAKIT_SEMBOLU} %100 yazar: sunucu bunu satış sinyali sayar; oyuncu Uygula'ya basınca açık sinyal pozisyonları kapanır. Yön boş kalabilir.</div>
     </section>
 
     <section>
@@ -264,7 +266,7 @@ export const panelHtml = (): string => `<!doctype html>
   el('varlikEkle').addEventListener('click', function () { el('varlikGovde').appendChild(varlikSatiri('', '')); ciz(); });
   el('hepsiniSat').addEventListener('click', function () {
     el('varlikGovde').innerHTML = '';
-    el('varlikGovde').appendChild(varlikSatiri('USDT', 100));
+    el('varlikGovde').appendChild(varlikSatiri('${NAKIT_SEMBOLU}', 100));
     ciz();
   });
 
@@ -341,7 +343,7 @@ export const panelHtml = (): string => `<!doctype html>
     for (var i = 0; i < varliklar.length; i++) {
       var a = varliklar[i];
       if (!isNaN(a.percentage)) toplam += a.percentage;
-      var etiket = a.symbol === 'USDT' ? 'CASH' : 'Spot ' + a.symbol;
+      var etiket = a.symbol === '${NAKIT_SEMBOLU}' ? 'CASH' : 'Spot ' + a.symbol;
       kutu += '<div class="varlik"><span>' + etiket + '</span><span>%' + yuzdeBicimi(a.percentage) + '</span></div>';
     }
     el('onVarliklar').innerHTML = kutu || '<div class="mini">varlık yok — sheet kalıcı kapalı olur</div>';

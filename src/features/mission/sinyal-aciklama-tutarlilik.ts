@@ -27,6 +27,7 @@
  *   yön   · EN `Direction: LONG|SHORT|none` · TR `Yön: LONG|SHORT|yok`
  * Bu dosya saf: prisma/express bilmez.
  */
+import { NAKIT_SEMBOLU, nakitMi } from './sinyal-nakit';
 
 export type SinyalVarligi = { symbol: string; percentage: number | { toString(): string } };
 
@@ -44,9 +45,10 @@ export type Celiski = {
   sinyalde: string;
 };
 
-/** `BTCUSDT` / `BTCUSD` / `btc` → `BTC`; nakit satırı `USDT` olduğu gibi kalır. */
+/** `BTCUSDT` / `BTCUSD` / `btc` → `BTC`; nakdin her yazılışı (ekrandaki `CASH` dahil) tek semboldür. */
 export const sepetSembolu = (symbol: string): string => {
   const s = String(symbol).trim().toUpperCase();
+  if (nakitMi(s)) return NAKIT_SEMBOLU;
   for (const ek of ['USDT', 'USD']) {
     if (s.endsWith(ek) && s.length > ek.length) return s.slice(0, -ek.length);
   }
@@ -85,10 +87,10 @@ const sepetBeyanlari = (metin: string): Sepet[] => {
     const semboller = m[1].split('/');
     const paylar = m[2].split('/').map(Number);
     if (semboller.length !== paylar.length) continue; // belirsiz biçim — iddia sayılmaz
-    sonuc.push(new Map(semboller.map((s, i) => [s, paylar[i]])));
+    sonuc.push(new Map(semboller.map((s, i) => [sepetSembolu(s), paylar[i]])));
   }
   for (const desen of [EN_TEKLI, TR_TEKLI]) {
-    for (const m of metin.matchAll(desen)) sonuc.push(new Map([[m[1], 100]]));
+    for (const m of metin.matchAll(desen)) sonuc.push(new Map([[sepetSembolu(m[1]), 100]]));
   }
   return sonuc;
 };
