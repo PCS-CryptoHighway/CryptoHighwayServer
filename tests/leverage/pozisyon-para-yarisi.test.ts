@@ -180,6 +180,31 @@ describe('iki işlem aynı anda', () => {
   );
 });
 
+/**
+ * Birden çok pozisyonda kilit sırası da sınanır: hasat satırları tek tek kilitleseydi ilkinin ödemesinde cüzdanı tutup
+ * ikincisini beklerdi; o an ikinciyi kapatan işlem cüzdanı bekler — ikisi birbirini kilitler.
+ */
+it('🔴 üç pozisyonun hasadı × her birinin kapanışı — para korunur, kimse 500 almaz', async () => {
+  const sayim = { deneme: 0, yanlisBakiye: 0, sunucuHatasi: 0 };
+  for (let i = 0; i < N; i++) {
+    const k = await kur('MARKETPLACE');
+    const { id: _id, ...satir } = k.position;
+    const ek = await prisma.activeMission.createManyAndReturn({ data: [satir, satir] });
+    const hepsi = [k.position, ...ek].map(position => ({ ...k, position }));
+    const sonuclar = await Promise.allSettled([
+      hasat(k),
+      ...hepsi.map(async x => {
+        await bekle(Math.random() * 10);
+        return kapat('TAKE_PROFIT')(x);
+      }),
+    ]);
+    sayim.deneme++;
+    if ((await bakiye(k.userId)).some(x => x !== 14_500)) sayim.yanlisBakiye++; // 10.000 + 3 × 1.500
+    if (sonuclar.some(s => s.status === 'rejected')) sayim.sunucuHatasi++;
+  }
+  expect(sayim).toEqual({ deneme: N, yanlisBakiye: 0, sunucuHatasi: 0 });
+}, 600_000);
+
 describe('sinyal pozisyonunu büyütme (rastlantısız)', () => {
   it('🔴 kapanışı bekler; pozisyon kapandıysa 409 ve para yerinde', async () => {
     const k = await kur('MISSION');
