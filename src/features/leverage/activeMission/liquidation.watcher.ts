@@ -15,6 +15,7 @@ import {
   decideLiquidation,
 } from './liquidation.safety';
 import { decideTpSl } from './tp-sl.decision';
+import { KapananMezar } from './kapanan-mezar';
 import { HttpError } from '../../../core/types/error';
 
 const POS_CHANGE_CHANNEL = 'activeMissions:change';
@@ -76,6 +77,7 @@ class LiquidationWatcher {
   private closing = new Set<string>();
   /** Son yayınlanan PnL (2 hane) — değişmeyen değer tekrar yayınlanmaz. */
   private lastPushedPnl = new Map<string, string>();
+  private mezar = new KapananMezar();
 
   /* ── GÜVENLİK PENCERESİ (bkz. liquidation.safety.ts) ─────────────────────
    * `hydratePubSubMission` düzeltmesi, pub/sub yolundan gelip bugüne kadar
@@ -97,11 +99,11 @@ class LiquidationWatcher {
     this.startedAt = win.startedAt;
     this.observeWindowMs = win.windowMs;
 
-    await this.loadOpenMissions();
-
+    // ÖNCE abone, SONRA yükle: ikisi arasında açılan ya da kapanan pozisyon kaybolmaz.
     await subscriber.subscribe(POS_CHANGE_CHANNEL, raw =>
       this.onMissionChange(raw),
     );
+    await this.loadOpenMissions();
     await subscriber.subscribe(PRICE_UPDATE_CHANNEL, raw =>
       this.onPriceUpdate(raw),
     );
@@ -152,10 +154,11 @@ class LiquidationWatcher {
    * izleyicinin sembol bazında BÖLÜNMESİDİR (her süreç bir sembol kümesi).
    */
   private async loadOpenMissions() {
+    this.byBase.clear(); // sorgudan ÖNCE: yükleme sürerken gelen olay silinmesin
     const rows = await prisma.activeMission.findMany({
       where: { status: ActiveMissionStatus.OPEN },
     });
-    this.byBase.clear();
+    const olaylaGelen = new Set(Array.from(this.byBase.values()).flat().map(p => p.id));
     // 🔴 SESSİZ DÜŞÜM NÖBETÇİSİ (2026-08-17). Aşağıdaki `continue`, sembolü
     // çözülemeyen pozisyonu haritaya HİÇ ALMAZ — yani o pozisyon bir daha
     // izlenmez ve su altına girse bile LİKİDE EDİLMEZ. Bu sessiz bir para
@@ -170,6 +173,7 @@ class LiquidationWatcher {
         atlanan++;
         continue;
       }
+      if (this.mezar.gomuluMu(pos.id) || olaylaGelen.has(pos.id)) continue; // olay satırdan yeni
       const list = this.byBase.get(base) ?? [];
       list.push(pos);
       this.byBase.set(base, list);
@@ -206,22 +210,37 @@ class LiquidationWatcher {
     const pos = hydratePubSubMission(
       evt.payload as unknown as Record<string, unknown>,
     ) as unknown as ActiveMission;
-    const base = baseOf(pos.symbol);
+    const base = baseOf(pos.symbol ?? '');
     if (!base) return;
+    if (evt.type === 'CLOSED' || pos.status === ActiveMissionStatus.CLOSED) {
+      this.kapandi(pos);
+      return;
+    }
 
     const cur = this.byBase.get(base) ?? [];
     const without = cur.filter(p => p.id !== pos.id);
 
     if (
       (evt.type === 'CREATED' || evt.type === 'UPDATED') &&
-      pos.status === ActiveMissionStatus.OPEN
+      pos.status === ActiveMissionStatus.OPEN &&
+      !this.mezar.gomuluMu(pos.id)
     ) {
       without.push(pos);
     }
 
     if (without.length) this.byBase.set(base, without);
     else this.byBase.delete(base);
-    if (pos.status !== ActiveMissionStatus.OPEN) this.lastPushedPnl.delete(pos.id);
+  }
+
+  /** Pozisyon artık açık değil: izlemeden düşer, gecikmiş bir yayın onu geri getiremez. */
+  private kapandi(pos: Pick<ActiveMission, 'id' | 'symbol'>) {
+    this.mezar.gom(pos.id);
+    this.lastPushedPnl.delete(pos.id);
+    const base = baseOf(pos.symbol);
+    if (!base) return;
+    const kalan = (this.byBase.get(base) ?? []).filter(p => p.id !== pos.id);
+    if (kalan.length) this.byBase.set(base, kalan);
+    else this.byBase.delete(base);
   }
 
   /**
@@ -360,21 +379,26 @@ class LiquidationWatcher {
     reason: ActiveMissionCloseReason,
   ) {
     try {
-      await closeActiveMission({
+      const kapanan = await closeActiveMission({
         positionId: pos.id,
         userId: pos.userId,
         closePrice: price.toString(),
         closeReason: reason,
       });
-      logger.warn(
-        `[LiquidationWatcher] ${reason} ${pos.id.slice(0, 8)} ${pos.symbol} @ ${price.toFixed(2)}`,
-      );
+      this.kapandi(pos);
+      // `null` = veritabanında açık değil: bu çağrı hiçbir şey kapatmadı, kapattı diye de yazmaz.
+      if (kapanan) {
+        logger.warn(
+          `[LiquidationWatcher] ${reason} ${pos.id.slice(0, 8)} ${pos.symbol} @ ${price.toFixed(2)}`,
+        );
+      }
     } catch (err) {
       // Yarışı KAYBETMEK beklenen ve SAĞLIKLI bir sonuçtur: aynı pozisyonu
       // worker da değerlendiriyor, kazanan `updateMany`'nin koşullu where'i
       // ile belirlenir ve kaybedenin transaction'ı (yatırdığı para dâhil)
       // geri alınır. Bunu `error` diye basmak gerçek hataları gürültüde boğar.
       if (err instanceof HttpError && err.code === 'POSITION_STATE_CHANGED') {
+        this.kapandi(pos);
         logger.info('tpsl.close.lost_race', {
           positionId: pos.id,
           reason,

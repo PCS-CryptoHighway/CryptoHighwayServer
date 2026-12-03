@@ -369,11 +369,9 @@ describe('onPriceUpdate — TP/SL', () => {
 describe('onMissionChange — pub/sub yolundan gelen pozisyon', () => {
   it('YAYIN sınırından geçmiş payload (string Decimal + istemci `side`) hidrate edilir ve DOĞRU yönde likide olur', async () => {
     const u = await mkUser('hydr');
-    // DB'de var ama watcher'ın önbelleğinde YOK: yalnız pub/sub yolundan girer.
+    await reload();
+    // DB'de var ama watcher'ın önbelleğinde YOK (yüklemeden sonra açıldı): yalnız pub/sub yolundan girer.
     const pos = await mkPosition(u, 'BNBUSDT', { side: 'ATTACK' });
-    await reload(); // önce boşalt (bu satır zaten yüklenir) …
-    // … sonra önbellekten çıkar ve SADECE pub/sub yoluyla geri koy.
-    await handlerFor(POS_CHANNEL)(missionEvent('CLOSED', { id: pos.id, symbol: 'BNBUSDT' }));
 
     // `remapSideForClient` gerçek yayın sınırıdır: `side` istemci kelimesine
     // döner ve Decimal alanlar JSON'da STRING olur.
@@ -408,31 +406,9 @@ describe('onMissionChange — pub/sub yolundan gelen pozisyon', () => {
     expect(() => h(JSON.stringify({ payload: { id: 'x' } }))).not.toThrow(); // type yok
   });
 
-  /**
-   * ⚠️ BULGU — DÜZELTİLMEDİ (bu görev bir TEST onarımıdır, üretim kodu
-   * değiştirilmez).
-   *
-   * `liquidation.watcher.ts:123` payload'daki `symbol` alanını doğrulamadan
-   * `baseOf(pos.symbol)`'e verir; `baseOf` (`:30`) da doğrudan
-   * `symbol.toUpperCase()` çağırır. `type` ve `payload` MEVCUT ama `symbol`
-   * EKSİK bir `activeMissions:change` olayı geldiğinde handler
-   * `TypeError: Cannot read properties of undefined (reading 'toUpperCase')`
-   * fırlatır — üstelik bu, redis abonelik callback'inin İÇİNDEDİR: fırlatma
-   * yakalanmaz ve unhandled rejection üretir.
-   *
-   * `JSON.parse` ve `!evt?.payload` için savunma var, alan eksikliği için YOK;
-   * yani sözleşme yarım. Aynı kanaldan beslenen `activeMission.worker` bu
-   * girdide sessizce hayatta kalır (kendi `handlePriceUpdate`'i try/catch'li),
-   * watcher kalmaz — iki tüketici aynı olaya FARKLI dayanıklılıkla tepki verir.
-   *
-   * Bu test BUGÜNKÜ davranışı pinler. Kusur giderildiğinde bu test kırmızıya
-   * döner ve `.not.toThrow()`'a çevrilmelidir — sessizce geçmez.
-   */
-  it('BULGU: `symbol` alanı olmayan olay handler\'ı PATLATIR (düzeltilmedi, raporlandı)', () => {
+  it('`symbol` alanı olmayan olay da sessizce yok sayılır (redis geri çağrısı patlamaz)', () => {
     const h = handlerFor(POS_CHANNEL);
-    expect(() => h(JSON.stringify({ type: 'CREATED', payload: { id: 'y' } }))).toThrow(
-      /toUpperCase/,
-    );
+    expect(() => h(JSON.stringify({ type: 'CREATED', payload: { id: 'y' } }))).not.toThrow();
   });
 });
 

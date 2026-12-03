@@ -11,6 +11,7 @@ import {
   decideLiquidation,
 } from '../features/leverage/activeMission/liquidation.safety';
 import { decideTpSl } from '../features/leverage/activeMission/tp-sl.decision';
+import { KapananMezar } from '../features/leverage/activeMission/kapanan-mezar';
 import { HttpError } from '../core/types/error';
 
 type Deps = {
@@ -41,6 +42,7 @@ export class ActiveMissionWorker {
   private lastProjectedByUser = new Map<string, string>();
   private lastPriceBySymbol = new Map<string, Decimal>();
   private closingSet = new Set<string>();
+  private mezar = new KapananMezar();
   /** Fiyat künyesi FALLBACK olan semboller — sembol başına tek `warn`. */
   private staleWarned = new Set<string>();
 
@@ -175,9 +177,11 @@ export class ActiveMissionWorker {
   // --- DB bootstrap ---
   private async loadOpenMissions(): Promise<string[]> {
     this.logger.info('[ActiveMissionWorker] loading open positions...');
+    this.openMissions.clear(); // sorgudan ÖNCE: yükleme sürerken gelen olay silinmesin
     const rows: ActiveMission[] = await this.prisma.activeMission.findMany({ where: { status: 'OPEN' } });
-    this.openMissions.clear();
+    const olaylaGelen = new Set(Array.from(this.openMissions.values()).flat().map(p => p.id));
     for (const pos of rows) {
+      if (this.mezar.gomuluMu(pos.id) || olaylaGelen.has(pos.id)) continue; // olay satırdan yeni
       const sym = pos.symbol.toUpperCase();
       if (!this.openMissions.has(sym)) this.openMissions.set(sym, []);
       this.openMissions.get(sym)!.push(pos);
@@ -260,17 +264,20 @@ export class ActiveMissionWorker {
     const position = hydratePubSubMission(
       pos as unknown as Record<string, unknown>,
     ) as unknown as ActiveMission;
+    // Kapanan pozisyon geri dirilmez: gecikmiş UPDATED/CREATED kapanışın üstüne yazamaz (kapanan-mezar.ts).
+    if (position.status !== 'OPEN' || this.mezar.gomuluMu(position.id)) {
+      this.removeFromCache(position);
+      return;
+    }
     const sym = position.symbol.toUpperCase();
     const list = (this.openMissions.get(sym) ?? []).filter(p => p.id !== position.id);
-    if (position.status === 'OPEN') list.push(position as any);
-    if (list.length) {
-      this.openMissions.set(sym, list);
-    } else {
-      this.removeFromCache(position);
-    }
+    list.push(position);
+    this.openMissions.set(sym, list);
   }
 
   private removeFromCache(pos: ActiveMission) {
+    this.mezar.gom(pos.id);
+    this.lastPnlByMission.delete(pos.id);
     const sym = String(pos.symbol).toUpperCase();
     const cur = this.openMissions.get(sym);
     if (!cur) return;
@@ -400,6 +407,7 @@ export class ActiveMissionWorker {
         closePrice: price.toString(),
         closeReason: reason,
       });
+      this.removeFromCache(pos);
       // LİKİDASYON push'u artık `closeActiveMission` İÇİNDE (denetim V12):
       // burada yalnız worker kazanınca gidiyordu, yarışı çoğunlukla ≈500 ms'lik
       // `liquidation.watcher` kazanıyor ve push atmıyordu → likidasyon sessiz.
@@ -407,6 +415,7 @@ export class ActiveMissionWorker {
       // Yarışı kaybetmek BEKLENEN sonuçtur (watcher aynı pozisyonu kapattı);
       // `error` seviyesine basmak gerçek hataları gürültüde boğar.
       if (e instanceof HttpError && e.code === 'POSITION_STATE_CHANGED') {
+        this.removeFromCache(pos);
         this.logger.info('tpsl.close.lost_race', { positionId: pos.id, reason, worker: true });
       } else {
         this.logger.error(`[ActiveMissionWorker] closeActiveMission failed ${pos.id}`, e);
