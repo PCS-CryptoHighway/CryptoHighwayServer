@@ -54,8 +54,10 @@ router.get('/', listClashesHandler);
  *     summary: Sıralama tablosu
  *     description: >
  *       Bahsin yatırıldığı yer. Puan 0'ın altına inmez. Satır alanları:
- *       userId · points · wins · losses · draws · retreats · name
- *       (görünen ad — `name` doluysa o, değilse `username`; misafirde kod adı).
+ *       userId · points · wins · losses · draws · retreats · name · username.
+ *       `/leaderboards` ile aynı şekil — `name` ham (null olabilir),
+ *       `username` her zaman dolu (misafirde kod adı); istemci
+ *       `name ?? username` basar.
  *     tags: [Clash]
  *     responses:
  *       200: { description: Sıralama }

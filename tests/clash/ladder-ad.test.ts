@@ -8,21 +8,28 @@
  *   bir kimlik parçası olarak görüyordu. (Karede sıralama boştu — kusur veri
  *   gelince görünür.)
  *
- * ═══ ÇÖZÜM ════════════════════════════════════════════════════════════════
- *   Satıra EK alan `name` = `name` doluysa o, değilse `username`
- *   (`gorunenAd`; emsal Vanguard + etkinlik sıralaması). Eski alanlar aynen —
- *   bugünkü istemci yeni alanı yok sayar. İstemcinin adı basması sonraki
- *   iOS turunun işi.
+ * ═══ ÇÖZÜM — ŞEKİL `/leaderboards` İLE AYNI (şef kararı, onarım 2026-12-03) ═
+ *   Satıra EK iki alan: HAM `name` (null olabilir) + `username` —
+ *   `leaderboard.service` `mapRow`daki `name: row.user.name ?? null,
+ *   username: row.user.username` ile birebir. İstemci `name ?? username`
+ *   basar (iOS `RankUserScore` emsali). Sunucu "görünen ad" HESAPLAMAZ:
+ *   ilk sürüm `name`e hesaplanmış görünen adı koyuyordu — aynı adlı alan
+ *   `/leaderboards`ta ham, burada hesaplanmış olurdu (iki uç, iki anlam;
+ *   iOS okumaya başlayınca anlam donar). Eski alanlar aynen — bugünkü
+ *   istemci yeni alanları yok sayar. İstemcinin adı basması sonraki iOS
+ *   turunun işi.
  *
  * ═══ NE ÇİVİLER ═══════════════════════════════════════════════════════════
- *  ① Adı olan oyuncu → adı; adı olmayan → username; boş/boşluk ad → username.
+ *  ① HAM şekil: adı olan → `name` adı · adı olmayan → `name: null` · boşluk
+ *     ad → olduğu gibi (`/leaderboards` da kırpmaz) · `username` HER satırda.
  *  ② 🔴 MİSAFİR — GERÇEK yaratılış yolundan (`createGuestUser`): satırda
- *     `name` yok, `username` sunucunun kod adı ⇒ sıralamada KOD ADI görünür.
+ *     `name: null`, `username` sunucunun kod adı ⇒ istemci KOD ADI basar.
  *     (Bir gün misafire sabit bir `name` yazılırsa tüm misafirler aynı adla
  *     görünürdü — bu test o gün kırmızı yanar.)
  *  ③ Geriye uyum: eski alanlar ve değerleri aynen, sıra (puan ↓) aynen,
  *     `user` ilişkisi yanıta SIZMAZ (anahtar kümesi tam çivili).
- *  ④ Hiçbir satırın adı kimliğin ilk 8 harfi değil.
+ *  ④ İstemcinin basacağı ad (`name ?? username`) hiçbir satırda kimliğin
+ *     ilk 8 harfi değil.
  *
  * ═══ NEDEN BAYRAK KAPISI TAKLİT — ÖLÇÜLDÜ (2026-12-03) ════════════════════
  *   İlk sürüm misafir bayrağını DB'de açıp `feature-flags:all` önbelleğini
@@ -47,7 +54,7 @@ jest.mock('../../src/features/reward/reward.queue', () => ({
 }));
 
 import prisma from '../../src/core/config/db';
-import { getClashLadder, gorunenAd } from '../../src/features/clash/clash.service';
+import { getClashLadder } from '../../src/features/clash/clash.service';
 import { createGuestUser } from '../../src/features/user/guest.service';
 import { resetDatabase } from '../utils/resetDatabase';
 import { seed } from '../seed/seed.start';
@@ -99,16 +106,24 @@ beforeAll(async () => {
   }
 }, 120000);
 
-describe('H-clash-3 · sıralama satırı adı taşır', () => {
-  it('🔴 ① adı olan → adı · adı olmayan → username · boş ad → username', async () => {
+/** İstemcinin basacağı ad — iOS `RankUserScore` kuralı: boş değilse `name`, yoksa `username`. */
+const istemciAdi = (s: { name: string | null; username: string }) =>
+  s.name && s.name.length > 0 ? s.name : s.username;
+
+describe('H-clash-3 · sıralama satırı ad taşır — `/leaderboards` şekli', () => {
+  it('🔴 ① HAM şekil: adı olan → ad · adı olmayan → null · boşluk ad → olduğu gibi · username her satırda', async () => {
     const satirlar = await getClashLadder();
-    const ad = (id: string) => satirlar.find(s => s.userId === id)?.name;
-    expect(ad(ADLI)).toBe('Demir Usta');
-    expect(ad(ADSIZ)).toBe('ladder_plain');
-    expect(ad(BOS)).toBe('ladder_blank');
+    const ad = (id: string) => {
+      const s = satirlar.find(x => x.userId === id)!;
+      return { name: s.name, username: s.username };
+    };
+    expect(ad(ADLI)).toEqual({ name: 'Demir Usta', username: 'ladder_named' });
+    expect(ad(ADSIZ)).toEqual({ name: null, username: 'ladder_plain' });
+    // `/leaderboards` `mapRow` da kırpmaz — sunucu ham verir, karar istemcinin.
+    expect(ad(BOS)).toEqual({ name: '   ', username: 'ladder_blank' });
   });
 
-  it('🔴 ② MİSAFİR — gerçek yaratılış yolu: sıralamada sunucunun KOD ADI', async () => {
+  it('🔴 ② MİSAFİR — gerçek yaratılış yolu: `name: null` + sunucunun KOD ADI', async () => {
     const satir = await prisma.user.findUniqueOrThrow({ where: { id: MISAFIR_UID } });
     // Doğrulama: misafirde `name` yazılmıyor, `username` kod adı (`still_blade_47` biçimi).
     expect(satir.isGuest).toBe(true);
@@ -116,7 +131,9 @@ describe('H-clash-3 · sıralama satırı adı taşır', () => {
     expect(satir.username).toMatch(/^[a-z]+_[a-z]+_\d{2}$/);
 
     const satirlar = await getClashLadder();
-    expect(satirlar.find(s => s.userId === MISAFIR_UID)?.name).toBe(satir.username);
+    const m = satirlar.find(s => s.userId === MISAFIR_UID)!;
+    expect({ name: m.name, username: m.username }).toEqual({ name: null, username: satir.username });
+    expect(istemciAdi(m)).toBe(satir.username);
   });
 
   it('🔴 ③ geriye uyum: eski alanlar aynen, sıra aynen, `user` sızmaz', async () => {
@@ -124,35 +141,24 @@ describe('H-clash-3 · sıralama satırı adı taşır', () => {
     expect(satirlar.map(s => s.userId)).toEqual([ADLI, MISAFIR_UID, ADSIZ, BOS]);
     for (const s of satirlar) {
       expect(Object.keys(s).sort()).toEqual(
-        ['draws', 'losses', 'name', 'points', 'retreats', 'userId', 'wins'],
+        ['draws', 'losses', 'name', 'points', 'retreats', 'userId', 'username', 'wins'],
       );
     }
     expect(satirlar[0]).toEqual({
-      userId: ADLI, points: 140, wins: 3, losses: 1, draws: 0, retreats: 0, name: 'Demir Usta',
+      userId: ADLI, points: 140, wins: 3, losses: 1, draws: 0, retreats: 0,
+      name: 'Demir Usta', username: 'ladder_named',
     });
     expect(satirlar[2]).toMatchObject({ points: 100, wins: 1, losses: 1, draws: 0, retreats: 1 });
   });
 
-  it('④ hiçbir satırın adı kimliğin ilk 8 harfi değil', async () => {
+  it('④ istemcinin basacağı ad hiçbir satırda kimliğin ilk 8 harfi değil', async () => {
     const satirlar = await getClashLadder();
     expect(satirlar.length).toBe(4);
-    for (const s of satirlar) expect(s.name).not.toBe(s.userId.slice(0, 8));
+    for (const s of satirlar) expect(istemciAdi(s)).not.toBe(s.userId.slice(0, 8));
   });
 
   it('`limit` sözleşmesi bozulmadı (1..100 kıskacı)', async () => {
     expect((await getClashLadder(2)).map(s => s.userId)).toEqual([ADLI, MISAFIR_UID]);
     expect((await getClashLadder(0)).length).toBe(1);
-  });
-});
-
-describe('gorunenAd — saf kural', () => {
-  it('ad doluysa ad (kenar boşlukları kırpılır)', () => {
-    expect(gorunenAd({ name: 'Demir Usta', username: 'u' })).toBe('Demir Usta');
-    expect(gorunenAd({ name: '  Ayşe  ', username: 'u' })).toBe('Ayşe');
-  });
-  it('🔴 ad yok / boş / boşluk → username', () => {
-    expect(gorunenAd({ name: null, username: 'still_blade_47' })).toBe('still_blade_47');
-    expect(gorunenAd({ name: '', username: 'u1' })).toBe('u1');
-    expect(gorunenAd({ name: '   ', username: 'u2' })).toBe('u2');
   });
 });

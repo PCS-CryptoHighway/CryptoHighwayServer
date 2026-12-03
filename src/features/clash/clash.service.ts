@@ -742,31 +742,26 @@ export async function getClashCards(userId: string) {
 }
 
 /**
- * Sıralama satırında görünen AD — `name` doluysa o, değilse `username`.
+ * Sıralama tablosu.
  *
  * 🔴 H-clash-3 (2026-12-03): merdiven yalnız `userId` taşıyordu ve istemci
  * (`ClashLobbyView` › `siralamaBlogu`) kimliğin ilk 8 harfini basıyordu —
  * oyuncu rakibini bir kimlik parçası olarak görüyordu.
  *
- * Emsal: `orders.service` (Vanguard sırası) ve `events.service`
- * (`fetchLeaderboardEntries`) — iki sıralama listesi de `name ?? username`.
- * Tek fark: boş/boşluk `name` YOK sayılır (şema `name`i `z.string()` ile
- * alıyor, `""` geçebilir; boş ad basmak kusurun başka bir hâli olurdu).
- * Misafirde `name` hiç yazılmaz ve `username` sunucunun ürettiği kod adıdır
+ * ŞEKİL = `/leaderboards` (şef kararı, onarım S-bildirim 2026-12-03): satır
+ * HAM `name` (null olabilir) + `username` taşır — `leaderboard.service`
+ * `mapRow`daki `name: row.user.name ?? null, username: row.user.username`
+ * ile birebir. İstemci `name ?? username` basar (iOS `RankUserScore`
+ * emsali: boş ad → username). Sunucu "görünen ad" HESAPLAMAZ: aynı adlı
+ * alan iki uçta iki anlam taşımasın — iOS okumaya başlayınca anlam donar.
+ * `username` ayrıca Witness vitrinini açar (`GET /showcases/:username`).
+ * Misafirde `name` hiç yazılmaz, `username` sunucunun ürettiği kod adıdır
  * (`guest.service` › `generateGuestCodename`, örn. `still_blade_47`).
- */
-export function gorunenAd(u: { name: string | null; username: string }): string {
-  const ad = u.name?.trim();
-  return ad ? ad : u.username;
-}
-
-/**
- * Sıralama tablosu.
  *
  * GERİYE UYUMLU: eski alanlar (userId · points · wins · losses · draws ·
- * retreats) AYNEN; `name` EK alandır — bugünkü istemci (`ClashLadderRow`
- * yalnız bildiği alanları çözer) onu yok sayar. `user` ilişkisi yanıta
- * SIZMAZ: yalnız görünen ad çıkar.
+ * retreats) AYNEN; `name` + `username` EK alandır — bugünkü istemci
+ * (`ClashLadderRow` yalnız bildiği alanları çözer) onları yok sayar.
+ * `user` ilişkisi yanıta SIZMAZ.
  */
 export async function getClashLadder(limit = 50) {
   const satirlar = await prisma.clashRank.findMany({
@@ -782,7 +777,11 @@ export async function getClashLadder(limit = 50) {
       user: { select: { name: true, username: true } },
     },
   });
-  return satirlar.map(({ user, ...satir }) => ({ ...satir, name: gorunenAd(user) }));
+  return satirlar.map(({ user, ...satir }) => ({
+    ...satir,
+    name: user.name ?? null,
+    username: user.username,
+  }));
 }
 
 /** Oyuncunun açık maçları. */
