@@ -95,9 +95,10 @@ import {
 import { getQuotedPrice } from '../../src/features/leverage/data-provider/grid-feed.service';
 
 const mockedQuoted = getQuotedPrice as jest.Mock;
-const KAYNAK = path.join(
-  process.cwd(),
-  'src/features/leverage/activeMission/activeMission.service.ts',
+// Testin KENDİ ağacı (koşu ana klasörden `--rootDir <çalışma ağacı>` ile de başlar; cwd başka bir sürümün kaynağıdır).
+const KAYNAK = path.resolve(
+  __dirname,
+  '../../src/features/leverage/activeMission/activeMission.service.ts',
 );
 
 let seq = 0;
