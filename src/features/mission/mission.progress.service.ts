@@ -214,16 +214,12 @@ export const recordActivity = async (
             streakBroken = lastActive !== null;
           }
 
-          let newChainCount: number;
-          if (type === 'EXECUTE') {
-            if (streakBroken) {
-              newChainCount = 1;
-            } else {
-              newChainCount = progress.currentChainCount + 1;
-            }
-          } else {
-            newChainCount = progress.currentChainCount;
-          }
+          // Seri kırıldıysa eski zincir sayısı da biter — kırılmayı HANGİ EYLEM yazarsa yazsın
+          // (2026-12-03). Sıfırlama yalnız EXECUTE dalındaydı: geri dönen oyuncu önce sinyali
+          // uygulayınca (REACTION) seri 1'e dönüyor, sayaç 46'da kalıyor, ilk LFA zinciri onu 47
+          // yapıyordu. REACTION zincir SAYMAZ; burada yalnız ölen serinin sayacı düşer.
+          const zincirTabani = streakBroken ? 0 : progress.currentChainCount;
+          const newChainCount = type === 'EXECUTE' ? zincirTabani + 1 : zincirTabani;
           const newLongestChain = Math.max(progress.longestChainCount, newChainCount);
 
           // Bugünün zinciri (yukarıda `ayniGun` ile tarihi okundu).

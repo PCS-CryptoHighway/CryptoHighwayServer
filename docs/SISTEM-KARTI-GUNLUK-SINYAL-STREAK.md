@@ -69,7 +69,9 @@ sealed." · "You already applied today's signal. Come back tomorrow."
 ## 3 · DAILY STREAK — KOD GERÇEĞİ
 
 **Tek sayaç:** `src/features/mission/mission.progress.service.ts#recordActivity` (UTC gün; dün
-aktifse +1, bugün zaten aktifse aynı, arada boşluk varsa 1'e döner + kırılma kaydı).
+aktifse +1, bugün zaten aktifse aynı, arada boşluk varsa 1'e döner + kırılma kaydı). Kırılmayı hangi
+eylem yazarsa yazsın ölen serinin zincir sayısı da biter (2026-12-03): rekor kalır, sayaç yeni serinin
+ilk LFA zinciriyle 1'den başlar (önce REACTION gelirse o ana dek 0).
 **Neyle artar (yalnız gerçek eylem — uygulamayı açmak SAYILMAZ):**
 - LFA Omegatsu zinciri → `'EXECUTE'` (`src/features/lfa/lfa.socket.ts`) — günün ilk zincirinde
   günlük P1X: `src/features/mission/mission.progress.service.ts#computeDailyStreakP1xReward`

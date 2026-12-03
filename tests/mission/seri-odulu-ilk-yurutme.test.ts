@@ -29,6 +29,8 @@
  *     olan çağrının cevabı da ödemiş gibi konuşmaz ('0').
  *  S7 Seri sayacı davranışı değişmedi (REACTION → EXECUTE aynı gün seriyi
  *     İKİ kez artırmaz; zincir sayaçları eskisi gibi).
+ *  S8 Kırık seriye hangi eylemle dönülürse dönülsün satır aynı: zincir sayısı
+ *     yeni seriyle başlar (önce sinyal gelince 46 → 47 oluyordu), rekor kalır.
  *
  * ═══ SAAT ═══════════════════════════════════════════════════════════════
  * Gün sınırı bu süitin konusu — zamanlamaya bırakılmaz. Yalnız `Date`
@@ -296,5 +298,49 @@ describe('günlük seri P1X — günün ilk zinciri, olay sırasından bağıms�
     expect(k.progress.currentStreak).toBe(1);
     expect(k.isFirstChainOfDay).toBe(true);
     expect(k.dailyP1xReward).toBe('1000');
+  }, 30000);
+
+  it('🔴 S8 KIRIK SERİ: önce sinyal de gelse LFA da gelse satır AYNI — eski zincir sayısı geri gelmez', async () => {
+    const kirikDonus = async (etiket: string, sira: Array<'EXECUTE' | 'REACTION'>) => {
+      const u = await oyuncu(etiket);
+      await prisma.userMissionProgress.create({
+        data: {
+          userId: u,
+          currentStreak: 12,
+          longestStreak: 12,
+          lastActiveDate: new Date('2030-01-07T00:00:00.000Z'), // 8'i ve 9'u kaçırdı
+          currentChainCount: 46,
+          longestChainCount: 46,
+          dailyChainCount: 3,
+          dailyChainDate: new Date('2030-01-07T00:00:00.000Z'),
+        },
+      });
+      const zincirler: number[] = [];
+      for (const tip of sira) zincirler.push((await recordActivity(u, tip, 0)).progress.currentChainCount);
+      const satir = {
+        ...(await prisma.userMissionProgress.findUniqueOrThrow({ where: { userId: u } })),
+        id: '', userId: '', createdAt: null, updatedAt: null, // oyuncuya özgü alanlar karşılaştırılmaz
+      };
+      const odul = (await odulSatirlari(u)).map(s => [s.idempotencyKey === anahtar(u, GUN_1), s.deltaP1x.toString()]);
+      return { zincirler, satir, odul };
+    };
+
+    const sinyalOnce = await kirikDonus('kirikre', ['REACTION', 'EXECUTE']);
+    const lfaOnce = await kirikDonus('kirikee', ['EXECUTE', 'REACTION']);
+
+    expect(sinyalOnce.zincirler).toEqual([0, 1]); // ESKİ KOD: [46, 47]
+    expect(lfaOnce.zincirler).toEqual([1, 1]);
+    expect(sinyalOnce.satir).toEqual(lfaOnce.satir);
+    expect(sinyalOnce.satir).toMatchObject({
+      currentStreak: 1,
+      longestStreak: 12,
+      longestChainCount: 46, // rekor kalır
+      dailyChainCount: 1,
+      lastBrokenFrom: 12,
+      lastBrokenAt: new Date('2030-01-08T00:00:00.000Z'),
+    });
+    // Ödül iki sırada da günün ilk zincirine, aynı anahtarla, bir kez.
+    expect(sinyalOnce.odul).toEqual([[true, '1000']]);
+    expect(lfaOnce.odul).toEqual([[true, '1000']]);
   }, 30000);
 });
