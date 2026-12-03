@@ -27,6 +27,7 @@ import { getQuotedPrice } from '../leverage/data-provider/grid-feed.service';
 import {
   acikPozisyonlariKilitle,
   closeAllActiveMissions,
+  getActiveMissionsWithPnl,
   publishPositionUpdated,
 } from '../leverage/activeMission/activeMission.service';
 import { withDrawFunds } from '../memoryCore/memoryCore.service';
@@ -1178,7 +1179,7 @@ export const getSignalPositions = async (userId: string) => {
   try {
     ensurePermission('signal/READ', { ownerId: userId, allowRoles: ['USER', 'ADMIN'] });
 
-    return prisma.activeMission.findMany({
+    const positions = await prisma.activeMission.findMany({
       where: {
         userId,
         source: DeploymentSource.MISSION,
@@ -1186,6 +1187,8 @@ export const getSignalPositions = async (userId: string) => {
       },
       orderBy: { openedAt: 'desc' },
     });
+    // Açık satırın `craftedP1x`i veritabanında kapanışa dek 0'dır: Pro listesiyle AYNI hesap (fiyat yoksa satır aynen).
+    return await getActiveMissionsWithPnl(positions);
   } catch (error) {
     if (error instanceof HttpError) throw error;
     throw prismaProblems(error, 'SignalPositions');
