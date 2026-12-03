@@ -3,8 +3,11 @@
 
 Soru: üç yeni nöbet ısırıyor mu?
   · tests/notification/bildirim-bicimi.test.ts  (fiyat cihaz dilinde tam rakam · sembol tabanı · 6 gönderici)
-  · tests/reward/odul-kademesi.test.ts          ({{tierName}} iki göndericide aynı anlam)
-  · tests/clash/ladder-ad.test.ts               (sıralama satırında görünen ad · misafir kod adı)
+  · tests/reward/odul-kademesi.test.ts          ({{tierName}} iki göndericide aynı anlam · yedek dal)
+  · tests/clash/ladder-ad.test.ts               (sıralama satırı /leaderboards şekli · misafir kod adı)
+ONARIM S-bildirim (2026-12-03, şüpheci inceleme sonrası) ekledi:
+  · tests/notification/bildirim-kapanis-davranis.test.ts (elle + toplu kapanış DAVRANIŞTA)
+  · tests/leverage/leverage.worker-flow.test.ts "dolum bildirimi" (yükün şekli)
 Her mutasyon bir kuralın BİR parçasını bozar ve en az bir iddiayı KIRMALIDIR.
 KONTROL (yalnız yorum değişir) YEŞİL kalmalıdır.
 
@@ -19,14 +22,19 @@ Kurallar → kıran mutasyonlar (her kural ≥2):
   R-T1 kademe VERİLENDEN türer (sıradan değil)             T2 · T3 · T5
   R-T2 ortak servis kademeyi gönderir (ham aralık değil)   T0 · T1
   R-T3 kayan ikiz: Basic kodları = worker listesi          T4 · T2
-  R-L1 görünen ad: name doluysa o, değilse username        L1 · L2 · L5
-  R-L2 geriye uyum: user nesnesi sızmaz, alanlar aynen     L3 · L2
-  R-L3 misafir: sıralamada sunucunun kod adı               L5 · L6
+  R-T4 yedek dal: sınıflanamayan → '#a-b' + uyarı, yalnız o Y1 · Y2 · Y3 · Y4          (onarım)
+  R-F6 değer çağrının kapanışında biter (kuyruk yok)       R1 · R2 · R3 · R4             (onarım)
+  R-F7 elle/toplu kapanış + dolum DAVRANIŞTA yerel harita  R1b · R2b · R3b              (onarım)
+  R-L1 /leaderboards şekli: HAM name (null olabilir)       L1 · L4 · L6                 (onarım: şef kararı)
+  R-L2 username her satırda, ham                           L2 · L5                      (onarım: şef kararı)
+  R-L3 geriye uyum: user nesnesi sızmaz, alanlar aynen     L3 · L2
+  R-L4 misafir: name null + sunucunun kod adı              L5 · L6
 
 ⚠ DERLENMEYEN MUTASYON KANIT DEĞİLDİR: "Tests:" satırı yoksa, "0 total" ise ya da
 "Test suite failed to run" görülürse sonuç DERLENMEDİ yazılır, KIRMIZI sayılmaz.
-(Clash için "eski dosya" mutasyonu YOK: test yeni `gorunenAd` dışa aktarımını
-import ediyor, eski dosya derlenmezdi — hedefli mutasyonlar kullanıldı.)
+(Clash için "eski dosya" mutasyonu YOK: eski satır tipinde `name`/`username`
+yok, test derlenmezdi — hedefli, DERLENEN mutasyonlar kullanıldı. Aynı sebeple
+"username alanını sil" yerine L2 alanı yanlış değerle doldurur.)
 
 ⚠ `--forceExit` YALNIZ BU SINAVDA (emsal: v2_bildirim_servet_mutasyon.py) ·
 `--reporters=default`: HTML raporu ana depoya yazılmasın.
@@ -60,6 +68,8 @@ SUIT_T = "tests/reward/odul-kademesi.test.ts"
 SUIT_L = "tests/clash/ladder-ad.test.ts"
 SUIT_TPSL = "tests/tpsl/tpsl.economy.test.ts"
 SUIT_LIK = "tests/leverage/likidasyon-push.test.ts"
+SUIT_KD = "tests/notification/bildirim-kapanis-davranis.test.ts"
+SUIT_WF = "tests/leverage/leverage.worker-flow.test.ts"
 
 ESKI_DOSYA = object()  # dosyanın tamamı taban commit'teki hâline döner
 
@@ -67,8 +77,20 @@ SONEK = "    if (u.length > sonek.length && u.endsWith(sonek)) return u.slice(0,
 SEVIYE = "            level: fiyatYerel(level ? new Decimal(level) : currentPrice!),"
 LIKIDASYON = "          data: { symbol: sembolKisa(position.symbol), path: 'market' },"
 KADEME_DALI = "      if (kademe) return kademe;"
-AD_KURALI = "  return ad ? ad : u.username;"
-SATIR_HARITASI = "  return satirlar.map(({ user, ...satir }) => ({ ...satir, name: gorunenAd(user) }));"
+YEDEK_DONUS = "      return `#${t.minRank}-${t.maxRank}`;"
+YEDEK_UYARI = "      logger.warn('leaderboard.reward.kademe_siniflanamadi', {"
+ELLE_FIYAT = "            price: fiyatYerel(currentPrice!),\n          },"
+TOPLU_FIYAT = "      price: fiyatYerel(item.updates.closePrice),"
+DOLUM_FIYAT = "          price: fiyatYerel(filled),"
+AD_SATIRI = "    name: user.name ?? null,"
+KULLANICI_SATIRI = "    username: user.username,"
+SATIR_HARITASI = (
+    "  return satirlar.map(({ user, ...satir }) => ({\n"
+    "    ...satir,\n"
+    "    name: user.name ?? null,\n"
+    "    username: user.username,\n"
+    "  }));"
+)
 
 
 def kosu_koku() -> tuple[Path, list[str]]:
@@ -164,21 +186,54 @@ MUTASYONLAR = [
     ("T4", OZET, SUIT_T, "  'REFINEMENT_BOOST_SCROLL',\n  'REFINEMENT_COPY_SCROLL',\n];",
      "  'REFINEMENT_BOOST_SCROLL',\n];",
      "kayan ikiz: Basic kod listesi worker'dan ayrışır"),
-    # ── R-L · clash sıralama adı ────────────────────────────────────────────
-    ("L1", CLASH, SUIT_L, AD_KURALI, "  return ad !== undefined ? (u.name as string) : u.username;",
-     "boş/boşluk ad ham basılır (kırpma + boş kontrolü sökülür)"),
-    ("L2", CLASH, SUIT_L, SATIR_HARITASI,
-     "  return satirlar.map(({ user, ...satir }) => ({ ...satir, name: user.username }));",
-     "ad yok sayılır (hep username)"),
+    # ── R-T4 · yedek dal (onarım) ───────────────────────────────────────────
+    ("Y1", SERVIS, SUIT_T, YEDEK_DONUS, "      return '';",
+     "yedek dal boş döner (incelemenin YEŞİL kalan mutasyonu)"),
+    ("Y2", SERVIS, SUIT_T, YEDEK_UYARI,
+     "      logger.debug('leaderboard.reward.kademe_siniflanamadi', {",
+     "yedek dal SESSİZ (uyarı debug'a iner)"),
+    ("Y3", SERVIS, SUIT_T, YEDEK_DONUS, "      return 'Basic';",
+     "sınıflanamayan ödüle kademe UYDURULUR"),
+    ("Y4", SERVIS, SUIT_T, KADEME_DALI,
+     "      if (kademe) {\n"
+     "        logger.warn('leaderboard.reward.kademe_siniflanamadi', { leaderboardId, minRank: t.minRank, maxRank: t.maxRank });\n"
+     "        return kademe;\n"
+     "      }",
+     "uyarı sınıflanan kademede de düşer (gürültü — 'yalnız sınıflanamayan' kırılır)"),
+    # ── R-F6 · değer çağrının kapanışında biter (onarım) ────────────────────
+    ("R1", AKTIF, SUIT_F, ELLE_FIYAT,
+     "            price: fiyatYerel(currentPrice!)['en-US'],\n          },",
+     "elle kapanış fiyatı tek dile iner — YAPISAL (inceleme: eski regex yeşildi)"),
+    ("R2", AKTIF, SUIT_F, TOPLU_FIYAT, "      price: fiyatYerel(item.updates.closePrice)['tr-TR'],",
+     "toplu kapanış fiyatı tek dile iner — YAPISAL"),
+    ("R3", DOLUM, SUIT_F, DOLUM_FIYAT, "          price: fiyatYerel(filled)['en-US'],",
+     "emir dolumu fiyatı tek dile iner — YAPISAL"),
+    ("R4", ACILIS, SUIT_F, "          symbol: sembolKisa(position.symbol),",
+     "          symbol: sembolKisa(position.symbol).toLowerCase(),",
+     "sembol çağrısına kuyruk eklenir — YAPISAL (sembol çapası)"),
+    # ── R-F7 · aynı mutasyonlar DAVRANIŞ süitlerinde (onarım) ───────────────
+    ("R1b", AKTIF, SUIT_KD, ELLE_FIYAT,
+     "            price: fiyatYerel(currentPrice!)['en-US'],\n          },",
+     "elle kapanış tek dil — DAVRANIŞ (oyuncunun düğmesiyle aynı çağrı)"),
+    ("R2b", AKTIF, SUIT_KD, TOPLU_FIYAT, "      price: fiyatYerel(item.updates.closePrice)['tr-TR'],",
+     "toplu kapanış tek dil — DAVRANIŞ (sendNotificationEventBulk)"),
+    ("R3b", DOLUM, SUIT_WF, DOLUM_FIYAT, "          price: fiyatYerel(filled)['en-US'],",
+     "emir dolumu tek dil — DAVRANIŞ (gerçek worker tick'i)"),
+    # ── R-L · clash sıralama satırı — /leaderboards şekli (onarım: şef kararı) ─
+    ("L1", CLASH, SUIT_L, AD_SATIRI, "    name: user.name?.trim() || user.username,",
+     "name HESAPLANMIŞ görünen ad olur (ilk sürümün şekli — şef kararına aykırı)"),
+    ("L2", CLASH, SUIT_L, KULLANICI_SATIRI, "    username: user.name ?? user.username,",
+     "username ham değil, görünen ad taşır"),
     ("L3", CLASH, SUIT_L, SATIR_HARITASI,
-     "  return satirlar.map(s => ({ ...s, name: gorunenAd(s.user) }));",
+     "  return satirlar.map(s => ({ ...s, name: s.user.name ?? null, username: s.user.username }));",
      "user ilişkisi yanıta sızar (anahtar kümesi bozulur)"),
-    ("L5", CLASH, SUIT_L, AD_KURALI, "  return ad ? ad : u.username.slice(0, 8);",
-     "adsız oyuncu/misafir kısaltılmış kimlik gibi basılır (eski istemci hâli)"),
-    ("L6", CLASH, SUIT_L, SATIR_HARITASI,
-     "  return satirlar.map(({ user, ...satir }) => ({ ...satir, name: "
-     "/^[a-z]+_[a-z]+_\\d{2}$/.test(user.username) ? '—' : gorunenAd(user) }));",
-     "misafirin kod adı gizlenir (yalnız misafir kırılır)"),
+    ("L4", CLASH, SUIT_L, AD_SATIRI, "    name: user.name?.trim() || null,",
+     "boşluk ad normalize edilir (ham değil — /leaderboards kırpmaz)"),
+    ("L5", CLASH, SUIT_L, KULLANICI_SATIRI, "    username: user.username.slice(0, 8),",
+     "username kısaltılır (kimlik öneki gibi basılır)"),
+    ("L6", CLASH, SUIT_L, AD_SATIRI,
+     "    name: user.name ?? (/^[a-z]+_[a-z]+_\\d{2}$/.test(user.username) ? 'Misafir' : null),",
+     "misafire sabit ad yazılır (yalnız misafir kırılır)"),
 ]
 
 KONTROLLER = [
@@ -186,8 +241,12 @@ KONTROLLER = [
      "export const BILINMEYEN = '—'; // kontrol: yalnız yorum"),
     ("K-T", OZET, SUIT_T, "export type OdulKademesi = 'Normal' | 'Basic';",
      "export type OdulKademesi = 'Normal' | 'Basic'; // kontrol: yalnız yorum"),
-    ("K-L", CLASH, SUIT_L, "  const ad = u.name?.trim();",
-     "  const ad = u.name?.trim(); // kontrol: yalnız yorum"),
+    ("K-L", CLASH, SUIT_L, AD_SATIRI, "    name: user.name ?? null, // kontrol: yalnız yorum"),
+    ("K-S", SERVIS, SUIT_T, YEDEK_DONUS, "      return `#${t.minRank}-${t.maxRank}`; // kontrol: yalnız yorum"),
+    ("K-A", AKTIF, SUIT_KD, TOPLU_FIYAT,
+     "      price: fiyatYerel(item.updates.closePrice), // kontrol: yalnız yorum"),
+    ("K-A2", AKTIF, SUIT_F, TOPLU_FIYAT,
+     "      price: fiyatYerel(item.updates.closePrice), // kontrol: yalnız yorum"),
 ]
 
 
@@ -212,7 +271,8 @@ def uygula(hedef: str, eski, yeni) -> str:
 def main(secili: list[str]) -> int:
     karne: list[str] = [
         "BİLDİRİMDE HAM DEĞER + CLASH ADI — MUTASYON KARNESİ (2026-12-03, kol S-bildirim)",
-        f"Süitler: {SUIT_F} · {SUIT_T} · {SUIT_L} (+ davranış: {SUIT_TPSL} · {SUIT_LIK})",
+        f"Süitler: {SUIT_F} · {SUIT_T} · {SUIT_L} (+ davranış: {SUIT_TPSL} · {SUIT_LIK} · {SUIT_KD} · {SUIT_WF})",
+        "Onarım S-bildirim (2026-12-03): Y1–Y4 · R1–R4 · R1b–R3b · L1–L6 (şef kararı şekli) · K-S · K-A · K-A2",
         "",
     ]
     kirilan = toplam = 0
