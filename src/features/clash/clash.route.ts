@@ -52,7 +52,10 @@ router.get('/', listClashesHandler);
  * /clashes/ladder:
  *   get:
  *     summary: Sıralama tablosu
- *     description: Bahsin yatırıldığı yer. Puan 0'ın altına inmez.
+ *     description: >
+ *       Bahsin yatırıldığı yer. Puan 0'ın altına inmez. Satır alanları:
+ *       userId · points · wins · losses · draws · retreats · name
+ *       (görünen ad — `name` doluysa o, değilse `username`; misafirde kod adı).
  *     tags: [Clash]
  *     responses:
  *       200: { description: Sıralama }

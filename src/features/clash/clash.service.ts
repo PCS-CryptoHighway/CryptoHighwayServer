@@ -741,13 +741,48 @@ export async function getClashCards(userId: string) {
   return CLASH_HAVUZ;
 }
 
-/** Sıralama tablosu. */
+/**
+ * Sıralama satırında görünen AD — `name` doluysa o, değilse `username`.
+ *
+ * 🔴 H-clash-3 (2026-12-03): merdiven yalnız `userId` taşıyordu ve istemci
+ * (`ClashLobbyView` › `siralamaBlogu`) kimliğin ilk 8 harfini basıyordu —
+ * oyuncu rakibini bir kimlik parçası olarak görüyordu.
+ *
+ * Emsal: `orders.service` (Vanguard sırası) ve `events.service`
+ * (`fetchLeaderboardEntries`) — iki sıralama listesi de `name ?? username`.
+ * Tek fark: boş/boşluk `name` YOK sayılır (şema `name`i `z.string()` ile
+ * alıyor, `""` geçebilir; boş ad basmak kusurun başka bir hâli olurdu).
+ * Misafirde `name` hiç yazılmaz ve `username` sunucunun ürettiği kod adıdır
+ * (`guest.service` › `generateGuestCodename`, örn. `still_blade_47`).
+ */
+export function gorunenAd(u: { name: string | null; username: string }): string {
+  const ad = u.name?.trim();
+  return ad ? ad : u.username;
+}
+
+/**
+ * Sıralama tablosu.
+ *
+ * GERİYE UYUMLU: eski alanlar (userId · points · wins · losses · draws ·
+ * retreats) AYNEN; `name` EK alandır — bugünkü istemci (`ClashLadderRow`
+ * yalnız bildiği alanları çözer) onu yok sayar. `user` ilişkisi yanıta
+ * SIZMAZ: yalnız görünen ad çıkar.
+ */
 export async function getClashLadder(limit = 50) {
-  return prisma.clashRank.findMany({
+  const satirlar = await prisma.clashRank.findMany({
     orderBy: [{ points: 'desc' }, { wins: 'desc' }],
     take: Math.min(Math.max(1, limit), 100),
-    select: { userId: true, points: true, wins: true, losses: true, draws: true, retreats: true },
+    select: {
+      userId: true,
+      points: true,
+      wins: true,
+      losses: true,
+      draws: true,
+      retreats: true,
+      user: { select: { name: true, username: true } },
+    },
   });
+  return satirlar.map(({ user, ...satir }) => ({ ...satir, name: gorunenAd(user) }));
 }
 
 /** Oyuncunun açık maçları. */
