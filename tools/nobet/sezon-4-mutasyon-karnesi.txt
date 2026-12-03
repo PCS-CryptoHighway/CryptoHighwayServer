@@ -1,0 +1,76 @@
+SEZON 4 + BOŞ VAAT KAPISI — MUTASYON KARNESİ · 2026-12-03 07:43
+ağaç  : /Users/ustareader/Documents/CryptoH1/CryptoHighwayServer/.claude/worktrees/sezon-4
+nöbet : tests/faz4/hxp-bos-vaat-kapisi.test.ts tests/season/sezon-4-hazirlik.test.ts  (izole DB: ana depo scripts/test-izole.sh --rootDir ağaç)
+─────────────────────────────────────────────────────────────────────
+M0    Tests:       30 passed, 30 total         bekle=YESIL   sonuc=YESIL       TUTTU
+      kural   : mutasyonsuz taban: iki süit yeşil
+      kirilan : —
+K1    Tests:       7 failed, 23 passed, 30 total bekle=KIRMIZI sonuc=KIRMIZI     TUTTU
+      kural   : süzgeç sökülürse sezonsuz '2X HIGHWAY PASS XP' yine duyurulur
+      kirilan : S7 · "2X HIGHWAY PASS XP" — sezon yok → yok; sezon 4 açılınca → var › karanlık seed vaat ettirmez; açılış ettirir|boş vaat kapısı — HXP çarpan etkinliği › Y1 · sezon YOKKEN "2X" duyurulmaz; turnuva ve kupa DURUR|boş vaat kapısı — HXP çarpan etkinliği › Y3 · karanlık doğmuş (active:false) sezon SAYILMAZ — açılış kararı verilmeden vaat yok|boş vaat kapısı — HXP çarpan etkinliği › Y4 · açık sezon var ama pencere etkinlikten ÖNCE bitiyor → gizli|boş vaat kapısı — HXP çarpan etkinliği › Y4b · açık sezon var ama etkinlik bittikten SONRA başlıyor → gizli|boş vaat kapısı — HXP çarpan etkinliği › Y5 · oyuncu için SEASON_ENABLED kapalıysa sezon olsa da gizli (HXP ona hiç yazılmaz)|
+K2    Tests:       4 failed, 26 passed, 30 total bekle=KIRMIZI sonuc=KIRMIZI     TUTTU
+      kural   : pencere kesişimi sorulmazsa etkinlikten önce biten/sonra başlayan sezon vaat ettirir
+      kirilan : S7 · "2X HIGHWAY PASS XP" — sezon yok → yok; sezon 4 açılınca → var › karanlık seed vaat ettirmez; açılış ettirir|boş vaat kapısı — HXP çarpan etkinliği › Y4 · açık sezon var ama pencere etkinlikten ÖNCE bitiyor → gizli|boş vaat kapısı — HXP çarpan etkinliği › Y4b · açık sezon var ama etkinlik bittikten SONRA başlıyor → gizli|boş vaat kapısı — HXP çarpan etkinliği › Y6 · RECENT: sezonla kesişmiş geçmiş "2X" kalır, sezonsuz dönen gizlenir|
+K3    Tests:       2 failed, 28 passed, 30 total bekle=KIRMIZI sonuc=KIRMIZI     TUTTU
+      kural   : karanlık (active:false) sezon sayılırsa açılış kararı verilmeden vaat edilir
+      kirilan : S7 · "2X HIGHWAY PASS XP" — sezon yok → yok; sezon 4 açılınca → var › karanlık seed vaat ettirmez; açılış ettirir|boş vaat kapısı — HXP çarpan etkinliği › Y3 · karanlık doğmuş (active:false) sezon SAYILMAZ — açılış kararı verilmeden vaat yok|
+K4    Tests:       1 failed, 29 passed, 30 total bekle=KIRMIZI sonuc=KIRMIZI     TUTTU
+      kural   : SEASON_ENABLED kapalı oyuncuya da vaat edilir (tickSeasonXp ona hiç yazmaz)
+      kirilan : boş vaat kapısı — HXP çarpan etkinliği › Y5 · oyuncu için SEASON_ENABLED kapalıysa sezon olsa da gizli (HXP ona hiç yazılmaz)|
+C1    Tests:       30 passed, 30 total         bekle=YESIL   sonuc=YESIL       TUTTU
+      kural   : KONTROL: eşdeğer yeniden yazım (VEYA'nın sırası) yasayı kırmaz
+      kirilan : —
+S1a   Tests:       1 failed, 29 passed, 30 total bekle=KIRMIZI sonuc=KIRMIZI     TUTTU
+      kural   : kuru koşu PLAN'da durmazsa (READ ONLY işlem yazımı Postgres'te düşürür)
+      kirilan : S1 · kuru koşu › PLAN döner, HİÇBİR satır yazmaz ve planı canlı S3 sayılarıyla basar|
+S1b   Tests:       1 failed, 29 passed, 30 total bekle=KIRMIZI sonuc=KIRMIZI     TUTTU
+      kural   : iki katman birden sökülürse kuru koşu sezonu GERÇEKTEN yazar
+      kirilan : S1 · kuru koşu › PLAN döner, HİÇBİR satır yazmaz ve planı canlı S3 sayılarıyla basar|
+S1c   Tests:       30 passed, 30 total         bekle=YESIL   sonuc=YESIL       TUTTU
+      kural   : KONTROL (iki katman): yalnız READ ONLY sökülürse PLAN dönüşü hâlâ yazmayı keser
+      kirilan : —
+S2    Tests:       7 failed, 23 passed, 30 total bekle=KIRMIZI sonuc=KIRMIZI     TUTTU
+      kural   : S3 zincir kuralı geri gelirse S4 2026-11-17'de biter — doğmadan ölü sezon
+      kirilan : O1 · açılış — çakışma › penceresi kesişen başka açık sezon varsa açılmaz|P1–P3 · premium yalnız satılabilir zincirle › P1 · zincir tamsa ilk koşuda anahtar yazılır → PREMIUM şerit görünür|S1 · kuru koşu › PLAN döner, HİÇBİR satır yazmaz ve planı canlı S3 sayılarıyla basar|S2–S6 · yazım, açılış, oyuncu yüzeyi, tekrar › S2 · pencere = koşu anı + 30 gün; S3 bitişine ZİNCİRLENMEZ; karanlık doğar|S2–S6 · yazım, açılış, oyuncu yüzeyi, tekrar › S4 · Free-first: açılış anahtarsız sezonu KABUL eder; ön kontrol yazmaz|S2–S6 · yazım, açılış, oyuncu yüzeyi, tekrar › S4/S5 · getSeasonHome: available, yalnız FREE şerit, premium satılamaz; tickSeasonXp sezon 4e yazar|
+S3    Tests:       7 failed, 23 passed, 30 total bekle=KIRMIZI sonuc=KIRMIZI     TUTTU
+      kural   : koşulsuz premiumPackKey (S3 kalıbı) premium şeridi ölü buton olarak açar
+      kirilan : P1–P3 · premium yalnız satılabilir zincirle › P2 · sonradan bağlama: kuru koşu yazmaz, --uygula YALNIZ anahtarı yazar|P1–P3 · premium yalnız satılabilir zincirle › P2b · sonradan bağlama da zincirsiz DURUR|S1 · kuru koşu › PLAN döner, HİÇBİR satır yazmaz ve planı canlı S3 sayılarıyla basar|S2–S6 · yazım, açılış, oyuncu yüzeyi, tekrar › S4 · Free-first: açılış anahtarsız sezonu KABUL eder; ön kontrol yazmaz|S2–S6 · yazım, açılış, oyuncu yüzeyi, tekrar › S4/S5 · getSeasonHome: available, yalnız FREE şerit, premium satılamaz; tickSeasonXp sezon 4e yazar|S2–S6 · yazım, açılış, oyuncu yüzeyi, tekrar › S6 · ikinci koşu no-op: ikinci sezon yok, pencere kaymaz, kademe/bayrak değişmez|
+S4    Tests:       1 failed, 29 passed, 30 total bekle=KIRMIZI sonuc=KIRMIZI     TUTTU
+      kural   : ikinci koşu pencereyi 'şimdi'ye kaydırırsa canlı sezonun süresi uzar/oynar
+      kirilan : S2–S6 · yazım, açılış, oyuncu yüzeyi, tekrar › S6 · ikinci koşu no-op: ikinci sezon yok, pencere kaymaz, kademe/bayrak değişmez|
+S5    Tests:       1 failed, 29 passed, 30 total bekle=KIRMIZI sonuc=KIRMIZI     TUTTU
+      kural   : katalogda olmayan item koduna ödül yazılır (claim'de sessizce hiçbir şey)
+      kirilan : D1–D4 · DURDU kapıları — hiçbir satır yazılmaz › D1 · katalogda olmayan item kodu|
+S6    Tests:       1 failed, 29 passed, 30 total bekle=KIRMIZI sonuc=KIRMIZI     TUTTU
+      kural   : bitmemiş sezon varken S4 'şimdi' başlar — iki sezon aynı pencerede
+      kirilan : D1–D4 · DURDU kapıları — hiçbir satır yazılmaz › D2 · bitmemiş başka bir sezon varken "şimdi" başlatılmaz|
+S7    Tests:       1 failed, 29 passed, 30 total bekle=KIRMIZI sonuc=KIRMIZI     TUTTU
+      kural   : eksik kaynak merdivenden yarım sezon doğar
+      kirilan : D1–D4 · DURDU kapıları — hiçbir satır yazılmaz › D3 · kaynak merdivende eksik kademe|
+S8    Tests:       2 failed, 28 passed, 30 total bekle=KIRMIZI sonuc=KIRMIZI     TUTTU
+      kural   : paketi olmayan premium anahtarı bağlanır (seed + sonradan bağlama)
+      kirilan : D1–D4 · DURDU kapıları — hiçbir satır yazılmaz › D4 · premium istendi ama zincir yok (paket/Apple ürünü)|P1–P3 · premium yalnız satılabilir zincirle › P2b · sonradan bağlama da zincirsiz DURUR|
+S9    Tests:       1 failed, 29 passed, 30 total bekle=KIRMIZI sonuc=KIRMIZI     TUTTU
+      kural   : başka sezonun premium anahtarı (season_3__premium_pass) kabul edilir
+      kirilan : argümanlar › bilinmeyen argüman, başka sezonun anahtarı ve boş ad HATA (sessiz kuru koşuya düşmez)|
+S10   Tests:       1 failed, 29 passed, 30 total bekle=KIRMIZI sonuc=KIRMIZI     TUTTU
+      kural   : yanlış yazılmış bayrak sessizce yutulur (ör. --uyguIa → fark ettirmeden kuru koşu)
+      kirilan : argümanlar › bilinmeyen argüman, başka sezonun anahtarı ve boş ad HATA (sessiz kuru koşuya düşmez)|
+A1    Tests:       6 failed, 24 passed, 30 total bekle=KIRMIZI sonuc=KIRMIZI     TUTTU
+      kural   : S3'ün 'premium satılabilir ŞART' kuralı geri gelirse Free-only S4 hiç açılamaz
+      kirilan : P1–P3 · premium yalnız satılabilir zincirle › P2 · sonradan bağlama: kuru koşu yazmaz, --uygula YALNIZ anahtarı yazar|P1–P3 · premium yalnız satılabilir zincirle › P2b · sonradan bağlama da zincirsiz DURUR|S2–S6 · yazım, açılış, oyuncu yüzeyi, tekrar › S4 · Free-first: açılış anahtarsız sezonu KABUL eder; ön kontrol yazmaz|S2–S6 · yazım, açılış, oyuncu yüzeyi, tekrar › S4/S5 · getSeasonHome: available, yalnız FREE şerit, premium satılamaz; tickSeasonXp sezon 4e yazar|S2–S6 · yazım, açılış, oyuncu yüzeyi, tekrar › S6 · ikinci koşu no-op: ikinci sezon yok, pencere kaymaz, kademe/bayrak değişmez|S7 · "2X HIGHWAY PASS XP" — sezon yok → yok; sezon 4 açılınca → var › karanlık seed vaat ettirmez; açılış ettirir|
+A2    Tests:       1 failed, 29 passed, 30 total bekle=KIRMIZI sonuc=KIRMIZI     TUTTU
+      kural   : anahtar varken zincir kırık sezon açılır — premium ölü buton
+      kirilan : P1–P3 · premium yalnız satılabilir zincirle › P3 · açılış: anahtar var ama paket pasifleşmiş → DURDU, bayrak kalkmaz|
+A3    Tests:       1 failed, 29 passed, 30 total bekle=KIRMIZI sonuc=KIRMIZI     TUTTU
+      kural   : penceresi kesişen ikinci açık sezonla açılır — ilerleme el değiştirir
+      kirilan : O1 · açılış — çakışma › penceresi kesişen başka açık sezon varsa açılmaz|
+A4    Tests:       1 failed, 29 passed, 30 total bekle=KIRMIZI sonuc=KIRMIZI     TUTTU
+      kural   : ön kontrol HAZIR'da durmazsa (READ ONLY işlem yazımı düşürür)
+      kirilan : S2–S6 · yazım, açılış, oyuncu yüzeyi, tekrar › S4 · Free-first: açılış anahtarsız sezonu KABUL eder; ön kontrol yazmaz|
+─────────────────────────────────────────────────────────────────────
+TUTTU     : 22
+KACIRDI   : 0
+ESLESMEDI : 0
+DERLENMEDI: 0
+GERİ YÜKLEME: hedef dosyalar commit'le birebir (git diff boş)
