@@ -507,25 +507,6 @@ export const closeActiveMission = async (data: unknown) => {
       }
 
       const { refund, craftedP1x } = kapanisHesabi(currentPos, currentPrice!, closeReason);
-      if (closeReason === ActiveMissionCloseReason.LIQUIDATION) {
-        // ═══ 20.48 — "İLK DÜŞÜŞ" ÇAPASI SUNUCUDA ═══════════════════════════
-        // iOS'ta `THE FIRST FALL` töreninin çapası CİHAZ YERELİYDİ: sil/yeniden
-        // kur ya da ikinci cihaz → oyuncuya "İLK DÜŞÜŞÜN" İKİNCİ KEZ deniyordu.
-        // Geçiş anını SUNUCU üretir (likidasyon burada olur, eşik yok), defter
-        // monotoniktir (`GREATEST`) ⇒ geri dönemez. iOS bunu girişte yerel
-        // aynasına TOHUMLAR; tören yereli okumaya devam eder (çevrimdışı susmaz).
-        // Non-fatal: kapanışın kendisi bundan ETKİLENMEZ.
-        try {
-          await yuksekSuIsaretiYaz(userId, 'ceremony.firstFall', '1', 'server');
-        } catch (e) {
-          logger.warn('toren.capasi.yazilamadi', {
-            userId,
-            anahtar: 'ceremony.firstFall',
-            sebep: e instanceof Error ? e.message : String(e),
-          });
-        }
-      }
-
       if (refund.gt(0)) {
         await depositFunds(
           tx,
@@ -629,6 +610,28 @@ export const closeActiveMission = async (data: unknown) => {
           templateKey: 'mission_failed',
           data: { symbol: sembolKisa(position.symbol), path: 'market' },
         });
+
+        // ═══ 20.48 — "İLK DÜŞÜŞ" ÇAPASI SUNUCUDA ═══════════════════════════
+        // iOS'ta `THE FIRST FALL` töreninin çapası CİHAZ YERELİYDİ: sil/yeniden
+        // kur ya da ikinci cihaz → oyuncuya "İLK DÜŞÜŞÜN" İKİNCİ KEZ deniyordu.
+        // Geçiş anını SUNUCU üretir (likidasyon burada olur, eşik yok), defter
+        // monotoniktir (`GREATEST`) ⇒ geri dönemez. iOS bunu girişte yerel
+        // aynasına TOHUMLAR; tören yereli okumaya devam eder (çevrimdışı susmaz).
+        //
+        // 🔴 KAPANIŞ COMMIT'LENDİKTEN SONRA (2026-12-03): bu yazım İKİNCİ bir
+        // bağlantı ister. Transaction'ın içindeyken aynı anda havuz boyu kadar
+        // likidasyon gelince her biri bir bağlantı tutup ikincisini bekliyordu:
+        // 12 likidasyonun 12'si 5 sn'de düştü, hiçbiri kapanmadı. Geri alınan
+        // likidasyon da çapayı yazmış kalıyordu.
+        try {
+          await yuksekSuIsaretiYaz(userId, 'ceremony.firstFall', '1', 'server');
+        } catch (e) {
+          logger.warn('toren.capasi.yazilamadi', {
+            userId,
+            anahtar: 'ceremony.firstFall',
+            sebep: e instanceof Error ? e.message : String(e),
+          });
+        }
       }
 
       // TP/SL kapanışı oyuncunun O AN verdiği bir karar DEĞİLDİR: uygulamayı
