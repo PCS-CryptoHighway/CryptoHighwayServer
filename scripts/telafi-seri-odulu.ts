@@ -116,54 +116,54 @@ async function dilimle<T, R>(liste: T[], boy: number, is: (dilim: T[]) => Promis
   return sonuc;
 }
 
-/** Salt OKUR. Hiçbir satır yazmaz. */
+/**
+ * Salt OKUR — veritabanı da ZORLAR: okumalar tek işlemde, işlemin ilk ifadesi
+ * `SET TRANSACTION READ ONLY` (canlı okuma kuralı). Kuru koşunun yazamadığı
+ * yalnız koşulla değil yapıyla da garantidir.
+ */
 export async function telafiPlaniCikar(opts: { bas: Date; bit: Date }): Promise<TelafiPlani> {
   const bas = utcGece(opts.bas);
   const bit = utcGece(opts.bit);
-  const zincirliGunler = await prisma.lfaLeaderboard.findMany({
-    where: { periodType: 'DAILY', periodStart: { gte: bas, lt: bit }, playCount: { gte: 1 } },
-    select: { userId: true, periodStart: true },
-    orderBy: [{ periodStart: 'asc' }, { userId: 'asc' }],
-  });
-  const kimlikler = [...new Set(zincirliGunler.map(z => z.userId))];
-  const anahtarlar = zincirliGunler.flatMap(z => {
-    const g = gunMetni(utcGece(z.periodStart));
-    return [asilAnahtar(z.userId, g), telafiAnahtari(z.userId, g)];
-  });
-  const mevcutAnahtarlar = new Set(
-    (
-      await dilimle(anahtarlar, 500, dilim =>
-        prisma.economyMutation.findMany({ where: { idempotencyKey: { in: dilim } }, select: { idempotencyKey: true } }),
-      )
-    ).map(m => m.idempotencyKey),
-  );
-  const kullanicilar = new Map(
-    (
-      await dilimle(kimlikler, 500, dilim =>
-        prisma.user.findMany({
+  const veri = await prisma.$transaction(
+    async tx => {
+      await tx.$executeRawUnsafe('SET TRANSACTION READ ONLY');
+      const zincirliGunler = await tx.lfaLeaderboard.findMany({
+        where: { periodType: 'DAILY', periodStart: { gte: bas, lt: bit }, playCount: { gte: 1 } },
+        select: { userId: true, periodStart: true },
+        orderBy: [{ periodStart: 'asc' }, { userId: 'asc' }],
+      });
+      const kimlikler = [...new Set(zincirliGunler.map(z => z.userId))];
+      const anahtarlar = zincirliGunler.flatMap(z => {
+        const g = gunMetni(utcGece(z.periodStart));
+        return [asilAnahtar(z.userId, g), telafiAnahtari(z.userId, g)];
+      });
+      const mevcutAnahtarlar = await dilimle(anahtarlar, 500, dilim =>
+        tx.economyMutation.findMany({ where: { idempotencyKey: { in: dilim } }, select: { idempotencyKey: true } }),
+      );
+      const kullanicilar = await dilimle(kimlikler, 500, dilim =>
+        tx.user.findMany({
           where: { id: { in: dilim } },
           select: { id: true, isBot: true, isGuest: true, linkedAt: true, isVerified: true },
         }),
-      )
-    ).map(u => [u.id, u]),
-  );
-  const ilerlemeler = new Map(
-    (
-      await dilimle(kimlikler, 500, dilim =>
-        prisma.userMissionProgress.findMany({
+      );
+      const ilerlemeler = await dilimle(kimlikler, 500, dilim =>
+        tx.userMissionProgress.findMany({
           where: { userId: { in: dilim } },
           select: { userId: true, currentStreak: true, lastActiveDate: true },
         }),
-      )
-    ).map(p => [p.userId, p]),
+      );
+      const cekirdekler = await dilimle(kimlikler, 500, dilim =>
+        tx.memoryCore.findMany({ where: { userId: { in: dilim } }, select: { userId: true } }),
+      );
+      return { zincirliGunler, mevcutAnahtarlar, kullanicilar, ilerlemeler, cekirdekler };
+    },
+    { timeout: 120000, maxWait: 20000 },
   );
-  const cekirdekli = new Set(
-    (
-      await dilimle(kimlikler, 500, dilim =>
-        prisma.memoryCore.findMany({ where: { userId: { in: dilim } }, select: { userId: true } }),
-      )
-    ).map(m => m.userId),
-  );
+  const zincirliGunler = veri.zincirliGunler;
+  const mevcutAnahtarlar = new Set(veri.mevcutAnahtarlar.map(m => m.idempotencyKey));
+  const kullanicilar = new Map(veri.kullanicilar.map(u => [u.id, u]));
+  const ilerlemeler = new Map(veri.ilerlemeler.map(p => [p.userId, p]));
+  const cekirdekli = new Set(veri.cekirdekler.map(m => m.userId));
 
   const adaylar: TelafiAdayi[] = [];
   const atlananlar: TelafiPlani['atlananlar'] = [];

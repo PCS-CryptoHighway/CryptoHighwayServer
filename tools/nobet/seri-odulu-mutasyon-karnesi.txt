@@ -2,55 +2,55 @@ GÜNLÜK SERİ P1X'İ — MUTASYON KARNESİ (2026-12-03, kol S-seri)
 Süitler: tests/mission/seri-odulu-ilk-yurutme.test.ts · tests/scripts/telafi-seri-odulu.test.ts
 
 ✅ M1 · R1 eski kural: 'ilk zincir' lastActiveDate'ten okunur (REACTION günü kapatır) → KIRMIZI · Tests:       4 failed, 5 passed, 9 total
-      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (13 ms)
-      ✕ 🔴 S1b birden çok REACTION önce gelse de ilk EXECUTE ödenir (sinyal + elle kapatm
-      ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (10 
-      ✕ 🔴 S5 MİSAFİR (rewardEligible=false): REACTION → EXECUTE ödemez, seri ilerler (9 
-✅ M2 · R1 sayaç sökülür: bugüne ait HERHANGİ bir kayıt (REACTION dahil) günü kapatır → KIRMIZI · Tests:       4 failed, 5 passed, 9 total
-      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (15 ms)
-      ✕ 🔴 S1b birden çok REACTION önce gelse de ilk EXECUTE ödenir (sinyal + elle kapatm
-      ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (10 
-      ✕ 🔴 S5 MİSAFİR (rewardEligible=false): REACTION → EXECUTE ödemez, seri ilerler (10
-✅ M3 · R1 eski kod (taban commit): dosyanın tamamı düzeltmeden önceki hâli → KIRMIZI · Tests:       5 failed, 4 passed, 9 total
-      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (11 ms)
+      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (10 ms)
       ✕ 🔴 S1b birden çok REACTION önce gelse de ilk EXECUTE ödenir (sinyal + elle kapatm
       ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (9 m
+      ✕ 🔴 S5 MİSAFİR (rewardEligible=false): REACTION → EXECUTE ödemez, seri ilerler (8 
+✅ M2 · R1 sayaç sökülür: bugüne ait HERHANGİ bir kayıt (REACTION dahil) günü kapatır → KIRMIZI · Tests:       4 failed, 5 passed, 9 total
+      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (12 ms)
+      ✕ 🔴 S1b birden çok REACTION önce gelse de ilk EXECUTE ödenir (sinyal + elle kapatm
+      ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (9 m
+      ✕ 🔴 S5 MİSAFİR (rewardEligible=false): REACTION → EXECUTE ödemez, seri ilerler (8 
+✅ M3 · R1 eski kod (taban commit): dosyanın tamamı düzeltmeden önceki hâli → KIRMIZI · Tests:       5 failed, 4 passed, 9 total
+      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (14 ms)
+      ✕ 🔴 S1b birden çok REACTION önce gelse de ilk EXECUTE ödenir (sinyal + elle kapatm
+      ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (14 
       ✕ 🔴 S5 MİSAFİR (rewardEligible=false): REACTION → EXECUTE ödemez, seri ilerler (9 
-      ✕ 🔴 S6 idempotencyKey çifte ödemeyi keser — replay cevabı da "0" der (9 ms)
+      ✕ 🔴 S6 idempotencyKey çifte ödemeyi keser — replay cevabı da "0" der (13 ms)
 ✅ M4 · R2 sayaç kapısı sökülür: her EXECUTE 'ilk' sayılır → KIRMIZI · Tests:       3 failed, 6 passed, 9 total
-      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (23 ms)
-      ✕ 🔴 S2 EXECUTE → REACTION → EXECUTE (aynı gün): ödül BİR kez (19 ms)
-      ✕ 🔴 S3 EXECUTE → EXECUTE (aynı gün): ödül BİR kez, ikinci zincir "ilk" değil (15 m
+      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (25 ms)
+      ✕ 🔴 S2 EXECUTE → REACTION → EXECUTE (aynı gün): ödül BİR kez (23 ms)
+      ✕ 🔴 S3 EXECUTE → EXECUTE (aynı gün): ödül BİR kez, ikinci zincir "ilk" değil (18 m
 ✅ M5 · R2 eşik kayar: ikinci zincir de 'ilk' sayılır → KIRMIZI · Tests:       3 failed, 6 passed, 9 total
-      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (21 ms)
-      ✕ 🔴 S2 EXECUTE → REACTION → EXECUTE (aynı gün): ödül BİR kez (19 ms)
-      ✕ 🔴 S3 EXECUTE → EXECUTE (aynı gün): ödül BİR kez, ikinci zincir "ilk" değil (14 m
+      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (27 ms)
+      ✕ 🔴 S2 EXECUTE → REACTION → EXECUTE (aynı gün): ödül BİR kez (20 ms)
+      ✕ 🔴 S3 EXECUTE → EXECUTE (aynı gün): ödül BİR kez, ikinci zincir "ilk" değil (16 m
 ✅ M6 · R3 tarih sökülür: dünün sayacı bugünü kapatır → KIRMIZI · Tests:       1 failed, 8 passed, 9 total
-      ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (18 
-✅ M7 · R3 anahtar günü kaybeder: ömürde bir ödül → KIRMIZI · Tests:       5 failed, 4 passed, 9 total
-      ✕ 🔴 VAKUM KORUMASI: sahte saat gerçekten günü belirliyor (70 ms)
-      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (24 ms)
       ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (22 
-      ✕ 🔴 S6 idempotencyKey çifte ödemeyi keser — replay cevabı da "0" der (9 ms)
+✅ M7 · R3 anahtar günü kaybeder: ömürde bir ödül → KIRMIZI · Tests:       5 failed, 4 passed, 9 total
+      ✕ 🔴 VAKUM KORUMASI: sahte saat gerçekten günü belirliyor (35 ms)
+      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (20 ms)
+      ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (16 
+      ✕ 🔴 S6 idempotencyKey çifte ödemeyi keser — replay cevabı da "0" der (8 ms)
       ✕ S7 seri sayacı değişmedi: REACTION → EXECUTE aynı gün seriyi BİR kez artırır, zi
 ✅ M8 · R4 uygunluk kapısı sökülür: misafire de ödenir → KIRMIZI · Tests:       1 failed, 8 passed, 9 total
-      ✕ 🔴 S5 MİSAFİR (rewardEligible=false): REACTION → EXECUTE ödemez, seri ilerler (13
+      ✕ 🔴 S5 MİSAFİR (rewardEligible=false): REACTION → EXECUTE ödemez, seri ilerler (9 
 ✅ M9 · R4 uygunluk ters: misafire ödenir, bağlı hesaba ödenmez → KIRMIZI · Tests:       8 failed, 1 passed, 9 total
-      ✕ 🔴 VAKUM KORUMASI: sahte saat gerçekten günü belirliyor (47 ms)
-      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (17 ms)
+      ✕ 🔴 VAKUM KORUMASI: sahte saat gerçekten günü belirliyor (42 ms)
+      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (14 ms)
       ✕ 🔴 S1b birden çok REACTION önce gelse de ilk EXECUTE ödenir (sinyal + elle kapatm
-      ✕ 🔴 S2 EXECUTE → REACTION → EXECUTE (aynı gün): ödül BİR kez (8 ms)
-      ✕ 🔴 S3 EXECUTE → EXECUTE (aynı gün): ödül BİR kez, ikinci zincir "ilk" değil (9 ms
-      ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (8 m
-      ✕ 🔴 S5 MİSAFİR (rewardEligible=false): REACTION → EXECUTE ödemez, seri ilerler (21
+      ✕ 🔴 S2 EXECUTE → REACTION → EXECUTE (aynı gün): ödül BİR kez (7 ms)
+      ✕ 🔴 S3 EXECUTE → EXECUTE (aynı gün): ödül BİR kez, ikinci zincir "ilk" değil (11 m
+      ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (9 m
+      ✕ 🔴 S5 MİSAFİR (rewardEligible=false): REACTION → EXECUTE ödemez, seri ilerler (15
       ✕ S7 seri sayacı değişmedi: REACTION → EXECUTE aynı gün seriyi BİR kez artırır, zi
 ✅ M10 · R5 replay sıfırlaması sökülür: ödenmeyen para '+N' diye söylenir → KIRMIZI · Tests:       1 failed, 8 passed, 9 total
-      ✕ 🔴 S6 idempotencyKey çifte ödemeyi keser — replay cevabı da "0" der (8 ms)
+      ✕ 🔴 S6 idempotencyKey çifte ödemeyi keser — replay cevabı da "0" der (11 ms)
 ✅ M11 · R5 anahtar biçimi kayar: önceki ödeme tanınmaz, ikinci kez ödenir → KIRMIZI · Tests:       4 failed, 5 passed, 9 total
-      ✕ 🔴 VAKUM KORUMASI: sahte saat gerçekten günü belirliyor (60 ms)
-      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (23 ms)
-      ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (30 
-      ✕ 🔴 S6 idempotencyKey çifte ödemeyi keser — replay cevabı da "0" der (8 ms)
+      ✕ 🔴 VAKUM KORUMASI: sahte saat gerçekten günü belirliyor (57 ms)
+      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (24 ms)
+      ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (39 
+      ✕ 🔴 S6 idempotencyKey çifte ödemeyi keser — replay cevabı da "0" der (12 ms)
 ✅ T1 · RT1 kuru koşu kapısı sökülür: her koşu yazar → KIRMIZI · Tests:       2 failed, 1 passed, 3 total
       ✕ 🔴 T1+T2+T3 KURU KOŞU (varsayılan): adaylar ve sebepler doğru, TEK satır yazılmaz
       ✕ 🔴 T4 --uygula: aday başına BİR ödeme, telafi anahtarıyla, asıl ödülün türü/havuz
