@@ -405,6 +405,21 @@ describe('DeploymentWorker — LIMIT emri otomatik dolumu', () => {
     expect(mockedNotify).toHaveBeenCalledWith(
       expect.objectContaining({ templateKey: 'trade_order_filled', userId: u }),
     );
+    // C-notifications-2 (onarım S-bildirim, 2026-12-03): yükün ŞEKLİ de
+    // çivili — sembol taban kodu (`T0003USDT` → `T0003`), fiyat cihaz diline
+    // göre çözülen YEREL HARİTASI. Bu yolun başka davranış testi yoktu;
+    // `fiyatYerel(filled)['en-US']` gibi tek dile indiren kuyruk burada da
+    // KIRMIZI (yapısal ikizi: tests/notification/bildirim-bicimi.test.ts ⑥).
+    // Süzgeç `userId`le: worker TÜM bekleyen emirleri yükler ve fiyat taklidi
+    // sembole bakmaz — önceki testin PENDING emri de bu tick'te dolar (ölçüldü).
+    const dolum = mockedNotify.mock.calls
+      .map(c => c[0] as { userId: string; templateKey: string; data: Record<string, unknown> })
+      .filter(y => y.templateKey === 'trade_order_filled' && y.userId === u);
+    expect(dolum).toHaveLength(1);
+    expect(dolum[0].data).toMatchObject({
+      symbol: SYMBOL.replace(/USDT$/, ''),
+      price: { 'tr-TR': '105,00', 'en-US': '105.00' },
+    });
   });
 
   /* ── SÖZLÜK KAPISI — `orderDictionary(ord)` çağrı yerinin TEK testi ────── */

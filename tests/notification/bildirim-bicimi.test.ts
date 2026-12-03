@@ -26,6 +26,10 @@
  *  ⑥ YAPISAL: `src/` içinde trade/likidasyon bildirimi gönderen HER blok
  *     sembolü `sembolKisa`, fiyatı `fiyatYerel` ile verir; `.toFixed(` YOK.
  *     Blok sayısı çivili (6) — bir gönderici eklenir ya da kaybolursa kırmızı.
+ *     Değer çağrının KAPANDIĞI yerde biter (onarım 2026-12-03): kuyruk
+ *     (`fiyatYerel(x)['en-US']` gibi fiyatı tek dile indiren) KIRMIZI.
+ *     Davranış ikizleri: `bildirim-kapanis-davranis.test.ts` (elle + toplu
+ *     kapanış) · `leverage.worker-flow` "dolum bildirimi" · `tpsl.economy`.
  *
  * ⚠ SAF TEST — DB/Redis yok; `npm run test:izole` yine de kendi kutusunu açar.
  */
@@ -279,6 +283,32 @@ function veriBloklari(rel: string): Blok[] {
   return [...bloklar.values()].map(metin => ({ dosya: rel, metin }));
 }
 
+/**
+ * `alan: fn(…)` satırında `fn` çağrısının KAPANDIĞI yerden sonra kalan kuyruk
+ * (parantez dengesiyle). Değer `fn(` ile başlamıyorsa ya da çağrı satırda
+ * kapanmıyorsa `null`.
+ *
+ * 🔴 ÇAPA (onarım 2026-12-03 — şüpheci inceleme): ilk sürüm yalnız satırın
+ * `fiyatYerel(` ile BAŞLADIĞINA bakıyordu; fiyatı tek dile indiren
+ * `fiyatYerel(x)['en-US']` elle kapanış · toplu kapanış · emir dolumu
+ * bloklarında YEŞİL kalıyordu (bu üç yolun o gün davranış süiti yoktu).
+ * Artık değer çağrının kapanışında BİTMELİ: kuyruk boş ya da `,` / `}` ile
+ * başlar (`KUYRUK_TEMIZ`).
+ */
+function cagriKuyrugu(satir: string, alan: string, fn: string): string | null {
+  const m = satir.match(new RegExp(`\\b${alan}:\\s*`));
+  if (!m) return null;
+  const bas = m.index! + m[0].length;
+  if (!satir.startsWith(`${fn}(`, bas)) return null;
+  let derinlik = 0;
+  for (let i = bas + fn.length; i < satir.length; i++) {
+    if (satir[i] === '(') derinlik++;
+    else if (satir[i] === ')' && --derinlik === 0) return satir.slice(i + 1);
+  }
+  return null;
+}
+const KUYRUK_TEMIZ = /^\s*(?:[,}]|$)/;
+
 const GONDERICILER = [
   'src/features/leverage/activeMission/activeMission.service.ts',
   'src/features/leverage/deployment/deployment.service.ts',
@@ -308,15 +338,18 @@ describe('⑥ YAPISAL — her trade/likidasyon bildirimi yardımcıdan geçer', 
     ]);
   });
 
-  it('🔴 sembol HER blokta `sembolKisa(` ile', () => {
+  it('🔴 sembol HER blokta TEK `sembolKisa(…)` çağrısı — kuyruk yok', () => {
     for (const b of bloklar) {
-      const satirlar = b.metin.match(/\bsymbol:[^\n,}]*/g) ?? [];
+      const satirlar = b.metin.match(/\bsymbol:[^\n]*/g) ?? [];
       expect(`${b.dosya}: ${satirlar.length}`).toBe(`${b.dosya}: 1`);
-      expect(`${b.dosya}: ${satirlar[0]}`).toMatch(/symbol:\s*sembolKisa\(/);
+      const kuyruk = cagriKuyrugu(satirlar[0] ?? '', 'symbol', 'sembolKisa');
+      expect(`${b.dosya}: ${satirlar[0]} → ${kuyruk !== null && KUYRUK_TEMIZ.test(kuyruk)}`).toBe(
+        `${b.dosya}: ${satirlar[0]} → true`,
+      );
     }
   });
 
-  it('🔴 fiyat ve seviye `fiyatYerel(` ile — ham `.toFixed(` hiçbir blokta YOK', () => {
+  it('🔴 fiyat ve seviye TEK `fiyatYerel(…)` çağrısı (kuyruk yok) — ham `.toFixed(` hiçbir blokta YOK', () => {
     let fiyatli = 0;
     let seviyeli = 0;
     for (const b of bloklar) {
@@ -326,7 +359,10 @@ describe('⑥ YAPISAL — her trade/likidasyon bildirimi yardımcıdan geçer', 
         if (!m) continue;
         if (alan === 'price') fiyatli++;
         else seviyeli++;
-        expect(`${b.dosya}: ${m[0]}`).toMatch(new RegExp(`${alan}:\\s*fiyatYerel\\(`));
+        const kuyruk = cagriKuyrugu(m[0], alan, 'fiyatYerel');
+        expect(`${b.dosya}: ${m[0]} → ${kuyruk !== null && KUYRUK_TEMIZ.test(kuyruk)}`).toBe(
+          `${b.dosya}: ${m[0]} → true`,
+        );
       }
     }
     // Fiyat taşıyan dört blok: tekil kapanış · toplu kapanış · TP/SL · dolum.
