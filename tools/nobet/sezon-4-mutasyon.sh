@@ -186,6 +186,15 @@ ESKI='  if (acik.length > 0) {'
 YENI='  if (false) {'
 kos "S6" "KIRMIZI" "bitmemiş sezon varken S4 'şimdi' başlar — iki sezon aynı pencerede" "$SEED"
 
+# ── ONARIM #3 (inceleme, düşük): "bitmemiş" = ileride başlayacak SCHEDULED sezon da ──
+ESKI="    where: { status: { not: 'ENDED' }, endsAt: { gt: s.simdi } },"
+YENI="    where: { status: 'ACTIVE', endsAt: { gt: s.simdi } },"
+kos "S6b" "KIRMIZI" "yalnız ACTIVE sezon sayılırsa önceden seed'lenmiş SCHEDULED ardılla S4 aynı takvimde yarışır" "$SEED"
+
+ESKI="    where: { status: { not: 'ENDED' }, endsAt: { gt: s.simdi } },"
+YENI="    where: { status: { not: 'ENDED' }, endsAt: { gt: s.simdi }, startsAt: { lte: s.simdi } },"
+kos "S6c" "KIRMIZI" "'bitmemiş' 'şu an pencerede'ye daralırsa ileride başlayacak sezon görünmez" "$SEED"
+
 ESKI='  if (eksikKademe.length > 0 || yabanci.length > 0) {'
 YENI='  if (false) {'
 kos "S7" "KIRMIZI" "eksik kaynak merdivenden yarım sezon doğar" "$SEED"

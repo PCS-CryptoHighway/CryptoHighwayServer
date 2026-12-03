@@ -16,7 +16,8 @@
  *  S6 TEKRAR    ikinci koşu no-op: ikinci sezon yok, pencere kaymaz, kademe değişmez.
  *  S7 VAAT      "2X HIGHWAY PASS XP" sezon yokken/karanlıkken takvimde yok, açılınca var.
  *  D1–D4        item eksik · açık sezon var · kaynak merdiven eksik · premium zinciri
- *               yok → DURDU ve HİÇBİR satır yazılmaz.
+ *               yok → DURDU ve HİÇBİR satır yazılmaz. D2b: "bitmemiş" ileride
+ *               başlayacak SCHEDULED sezonu da kapsar (onarım #3).
  *  P1–P3        premium yalnız satılabilir zincirle: ilk koşuda ya da sonradan;
  *               açılışta zincir kırıksa DURDU.
  *  O1           açılış: penceresi kesişen başka açık sezon varsa DURDU.
@@ -388,6 +389,26 @@ describe('D1–D4 · DURDU kapıları — hiçbir satır yazılmaz', () => {
     const r = await sezon4Kur(secenek({ uygula: true }));
     expect(r.durum).toBe('DURDU');
     expect(await s4()).toBeNull();
+  });
+
+  it('D2b · ileride başlayacak (SCHEDULED, henüz başlamamış) bir sezon varken de "şimdi" başlatılmaz', async () => {
+    // Kural "bitmemiş" der, "şu an açık" değil: önceden seed'lenmiş bir ardıl S4'le
+    // aynı takvimde yarışırdı (devirde ikisi birden ACTIVE olur, ilerleme el değiştirir).
+    await prisma.seasonDefinition.create({
+      data: {
+        code: 'season_planli',
+        title: 'HIGHWAY PASS — PLANLI',
+        status: 'SCHEDULED',
+        active: false,
+        startsAt: new Date(SIMDI.getTime() + 10 * GUN),
+        endsAt: new Date(SIMDI.getTime() + 40 * GUN),
+      },
+    });
+    const r = await sezon4Kur(secenek({ uygula: true }));
+    expect(r.durum).toBe('DURDU');
+    expect(r.satirlar.join('\n')).toContain('season_planli');
+    expect(await s4()).toBeNull();
+    expect(await prisma.seasonRewardTier.count()).toBe(S3.kademeler.length); // yalnız kaynak
   });
 
   it('D3 · kaynak merdivende eksik kademe', async () => {
