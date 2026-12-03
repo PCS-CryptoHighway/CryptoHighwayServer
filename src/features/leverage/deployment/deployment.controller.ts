@@ -10,6 +10,7 @@ import {
   sideSemanticsFromHeader,
   withSideFields,
 } from '../sanitize-side';
+import { acilanPozisyonSatiri } from './acilan-pozisyon';
 
 const INTERNAL_FIELDS = [
   'powerMultiplier',
@@ -65,7 +66,13 @@ export const createOrderHandler = async (req: AuthRequest, res: Response, next: 
       sideSemantics,
     };
     const result = await createOrder(command);
-    res.status(201).json({ data: sanitizeDeployment(result) });
+    // TH-4 (b) — dolan emrin açtığı pozisyon, `/active-intel` satırıyla AYNI
+    // şekilde, `data.position` EK alanı olarak. Emrin alanları DEĞİŞMEZ
+    // (geriye uyumlu: 1.3 `data`yı AnyCodable okur, 1.3.1 adayı
+    // `data.position`ı zaten tanıyor). Pozisyon yoksa alan HİÇ yazılmaz.
+    const position = await acilanPozisyonSatiri(result, userId);
+    const data = sanitizeDeployment(result);
+    res.status(201).json({ data: position ? { ...data, position } : data });
   } catch (error) {
     next(error);
   }

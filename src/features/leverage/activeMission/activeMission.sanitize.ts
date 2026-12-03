@@ -3,11 +3,11 @@
  *
  * `GET /active-intel` listesinin her satırı ve `POST /active-intel/:id/close`
  * cevabı bu fonksiyondan geçer. `activeMission.controller.ts`'in içindeydi;
- * davranışı DEĞİŞMEDEN buraya taşındı, çünkü başka bir çıkışın da AYNI
- * satırı basması gerekiyor (TH-4 b: açılış cevabındaki pozisyon). Kopya
- * şekillendirici YASAK: iki ayrı kopya "aynı satır" sözünü ilk değişiklikte
- * ayrıştırırdı (emsal: `sanitize-side.ts` — "10 ayrı kopya bu hatayı 3,5 ay
- * yaşattı").
+ * davranışı DEĞİŞMEDEN buraya taşındı, çünkü ÜÇÜNCÜ bir çıkış da AYNI
+ * satırı basıyor: `POST /processing-queue` açılış cevabındaki `position`
+ * alanı (TH-4 b — `deployment/acilan-pozisyon.ts`). Kopya şekillendirici
+ * YASAK: iki ayrı kopya "aynı satır" sözünü ilk değişiklikte ayrıştırırdı
+ * (emsal: `sanitize-side.ts` — "10 ayrı kopya bu hatayı 3,5 ay yaşattı").
  */
 import { computeTpSlBand, toWireBand } from './tp-sl.band';
 import { withSideFields } from '../sanitize-side';

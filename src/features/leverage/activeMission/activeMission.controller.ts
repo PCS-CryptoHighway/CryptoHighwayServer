@@ -15,7 +15,8 @@ import { validate } from '../../../utils/validate';
 import { DeploymentSource } from '@prisma/client';
 import { harvestOpenProfits, previewHarvestOpenProfits } from './activeMission.service';
 // Pozisyon satırının tel şekli TEK yerde (`activeMission.sanitize.ts`) —
-// davranışı değişmeden buradan taşındı; liste ve kapanış cevabı oradan geçer.
+// davranışı değişmeden buradan taşındı; liste, kapanış ve açılış cevabındaki
+// `position` (`deployment/acilan-pozisyon.ts`) oradan geçer.
 import { sanitizeMission, sanitizeMissions } from './activeMission.sanitize';
 
 export const closePositionHandler = async (req: AuthRequest, res: Response, next: NextFunction) => {
