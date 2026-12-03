@@ -1,0 +1,56 @@
+✅ F1 · eski kod: iletici hep 'faz kapalı' der → KIRMIZI · Tests:       5 failed, 1 passed, 6 total
+      ✕ 🔴 F1 ateş turu: faz boyunca 38 kare "açık", faz bitince ilk kare "kapa
+      ✕ 🔴 F2 combo düşüşü: faz sürerken "açık", bitince "kapalı"; combo 0 olan
+      ✕ 🔴 F3 "yük söndü" yayını fazı kapatmaz (7 ms)
+      ✕ 🔴 F5 iletici ile bağlantı anı her sınırda aynı cevabı verir (24 ms)
+      ✕ F6 karenin kalanı aynı; ek Redis turu yok (ateş · sönüş · düşüş) (6 ms
+✅ F2 · iletici bayrağı kendi hesabıyla üretir (sınırda bağlantı anından ayrışır) → KIRMIZI · Tests:       2 failed, 4 passed, 6 total
+      ✕ 🔴 F1 ateş turu: faz boyunca 38 kare "açık", faz bitince ilk kare "kapa
+      ✕ 🔴 F5 iletici ile bağlantı anı her sınırda aynı cevabı verir (24 ms)
+✅ F3 · ateş turu alanı yayınlamaz → KIRMIZI · Tests:       3 failed, 3 passed, 6 total
+      ✕ 🔴 F1 ateş turu: faz boyunca 38 kare "açık", faz bitince ilk kare "kapa
+      ✕ 🔴 F5 iletici ile bağlantı anı her sınırda aynı cevabı verir (26 ms)
+      ✕ F6 karenin kalanı aynı; ek Redis turu yok (ateş · sönüş · düşüş) (7 ms
+✅ F4 · ek Redis turu açılır → KIRMIZI · Tests:       1 failed, 5 passed, 6 total
+      ✕ F6 karenin kalanı aynı; ek Redis turu yok (ateş · sönüş · düşüş) (8 ms
+✅ F5 · 'yük söndü' yayını fazı kapatır → KIRMIZI · Tests:       1 failed, 5 passed, 6 total
+      ✕ 🔴 F3 "yük söndü" yayını fazı kapatmaz (8 ms)
+✅ F6 · combo düşüşü fazı kapatır → KIRMIZI · Tests:       1 failed, 5 passed, 6 total
+      ✕ 🔴 F2 combo düşüşü: faz sürerken "açık", bitince "kapalı"; combo 0 olan
+✅ F7 · combo 0 olan son yayın bayrağı açık bırakır → KIRMIZI · Tests:       1 failed, 5 passed, 6 total
+      ✕ 🔴 F2 combo düşüşü: faz sürerken "açık", bitince "kapalı"; combo 0 olan
+✅ F8 · faz hiç bitmez → KIRMIZI · Tests:       2 failed, 4 passed, 6 total
+      ✕ 🔴 F1 ateş turu: faz boyunca 38 kare "açık", faz bitince ilk kare "kapa
+      ✕ 🔴 F5 iletici ile bağlantı anı her sınırda aynı cevabı verir (19 ms)
+✅ F9 · alanı olmayan eski yayın 'açık' sayılır → KIRMIZI · Tests:       1 failed, 5 passed, 6 total
+      ✕ F4 eski biçimli yayın (alan yok) "kapalı" kalır (8 ms)
+✅ S1 · eski kod: önce sinyal gelince 46 → 47 → KIRMIZI · Tests:       1 failed, 9 passed, 10 total
+      ✕ 🔴 S8 KIRIK SERİ: önce sinyal de gelse LFA da gelse satır AYNI — eski z
+✅ S2 · kırılma sayacı hiç sıfırlamaz → KIRMIZI · Tests:       1 failed, 9 passed, 10 total
+      ✕ 🔴 S8 KIRIK SERİ: önce sinyal de gelse LFA da gelse satır AYNI — eski z
+✅ S3 · sinyal KIRILMAMIŞ serinin sayacını da siler → KIRMIZI · Tests:       2 failed, 8 passed, 10 total
+      ✕ S7 seri sayacı değişmedi: REACTION → EXECUTE aynı gün seriyi BİR kez a
+      ✕ 🔴 S8 KIRIK SERİ: önce sinyal de gelse LFA da gelse satır AYNI — eski z
+✅ S4 · sinyal zincir sayılır → KIRMIZI · Tests:       2 failed, 8 passed, 10 total
+      ✕ S7 seri sayacı değişmedi: REACTION → EXECUTE aynı gün seriyi BİR kez a
+      ✕ 🔴 S8 KIRIK SERİ: önce sinyal de gelse LFA da gelse satır AYNI — eski z
+✅ S5 · rekor da silinir → KIRMIZI · Tests:       1 failed, 9 passed, 10 total
+      ✕ 🔴 S8 KIRIK SERİ: önce sinyal de gelse LFA da gelse satır AYNI — eski z
+✅ Y1 · eski kod: açıklama '-0.19%' → KIRMIZI · Tests:       2 failed, 18 passed, 20 total
+      ✕ 🔴 TR metin -%20,00 · +%0,20 · %0,00 yazar; İngilizce metin değişmedi (
+      ✕ 🔴 canlı sayım betiği: eski biçimi sayar, yeni biçimi saymaz, yazamaz (
+✅ Y2 · eski kod: gerekçe '-0.19%' → KIRMIZI · Tests:       2 failed, 18 passed, 20 total
+      ✕ 🔴 TR metin -%20,00 · +%0,20 · %0,00 yazar; İngilizce metin değişmedi (
+      ✕ 🔴 canlı sayım betiği: eski biçimi sayar, yeni biçimi saymaz, yazamaz (
+✅ Y3 · işaret yanlış yerde: '%-0,19' → KIRMIZI · Tests:       1 failed, 19 passed, 20 total
+      ✕ 🔴 TR metin -%20,00 · +%0,20 · %0,00 yazar; İngilizce metin değişmedi (
+✅ Y4 · eksi sıfır: '-%0,00' → KIRMIZI · Tests:       1 failed, 19 passed, 20 total
+      ✕ 🔴 TR metin -%20,00 · +%0,20 · %0,00 yazar; İngilizce metin değişmedi (
+✅ Y5 · sayım betiği ters biçimi sayar → KIRMIZI · Tests:       1 failed, 19 passed, 20 total
+      ✕ 🔴 canlı sayım betiği: eski biçimi sayar, yeni biçimi saymaz, yazamaz (
+✅ Y6 · sayım işlemi yazılabilir → KIRMIZI · Tests:       1 failed, 19 passed, 20 total
+      ✕ 🔴 canlı sayım betiği: eski biçimi sayar, yeni biçimi saymaz, yazamaz (
+✅ K1 · KONTROL (yalnız yorum) → YEŞİL · Tests:       6 passed, 6 total
+✅ K2 · KONTROL (yalnız yorum) → YEŞİL · Tests:       10 passed, 10 total
+✅ K3 · KONTROL (yalnız yorum) → YEŞİL · Tests:       20 passed, 20 total
+KARNE: 23 beklenen · 0 beklenmeyen
