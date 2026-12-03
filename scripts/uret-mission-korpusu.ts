@@ -49,8 +49,9 @@
  * ═══ DİL ═════════════════════════════════════════════════════════════════
  * EN kanonik `description`/`reasoning`; TR paritesi `ContentTranslation`
  * (entityType MISSION · locale tr · field description|reasoning). Hiçbir
- * metin gerçek para/kâr vaat etmez, aciliyet taşımaz (`YASAK_KALIPLAR`,
- * çıkıştan önce taranır; isabet varsa betik 5 ile durur ve YAZMAZ).
+ * metin gerçek para/kâr vaat etmez, aciliyet taşımaz (`YASAK_KALIPLAR`) ve
+ * damga taşımaz (`DAMGA` — simüle/sanal/virtual; HUKUM a4f27c0, 2026-12-03):
+ * ikisi de çıkıştan önce taranır; isabet varsa betik 5 ile durur ve YAZMAZ.
  * ⚠ `content-hydrate.ts` bugün yalnız ITEM|GAME giydiriyor; MISSION TR
  * satırları yazılır ama okuma yolu ayrı bir kalemdir (raporda).
  *
@@ -145,6 +146,26 @@ export const MERCEKLER: ReadonlyArray<Mercek> = [
 // 21.304 — liste artık TEK KAYNAKTA (`src/features/mission/yasak-dil.ts`): panel de
 // aynı taramadan geçsin diye taşındı. Burada yalnız yeniden dışa vurulur; kopya YOK.
 export { YASAK_KALIPLAR };
+
+/**
+ * DAMGA KAPISI (2026-12-03 · HUKUM a4f27c0 · DOKUNULMAZ 7) — korpus metni
+ * oyuncunun sinyal kartına gider; oyun yüzeyinde simüle/sanal/virtual damgası
+ * YOK. Bu betiğin çıktısı 2026-09-11'de canlıya yazıldı (42 satır + 84 TR,
+ * hepsi damgalı — tools/prod-yaz/mission-yaz.js); kapı bir daha damgalı korpus
+ * ÜRETİLMESİNİ yapısal olarak durdurur (`yasakTara` → çıkış 5, kuru JSON da doğmaz).
+ * Panelin taraması (`YASAK_KALIPLAR`) bilerek DEĞİŞMEDİ — bu kapı yalnız üreteçte.
+ * Ölçücü aksanı ve Türkçe İ/ı farkını önce düzler: çıplak /simül/i "SİMÜLE"yi,
+ * `tr-TR` küçültmesi "SIMULATED"ı kaçırır; NFKD + birleşik işaret silme + ı→i
+ * ikisini de tutar.
+ */
+export const DAMGA = /simul|sanal|virtual/;
+const duzle = (metin: string): string =>
+  metin
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/ı/g, 'i')
+    .toLowerCase();
+export const damgaVarMi = (metin: string): boolean => DAMGA.test(duzle(metin));
 
 // ── Yardımcılar ────────────────────────────────────────────────────────────
 
@@ -278,12 +299,17 @@ export const satirTuret = (durum: PiyasaDurumu, sepet: Sepet, mercek: Mercek, si
 
   const yonEN = yon === 'NONE' ? 'none, hold' : yon;
   const yonTR = yon === 'NONE' ? 'yok, bekle' : yon;
+  // Açıklama mercek cümlesiyle BİTER. Eskiden sonuna bir damga cümlesi
+  // ekleniyordu (EN + TR); 2026-12-03 Reader hükmüyle söküldü (HUKUM a4f27c0,
+  // DOKUNULMAZ 7: oyun yüzeyinde damga yok, "gerçek para yok" bilgisi TEK
+  // yerde). Yerine yeni cümle YAZILMADI. Nöbet:
+  // tests/notification/oyuncu-metni-damga-yok.test.ts (sinyal korpusu bloğu).
   const description =
     `${mercek.en} lens on ${sepet.ad}. Basket-weighted change: 1h ${isaretli(yuzde1s)}%, 24h ${isaretli(yuzde24s)}%, 7d ${isaretli(yuzde7g)}%. ` +
-    `Direction: ${yonEN}. ${mercek.cumleEN} Simulated market on public price data.`;
+    `Direction: ${yonEN}. ${mercek.cumleEN}`;
   const descriptionTR =
     `${sepet.ad} üzerinde ${mercek.tr} merceği. Sepet ağırlıklı değişim: 1 saat ${isaretli(yuzde1s)}%, 24 saat ${isaretli(yuzde24s)}%, 7 gün ${isaretli(yuzde7g)}%. ` +
-    `Yön: ${yonTR}. ${mercek.cumleTR} Halka açık fiyat verisi üzerinde simüle piyasa.`;
+    `Yön: ${yonTR}. ${mercek.cumleTR}`;
   const reasoning =
     `Rule ${mercek.kural}: ${mercek.formul}; k=${k}, o=${o}, u=${u}; score ${puan} → ${yon === 'NONE' ? 'no direction' : yon} (threshold ±${ESIK}). ` +
     `Read at ${durum.alindi} from ${durum.kaynak}: ${sembolOzeti(durum, 'en')}.`;
@@ -340,7 +366,7 @@ export const uret = (durum: PiyasaDurumu): KorpusSatiri[] => {
   return out;
 };
 
-/** Yasak dil taraması — her metin alanı, EN + TR. */
+/** Yasak dil + damga taraması — her metin alanı, EN + TR. */
 export const yasakTara = (satirlar: KorpusSatiri[]): Array<{ id: string; alan: string; kalip: string }> => {
   const hits: Array<{ id: string; alan: string; kalip: string }> = [];
   for (const s of satirlar) {
@@ -356,6 +382,7 @@ export const yasakTara = (satirlar: KorpusSatiri[]): Array<{ id: string; alan: s
     for (const [alan, metin] of alanlar) {
       if (!metin) continue;
       for (const k of YASAK_KALIPLAR) if (k.test(metin)) hits.push({ id: s.id, alan, kalip: k.source });
+      if (damgaVarMi(metin)) hits.push({ id: s.id, alan, kalip: `damga:${DAMGA.source}` });
     }
   }
   return hits;

@@ -1,0 +1,15 @@
+# Sinyal korpusu üreteci — mutasyon karnesi (ham çıktı, 2026-12-03 · onarım C6)
+# Değişen: açıklamanın sonundaki damga cümlesi söküldü + üretecin damga kapısı (yasakTara) eklendi.
+# MM3 çıpası mercek cümlesiyle biten şablona taşındı. Koşu: python3 -I tools/plan/kanit/mutasyon_mission_korpusu.py
+# (çalışma ağacından: ana deponun test-izole.sh'ı --rootDir <ağaç> ile; .env* kopyalanmadı)
+M0 (temiz)                                         exit=0  fail=0 pass=18 total=18
+✅ MM1 · yön eşiği ters (LONG↔SHORT)                    exit=1 (beklenen ≠0) fail=4 pass=14 total=18
+✅ MM2 · yönsüz satır BLOCK yerine APPLY                exit=1 (beklenen ≠0) fail=3 pass=15 total=18
+✅ MM3 · şablona 'Guaranteed profit.'                   exit=1 (beklenen ≠0) fail=5 pass=13 total=18
+✅ MM4 · kimlik rastgele                                exit=1 (beklenen ≠0) fail=4 pass=14 total=18
+✅ MM5 · kuru koşu kapısı sökülür                       exit=1 (beklenen ≠0) fail=1 pass=17 total=18
+✅ MM6 · geniş sepet silinir (36 satır)                 exit=1 (beklenen ≠0) fail=7 pass=11 total=18
+✅ KONTROL · yorum değişir                              exit=0 (beklenen 0) fail=0 pass=18 total=18
+
+GERİ → M0 exit=0 · dosya bire bir: True
+rc=0

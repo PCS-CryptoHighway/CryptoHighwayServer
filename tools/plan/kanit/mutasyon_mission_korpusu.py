@@ -12,6 +12,11 @@ MISSION KORPUSU ÜRETECİ — mutasyon koşusu (2026-09-10)
   KONTROL · zararsız yorum değişikliği                               → yeşil
 Yedek DİSKTE (`.orijinal`); SHA karşılaştırması. Koşu İZOLE DB'de
 (`scripts/test-izole.sh`).
+
+2026-12-03 (onarım C6): açıklamanın sonundaki damga cümlesi üreteçten söküldü
+(HUKUM a4f27c0) — MM3'ün çıpası artık mercek cümlesiyle biten şablondur.
+Koşu kökü: `.env.test` bu ağaçta yoksa (paralel çalışma ağacı) ANA deponun
+betiği `--rootDir <bu ağaç>` ile koşar; `.env*` hiçbir yere kopyalanmaz.
 """
 import hashlib
 import re
@@ -36,8 +41,23 @@ def geri():
     shutil.copyfile(ORIJINAL, BETIK)
 
 
+def kosu_koku():
+    """(cwd, ek argümanlar). Kök TAHMİN edilmez: git'e sorulur, `.env.test` ile doğrulanır."""
+    if (KOK / ".env.test").exists():
+        return KOK, []
+    ortak = subprocess.run(
+        ["git", "-C", str(KOK), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+        capture_output=True, text=True, check=True,
+    ).stdout.strip()
+    ana = Path(ortak).parent
+    if not (ana / ".env.test").exists() or not (ana / "scripts/test-izole.sh").exists():
+        sys.exit("🔴 izole koşu kurulamaz: .env.test ne bu ağaçta ne ana depoda (" + str(ana) + ")")
+    return ana, ["--rootDir", str(KOK)]
+
+
 def kos():
-    p = subprocess.run(["bash", "scripts/test-izole.sh", TEST, "--silent"], cwd=KOK, capture_output=True, text=True)
+    cwd, ek = kosu_koku()
+    p = subprocess.run(["bash", "scripts/test-izole.sh", *ek, TEST, "--silent"], cwd=cwd, capture_output=True, text=True)
     out = re.sub(r"\x1b\[[0-9;]*m", "", p.stdout + p.stderr)
     m = re.search(r"Tests:\s+(?:(\d+) failed, )?(\d+) passed, (\d+) total", out)
     if not m:
@@ -47,7 +67,7 @@ def kos():
 
 def degis(eski, yeni):
     s = BETIK.read_text(encoding="utf-8")
-    assert s.count(eski) >= 1, "çıpa yok: %r" % eski[:70]
+    assert s.count(eski) == 1, "çıpa tekil değil (%d): %r" % (s.count(eski), eski[:70])
     BETIK.write_text(s.replace(eski, yeni, 1), encoding="utf-8")
 
 
@@ -76,8 +96,8 @@ def main():
         "      ? [{ label: 'No direction', cohort: 'ALL', action: 'BLOCK', blockMessage: 'No direction under this lens today. Hold.' }]",
         "      ? [{ label: 'No direction', cohort: 'ALL', action: 'APPLY_DISPLAYED' }]"))
     adim("MM3 · şablona 'Guaranteed profit.'", lambda: degis(
-        "`Direction: ${yonEN}. ${mercek.cumleEN} Simulated market on public price data.`",
-        "`Direction: ${yonEN}. ${mercek.cumleEN} Guaranteed profit. Simulated market on public price data.`"))
+        "`Direction: ${yonEN}. ${mercek.cumleEN}`;",
+        "`Direction: ${yonEN}. ${mercek.cumleEN} Guaranteed profit.`;"))
     adim("MM4 · kimlik rastgele", lambda: degis(
         "  uuidv5(`korpus|${mercek}|${sepet}`, KORPUS_NAMESPACE);",
         "  uuidv5(`korpus|${mercek}|${sepet}|${Math.random()}`, KORPUS_NAMESPACE);"))
