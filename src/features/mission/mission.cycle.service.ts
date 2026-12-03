@@ -3,7 +3,6 @@ import prisma from '../../core/config/db';
 import logger from '../../core/config/logger';
 import { HttpError } from '../../core/types/error';
 import { getQuotedPrice } from '../leverage/data-provider/grid-feed.service';
-import { getMemoryCoreByUserId } from '../memoryCore/memoryCore.service';
 import {
   DeploymentSource,
   ActiveMissionStatus,
@@ -29,7 +28,7 @@ export type OpenSignalSessionWithCycle = Prisma.UserMissionSessionGetPayload<{
   include: { cycle: { include: { assets: true } } };
 }>;
 
-type MemoryCoreWithPools = Awaited<ReturnType<typeof getMemoryCoreByUserId>>;
+type MemoryCoreWithPools = Prisma.MemoryCoreGetPayload<{ include: { poolBalances: true } }>;
 
 export const normalizeTradingSymbol = (symbol: string) => {
   const s = symbol.toUpperCase().trim();
@@ -468,14 +467,21 @@ export const computeTargetForUser = async (
   allocations?: OyuncuDagitimi | null,
   nakitPayi = 0,
 ) => {
-  const memoryCore = await getMemoryCoreByUserId(userId);
-  const openMissionPositions = await prisma.activeMission.findMany({
-    where: {
-      userId,
-      status: ActiveMissionStatus.OPEN,
-      source: DeploymentSource.MISSION,
-    },
-  });
+  // 🔴 AYNI ANIN FOTOĞRAFI (2026-12-03): cüzdan ile pozisyonlar ayrı ayrı okununca, arada açılan pozisyonun parası iki
+  // kez sayılıyordu: aynı anda gelen ikinci UYGULA sinyale sermayenin %90'ı yerine %99,7'ye kadarını bağladı.
+  const [memoryCore, openMissionPositions] = await prisma.$transaction(
+    [
+      prisma.memoryCore.findUniqueOrThrow({ where: { userId }, include: { poolBalances: true } }),
+      prisma.activeMission.findMany({
+        where: {
+          userId,
+          status: ActiveMissionStatus.OPEN,
+          source: DeploymentSource.MISSION,
+        },
+      }),
+    ],
+    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+  );
 
   const openMargin = sumMargins(openMissionPositions);
   const totalCapital = getSignalPoolBalance(memoryCore).plus(openMargin);
