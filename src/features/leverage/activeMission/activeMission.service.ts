@@ -260,18 +260,12 @@ export const harvestOpenProfits = async (userId: string) => {
     const symbols = Array.from(new Set(candidates.map(p => p.symbol)));
     const priceMap = await measuredPriceMap(symbols, 'harvestOpenProfits');
 
-    const profitable = candidates
-      .map(p => {
-        const price = priceMap.get(p.symbol);
-        if (!price) return null;
-        // Ödenecek tutar tam sayı (p1xYuvarla); settledP1x de AYNI sayıyla artar.
-        const pnl = p1xYuvarla(calculatePnL(p, price));
-        if (pnl.lte(0)) return null;
-        const fee = calculateFee(p.powerMultiplier);
-        const feeCurrency = feeCurrencyForMode(p.mode);
-        return { position: p, pnl, fee, feeCurrency };
-      })
-      .filter((x): x is NonNullable<typeof x> => x !== null);
+    // Ödenecek tutar tam sayı (p1xYuvarla); settledP1x de AYNI sayıyla artar.
+    const hasatKari = (p: ActiveMission) => {
+      const price = priceMap.get(p.symbol);
+      return price ? p1xYuvarla(calculatePnL(p, price)) : new Decimal(0);
+    };
+    const profitable = candidates.filter(p => hasatKari(p).gt(0));
 
     if (!profitable.length) return { harvested: 0, totalUsd: new Decimal(0) };
 
@@ -290,13 +284,13 @@ export const harvestOpenProfits = async (userId: string) => {
     //
     // Düzeltme, ikizindekiyle aynı: SIRA TERS ÇEVRİLDİ — önce koşullu
     // işaretleme, sonra ödeme. Kaybeden yarış atlanır, transaction düşmez.
-    const hasatEdilen: typeof profitable = [];
+    const hasatEdilen: { position: ActiveMission; pnl: Decimal }[] = [];
 
     await prisma.$transaction(async tx => {
       hasatEdilen.length = 0; // transaction yeniden denenirse kalıntı sayılmasın
-      await acikPozisyonlariKilitle(tx, userId, profitable.map(item => item.position.id));
-      for (const item of profitable) {
-        const { position: p, pnl, fee, feeCurrency } = item;
+      for (const p of await acikPozisyonlariKilitle(tx, userId, profitable.map(x => x.id))) {
+        const pnl = hasatKari(p);
+        if (pnl.lte(0)) continue;
 
         // ÇİFT ÖDEME KAPANI — ödenen tutar SATIRA yazılır. Yoksa pozisyon
         // sonradan kapandığında `closeActiveMission` AYNI `deploymentIndex`ten
@@ -306,7 +300,7 @@ export const harvestOpenProfits = async (userId: string) => {
         //
         // ⚠ VE BU YAZIM ÖDEMEDEN ÖNCE GELİR: yüklem (`actioned:false`) ancak
         // burada sınanır. Kaybeden yarış hiçbir şey ödemeden düşer.
-        const isaretlendi = await tx.activeMission.updateMany({
+        const [isaretlenen] = await tx.activeMission.updateManyAndReturn({
           where: {
             id: p.id,
             userId,
@@ -316,7 +310,7 @@ export const harvestOpenProfits = async (userId: string) => {
           data: { actioned: true, settledP1x: { increment: pnl } },
         });
 
-        if (isaretlendi.count === 0) {
+        if (!isaretlenen) {
           // Başkası (eşzamanlı istek · kapanış · likidasyon) önce davrandı.
           logger.warn('harvestOpenProfits.alreadyHarvested', {
             userId,
@@ -327,8 +321,9 @@ export const harvestOpenProfits = async (userId: string) => {
           continue;
         }
 
+        const fee = calculateFee(p.powerMultiplier);
         if (fee > 0) {
-          await consumeUserItemByCode(tx, userId, feeCurrency, fee);
+          await consumeUserItemByCode(tx, userId, feeCurrencyForMode(p.mode), fee);
         }
 
         await depositFunds(
@@ -345,17 +340,14 @@ export const harvestOpenProfits = async (userId: string) => {
           },
         );
 
-        hasatEdilen.push(item);
+        hasatEdilen.push({ position: isaretlenen, pnl });
       }
     });
 
     // Hasat edilen satırın `settledP1x`i değişti: izleyici bellekteki eski satırla "ödenecek kâr"ı fazla yayınlardı.
-    if (hasatEdilen.length > 0) {
-      const guncel = await prisma.activeMission.findMany({
-        where: { id: { in: hasatEdilen.map(item => item.position.id) }, status: ActiveMissionStatus.OPEN },
-      });
-      guncel.forEach(publishPositionUpdated);
-    }
+    // Satırlar transaction'ın İÇİNDEN gelir: ödeme commit'lendikten sonra veritabanı bir daha okunmaz ki düşen bir
+    // gösterim okuması parasını almış oyuncuya 500 göstermesin.
+    hasatEdilen.forEach(item => publishPositionUpdated(item.position));
 
     // Rapor edilen tutar ÖDENEN tutardır — atlananlar sayılmaz.
     const totalUsd = hasatEdilen.reduce((acc, curr) => acc.plus(curr.pnl), new Decimal(0));
@@ -558,13 +550,16 @@ export const closeActiveMission = async (data: unknown) => {
       if (position.mode === MissionMode.MARKET && position.baseEnergy.gt(0)) {
         const pnlPercent = position.craftedP1x.div(position.baseEnergy).mul(100);
 
-        await leaderboardQueue.add('entry', {
-          kind: 'MARKET' as const,
-          userId: position.userId,
-          positionId: position.id,
-          closedAt: position.closedAt!.toISOString(),
-          pnlPercent: Number(pnlPercent.toString()),
-        });
+        // Beklenmez: para ödendi, pozisyon kapandı — kuyruk düşerse oyuncu 500 görmez.
+        leaderboardQueue
+          .add('entry', {
+            kind: 'MARKET' as const,
+            userId: position.userId,
+            positionId: position.id,
+            closedAt: position.closedAt!.toISOString(),
+            pnlPercent: Number(pnlPercent.toString()),
+          })
+          .catch(error => logger.error('closePosition.leaderboard_failed', { positionId, error }));
       }
       if (closeReason === ActiveMissionCloseReason.MANUAL) {
         // GÜNLÜK SERİ — spec'in dört eyleminden biri: "terminal / cryptomarket".

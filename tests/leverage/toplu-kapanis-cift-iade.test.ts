@@ -322,9 +322,9 @@ describe('Toplu kapanış — teminat bir kez iade edilir', () => {
       const govde = fonksiyonGovdesi('export const harvestOpenProfits');
       expect(govde.length).toBeGreaterThan(800);
       expect(govde).toContain('depositFunds');
-      expect(govde).toMatch(/activeMission\.updateMany\(/);
+      expect(govde).toMatch(/\[isaretlenen\] = await tx\.activeMission\.updateManyAndReturn\(/);
       expect(govde).toMatch(/actioned:\s*false/);
-      expect(govde).toMatch(/count === 0/);
+      expect(govde).toMatch(/if \(!isaretlenen\)/);
       expect(govde).not.toMatch(/activeMission\.update\(/);
       expect(govde).toMatch(/harvestOpenProfits\.alreadyHarvested/);
     });

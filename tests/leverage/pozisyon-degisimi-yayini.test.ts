@@ -12,6 +12,7 @@
  * 1. 🔴 Büyütme commit'lenince UPDATED yayını gider ve izleyicinin SONRAKİ tik kârı yeni giriş + yeni teminatla hesaplanır.
  * 2. Büyütme düşerse (besleme karanlık) yayın YOK.
  * 3. 🔴 Hasattan sonra izleyici "ödenecek kâr"ı hasat düşülmüş yayınlar.
+ * 4. 🔴 Para ödendikten sonra düşen yan iş (gösterim okuması, sıralama kuyruğu) oyuncuya 500 göstermez.
  */
 
 process.env.LIQUIDATION_OBSERVE_ONLY_MS = '0';
@@ -63,7 +64,8 @@ import { getCurrentPrice, getQuotedPrice } from '../../src/features/leverage/dat
 import { liquidationWatcher, startLiquidationWatcher } from '../../src/features/leverage/activeMission/liquidation.watcher';
 import { __resetObserveWindowForTests } from '../../src/features/leverage/activeMission/liquidation.safety';
 import { increaseMissionEnergy } from '../../src/features/mission/mission.service';
-import { harvestOpenProfits } from '../../src/features/leverage/activeMission/activeMission.service';
+import { closeActiveMission, harvestOpenProfits } from '../../src/features/leverage/activeMission/activeMission.service';
+import { leaderboardQueue } from '../../src/features/leaderboard/leaderboard.queue';
 
 const yayin = publisher.publish as unknown as jest.Mock;
 const abone = subscriber.subscribe as unknown as jest.Mock;
@@ -182,5 +184,41 @@ describe('kâr toplanınca (hasat)', () => {
     await tik(66_000);
     // brüt 1.000 × 26.000 / 40.000 = 650 − toplanan 500 = 150
     expect(sonKar(position.id)).toBe('150.00');
+  }, 60000);
+});
+
+describe('para ödendikten sonra düşen yan iş', () => {
+  const bakiye = async (userId: string) =>
+    Number((await prisma.memoryCore.findUniqueOrThrow({ where: { userId } })).p1xBalance);
+
+  it('🔴 hasat: ödemeden sonra veritabanı düşse de oyuncu başarı görür', async () => {
+    const { userId, position } = await kur();
+    kunye.mockResolvedValue({ price: new Decimal(60_000), source: 'PROXY' });
+    // İlk okuma (adaylar) gerçek; sonraki her okuma düşer.
+    const gercek = prisma.activeMission.findMany.bind(prisma.activeMission);
+    let sira = 0;
+    const casus = jest
+      .spyOn(prisma.activeMission, 'findMany')
+      .mockImplementation(((a: never) =>
+        ++sira === 1 ? gercek(a) : Promise.reject(new Error('bağlantı havuzu zaman aşımı'))) as never);
+    try {
+      expect(await harvestOpenProfits(userId)).toEqual({ harvested: 1, totalUsd: '500' });
+    } finally {
+      casus.mockRestore();
+    }
+    expect(await bakiye(userId)).toBe(10_500);
+    expect(teslimEt().map(o => [o.type, o.payload.id, Number(o.payload.settledP1x)])).toEqual([
+      ['UPDATED', position.id, 500],
+    ]);
+  }, 60000);
+
+  it('🔴 kapanış: sıralama kuyruğu düşse de kapanan pozisyon döner', async () => {
+    const { userId, position } = await kur();
+    (leaderboardQueue.add as unknown as jest.Mock).mockRejectedValueOnce(new Error('kuyruk yok'));
+    const kapanan = await closeActiveMission({
+      positionId: position.id, userId, closePrice: '60000', closeReason: 'TAKE_PROFIT',
+    });
+    expect(kapanan).toMatchObject({ id: position.id, status: 'CLOSED' });
+    expect(await bakiye(userId)).toBe(11_500);
   }, 60000);
 });
