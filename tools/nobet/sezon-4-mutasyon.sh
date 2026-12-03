@@ -62,7 +62,15 @@ degistir() {
   ' "$KOK/$1" "$2" "$3"
 }
 
-kos() { # $1=ad $2=beklenen(YESIL|KIRMIZI) $3=kural $4=dosya ; ESKI/YENI (+ isteğe bağlı ESKI2/YENI2)
+# 🔴 YARIM DERLEME DEDEKTÖRÜ (onarım S-sezon, 2026-12-03). İlk sürüm yalnız
+# `Tests: 0 total`a bakıyordu. İki süitten BİRİ derlenmezse toplam 0 olmaz —
+# öbür süit koşar, çıkış kodu kırmızıdır ve mutasyon "TUTTU" sayılırdı (onarım
+# turunda V4 tam böyle geçti: "Test suite failed to run", 18/49). Artık üç şart:
+# toplam 0 · çıktıda "Test suite failed to run" · toplam < M0 tabanı → DERLENMEDİ.
+# Dedektörün kendisi D0 kontrolüyle ölçülür (bekle=DERLENMEZ).
+TABAN_TOPLAM=""
+
+kos() { # $1=ad $2=beklenen(YESIL|KIRMIZI|DERLENMEZ) $3=kural $4=dosya ; ESKI/YENI (+ isteğe bağlı ESKI2/YENI2)
   local ad="$1" bekle="$2" kural="$3" dosya="$4"
   if [ "$ad" != "M0" ]; then
     if ! degistir "$dosya" "$ESKI" "$YENI" 2>/dev/null \
@@ -81,8 +89,22 @@ kos() { # $1=ad $2=beklenen(YESIL|KIRMIZI) $3=kural $4=dosya ; ESKI/YENI (+ iste
   toplam=$(printf '%s' "$sayim" | grep -oE '[0-9]+ total' | grep -oE '^[0-9]+')
   kirilan=$(echo "$cikti" | grep -E '^\s+● ' | grep -v '● Console' | sed -E 's/^[[:space:]]+● //' | sort -u | head -6 | tr '\n' '|')
   sonuc="YESIL"; [ $kod -ne 0 ] && sonuc="KIRMIZI"
-  hukum="TUTTU"; [ "$sonuc" != "$bekle" ] && hukum="!!! KACIRDI !!!"
-  [ "${toplam:-0}" -eq 0 ] && hukum="!!! DERLENMEDI — KANIT DEGIL !!!"
+  [ "$ad" = "M0" ] && TABAN_TOPLAM="${toplam:-0}"
+  local derlenmedi=""
+  if [ "${toplam:-0}" -eq 0 ]; then
+    derlenmedi="hiç test koşmadı"
+  elif echo "$cikti" | grep -q 'Test suite failed to run'; then
+    derlenmedi="bir süit koşamadı"
+  elif [ -n "$TABAN_TOPLAM" ] && [ "$toplam" -lt "$TABAN_TOPLAM" ]; then
+    derlenmedi="eksik test $toplam/$TABAN_TOPLAM"
+  fi
+  if [ "$bekle" = "DERLENMEZ" ]; then
+    if [ -n "$derlenmedi" ]; then hukum="TUTTU (dedektör gördü: $derlenmedi)"; else hukum="!!! KACIRDI — dedektör kör !!!"; fi
+  elif [ -n "$derlenmedi" ]; then
+    hukum="!!! DERLENMEDI ($derlenmedi) — KANIT DEGIL !!!"
+  else
+    hukum="TUTTU"; [ "$sonuc" != "$bekle" ] && hukum="!!! KACIRDI !!!"
+  fi
   printf '%-5s %-40s bekle=%-7s sonuc=%-11s %s\n      kural   : %s\n      kirilan : %s\n' \
     "$ad" "${sayim:-<sayim yok>}" "$bekle" "$sonuc" "$hukum" "$kural" "${kirilan:-—}" >> "$KARNE"
   geri_yukle
@@ -90,6 +112,12 @@ kos() { # $1=ad $2=beklenen(YESIL|KIRMIZI) $3=kural $4=dosya ; ESKI/YENI (+ iste
 
 ESKI=""; YENI=""
 kos "M0" "YESIL" "mutasyonsuz taban: iki süit yeşil" "-"
+
+# KONTROL (dedektör): yalnız açılış betiğini derlenmez kılan mutasyon — sezon-4 süiti
+# koşamaz, boş vaat süiti koşar; eski karne bunu "TUTTU" sayardı.
+ESKI='const tarih = (d: Date) => d.toISOString();'
+YENI='const tarih = (d: Date): number => d.toISOString();'
+kos "D0" "DERLENMEZ" "KONTROL (dedektör): bir süiti derlenmez kılan mutasyon DERLENMEDİ olarak görülmeli, TUTTU sayılmamalı" "scripts/open-season-4.ts"
 
 # ════ BOŞ VAAT KAPISI (events.service · season.service) ═══════════════════
 ESKI='e => e.type !== HXP_CARPAN_ETKINLIK_TIPI || hxpEtkinligiDuyurulur(e, hxpBaglami, now),'
@@ -280,8 +308,8 @@ YENI=$'  const devirBekleniyor =\n    sezon.active;'
 kos "V3" "KIRMIZI" "bitmiş sezona da '≤1 dk sonra görünür' sözü verilir — tutulamayacak doğrulama" "$OPEN"
 
 ESKI=$'    : sezon.endsAt <= simdi\n      ? `pencere bitti'
-YENI=$'    : false\n      ? `pencere bitti'
-kos "V4" "KIRMIZI" "pencere kontrolü devirden sonraya düşerse bitmiş sezon 'devir işi ACTIVE yapınca görünür' der" "$OPEN"
+YENI=$'    : sezon.endsAt <= simdi && sezon.status === \'ACTIVE\'\n      ? `pencere bitti'
+kos "V4" "KIRMIZI" "pencere kontrolü status'e bağlanırsa bitmiş (ENDED) sezon 'pencere bitti' yerine yanlış sebep alır" "$OPEN"
 
 # ── ONARIM #8 (inceleme, düşük — yarısı): ALLOW_WRITE=1 tek başına kuru koşar ve SÖYLER ──
 ESKI="  if (uygula || env.ALLOW_WRITE !== '1') return null;"
