@@ -32,6 +32,8 @@ Kurallar → kıran mutasyonlar (her kural ≥2):
   RT9 dosya okuyan iki nöbet DALI sınar (yol __dirname'den; --rootDir
       altında process.cwd() ANA depodur)                              SF1 · SF2 · SK1 · SK2
   RT10 telafi penceresi 2026-08-22'den önce başlayamaz (T6)              T14 · T15
+  RT11 önce canlı sonra telafi: yazım işlemi canlı anahtarı sorar (T7)   T16 · T17
+  RT12 önce telafi sonra canlı: bugün telafi edilmez, varsayılan dün (T8) T18 · T19
   KÖR KANITI (beklenen YEŞİL): nöbet process.cwd()'ye geri döndürülünce
       aynı mutasyonu GÖRMEZ — onarımın neyi kapattığının ölçüsü        KR1 · KR2
 
@@ -222,6 +224,21 @@ MUTASYONLAR = [
      "RT10 alt sınır sökülür: anahtarsız eski günler 'ödenmemiş' sayılıp ödenir"),
     ("T15", TELAFI, SUIT_T, "export const ALT_SINIR = '2026-08-22';", "export const ALT_SINIR = '2026-08-21';",
      "RT10 alt sınır bir gün kayar: anahtarın doğduğu YARIM gün açılır"),
+    # ── RT11 · önce canlı sonra telafi: yazımda canlı anahtar yeniden sorulur ──
+    # (İlk hâli satırı silmekti: dönüş birliği daralınca `sonuc === 'canli-odendi'`
+    #  TS2367 ile DERLENMEDİ — sayılmadı. Soru yerinde, cevabı hiç dinlenmez.)
+    ("T16", TELAFI, SUIT_T, "if (canli) return 'canli-odendi' as const;",
+     "if (canli && canli.id === '') return 'canli-odendi' as const;",
+     "RT11 canlı anahtarın cevabı dinlenmez: canlının ödediği güne telafi de öder"),
+    ("T17", TELAFI, SUIT_T, "where: { idempotencyKey: asilAnahtar(a.userId, a.gun) },",
+     "where: { idempotencyKey: telafiAnahtari(a.userId, a.gun) },",
+     "RT11 yanlış anahtar sorulur (telafininki): canlı ödeme görünmez"),
+    # ── RT12 · önce telafi sonra canlı: bugün telafi edilmez ─────────────────
+    ("T18", TELAFI, SUIT_T, "if (bit.getTime() > bugun.getTime()) {",
+     "if (bit.getTime() > bugun.getTime() + 7 * GUN_MS) {",
+     "RT12 bugün kapısı sökülür: canlı hat sonra öderse aynı gün iki kez ödenir"),
+    ("T19", TELAFI, SUIT_T, "?? gunMetni(bugun)", "?? gunMetni(new Date(bugun.getTime() + GUN_MS))",
+     "RT12 varsayılan bit yarın (eski hâl): varsayılan koşu bugünü kapsar"),
     # ── RT9 · dosya okuyan nöbetler DALI sınar ───────────────────────────────
     ("SF1", SERVIS, SUIT_F,
      "logger.warn('streak.dailyReward.memoryCoreMissing', { userId });\n                dailyP1xReward = '0';",

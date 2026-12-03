@@ -18,6 +18,14 @@
  *  T6 Pencerenin ALT SINIRI 2026-08-22: `streak-daily:` anahtarı 2026-08-21'de
  *     doğdu; daha eski gün "ödenmemiş" görünür ama ödenmişti → reddedilir
  *     (onarım 2026-12-03).
+ *  T7 Çifte ödeme, önce canlı sonra telafi: plan okunduktan sonra canlı hat
+ *     o günü öderse yazım işlemi `streak-daily:` anahtarını yeniden sorar ve
+ *     ödemez (`canliOdendi`).
+ *  T8 Çifte ödeme, önce telafi sonra canlı: canlı hat yalnız bugünü öder →
+ *     bugün telafi edilmez; varsayılan pencere dünde biter.
+ *
+ * SAAT: "bugün" `simdi` ile verilir (SIMDI) — 2031 günleri geçmiş sayılsın,
+ * gerçek veriyle çakışmasın. Gerçek saat yalnız T6'da (2026 günleri zaten geçmiş).
  */
 import { Prisma } from '@prisma/client';
 import prisma from '../../src/core/config/db';
@@ -27,6 +35,12 @@ import { calistir, telafiUygula, telafiPlaniCikar } from '../../scripts/telafi-s
 const D1 = new Date('2031-03-01T00:00:00.000Z');
 const D2 = new Date('2031-03-02T00:00:00.000Z');
 const D3 = new Date('2031-03-03T00:00:00.000Z');
+const D5 = new Date('2031-03-05T00:00:00.000Z');
+const D6 = new Date('2031-03-06T00:00:00.000Z');
+const D9 = new Date('2031-03-09T00:00:00.000Z');
+const D10 = new Date('2031-03-10T00:00:00.000Z');
+const D11 = new Date('2031-03-11T00:00:00.000Z');
+const SIMDI = new Date('2031-03-10T12:00:00.000Z'); // "bugün" = D10
 const PENCERE = ['--bas', '2031-03-01', '--bit', '2031-03-03'];
 
 const KOSU = Date.now().toString(36);
@@ -40,6 +54,8 @@ const M = kimlik('m'); // D1 10:00 misafirken zincir, D1 14:00 bağlandı → o 
 const S = kimlik('s'); // D1 08:00 bağlandı, D1 15:00 zincir → uygun (gün sınırı hakkı kesmez)
 const Q = kimlik('q'); // zincir 10:00:00, bağlanma 10:00:30, sıralama satırı 10:01 → o gün misafirdi
 const E = kimlik('e'); // bağlanma anı = zincir anı → belirsiz → ödenmez
+const R = kimlik('r'); // D5 aday; plan okunduktan SONRA canlı hat o günü öder (T7)
+const V = kimlik('v'); // D9 + D10 (= bugün) zincir (T8)
 const N = kimlik('n'); // MemoryCore yok
 const K = kimlik('k'); // seri D1'den sonra kırıldı → tutar belirsiz
 const T = kimlik('t'); // D1 zaten telafi edilmiş
@@ -96,7 +112,7 @@ const odulSatiri = (userId: string, anahtar: string, tutar: number) =>
     data: { idempotencyKey: anahtar, userId, kind: 'STREAK_DAILY_REWARD', source: 'GAMEPLAY', deltaP1x: new Prisma.Decimal(tutar) },
   });
 
-const TUM = [A, C, G, B, L, N, K, T, M, S, Q, E];
+const TUM = [A, C, G, B, L, N, K, T, M, S, Q, E, R, V];
 const bakiyeler = async (): Promise<Record<string, string>> => {
   const satirlar = await prisma.memoryCore.findMany({ where: { userId: { in: TUM } }, select: { userId: true, p1xBalance: true } });
   return Object.fromEntries(satirlar.map(s => [s.userId, s.p1xBalance.toString()]));
@@ -158,6 +174,16 @@ beforeAll(async () => {
   await oyuncu(E, { linkedAt: saat(D1, '12:00:00.000') });
   await ilerleme(E, 1, D1);
   await zincirGunu(E, D1, { zincir: '12:00:00.000', satir: '12:00:00.050' });
+
+  // ── Çifte ödeme kapıları (ayrı pencereler: D5 · D9–D10) ──
+  await oyuncu(R);
+  await ilerleme(R, 1, D5);
+  await zincirGunu(R, D5);
+
+  await oyuncu(V);
+  await ilerleme(V, 2, D10);
+  await zincirGunu(V, D9);
+  await zincirGunu(V, D10);
 }, 60000);
 
 afterAll(async () => {
@@ -169,7 +195,7 @@ describe('seri ödülü telafisi', () => {
     const onceB = await bakiyeler();
     const onceM = await mutasyonSayisi();
 
-    const r = await calistir(PENCERE);
+    const r = await calistir(PENCERE, SIMDI);
 
     expect(r.uygulandi).toBe(false);
     expect(r.sonuc).toBeUndefined();
@@ -212,10 +238,10 @@ describe('seri ödülü telafisi', () => {
       ).p1xBalance;
     const onceHavuzC = await anaHavuz(C);
 
-    const r = await calistir([...PENCERE, '--uygula']);
+    const r = await calistir([...PENCERE, '--uygula'], SIMDI);
 
     expect(r.uygulandi).toBe(true);
-    expect(r.sonuc).toEqual({ odenen: 4, replay: 0, dusen: 0, odenenP1x: '5000' });
+    expect(r.sonuc).toEqual({ odenen: 4, replay: 0, canliOdendi: 0, dusen: 0, odenenP1x: '5000' });
     const sonraB = await bakiyeler();
     expect(fark(sonraB, onceB, A)).toBe('1000');
     expect(fark(sonraB, onceB, C)).toBe('3000');
@@ -243,18 +269,18 @@ describe('seri ödülü telafisi', () => {
     const onceB = await bakiyeler();
     const onceM = await mutasyonSayisi();
 
-    const r = await calistir([...PENCERE, '--uygula']);
+    const r = await calistir([...PENCERE, '--uygula'], SIMDI);
     expect(r.plan.adaylar).toHaveLength(0);
-    expect(r.sonuc).toEqual({ odenen: 0, replay: 0, dusen: 0, odenenP1x: '0' });
+    expect(r.sonuc).toEqual({ odenen: 0, replay: 0, canliOdendi: 0, dusen: 0, odenenP1x: '0' });
     expect(r.plan.atlananlar.filter(a => a.sebep === 'telafi-edilmis')).toHaveLength(5); // A·D1, C·D1, C·D2, S·D1, T·D1
 
     // Bayat plan (ilk koşunun adayları) yeniden uygulanırsa: fasad anahtarı tanır.
-    const bayat = await telafiPlaniCikar({ bas: D1, bit: D3 });
+    const bayat = await telafiPlaniCikar({ bas: D1, bit: D3, simdi: SIMDI });
     const zorla = { ...bayat, adaylar: [
       { userId: A, gun: '2031-03-01', seri: 1, tutar: '1000', anahtar: `streak-daily-telafi:${A}:2031-03-01` },
       { userId: C, gun: '2031-03-02', seri: 2, tutar: '2000', anahtar: `streak-daily-telafi:${C}:2031-03-02` },
     ] };
-    expect(await telafiUygula(zorla)).toEqual({ odenen: 0, replay: 2, dusen: 0, odenenP1x: '0' });
+    expect(await telafiUygula(zorla)).toEqual({ odenen: 0, replay: 2, canliOdendi: 0, dusen: 0, odenenP1x: '0' });
 
     expect(await mutasyonSayisi()).toBe(onceM);
     expect(await bakiyeler()).toEqual(onceB);
@@ -268,5 +294,32 @@ describe('seri ödülü telafisi', () => {
     ).rejects.toThrow(/2026-08-22/);
     const r = await calistir(['--bas', '2026-08-22', '--bit', '2026-08-23']);
     expect([r.uygulandi, r.plan.bas, r.plan.bit]).toEqual([false, '2026-08-22', '2026-08-23']);
+  }, 30000);
+
+  it('🔴 T7 ÖNCE CANLI, SONRA TELAFİ: yazım işlemi canlı anahtarı yeniden sorar — ödenmiş güne ödemez', async () => {
+    const plan = await telafiPlaniCikar({ bas: D5, bit: D6, simdi: SIMDI });
+    expect(plan.adaylar.map(a => [a.userId, a.gun])).toEqual([[R, '2031-03-05']]);
+
+    // Plan okunduktan SONRA canlı hat o günü öder (anahtarlar farklı — fasad ayırt edemez).
+    await odulSatiri(R, `streak-daily:${R}:2031-03-05`, 1000);
+    const onceB = await bakiyeler();
+    const onceM = await mutasyonSayisi();
+
+    expect(await telafiUygula(plan)).toEqual({ odenen: 0, replay: 0, canliOdendi: 1, dusen: 0, odenenP1x: '0' });
+    expect(await mutasyonSayisi()).toBe(onceM);
+    expect(await bakiyeler()).toEqual(onceB);
+    expect(await prisma.economyMutation.count({ where: { idempotencyKey: `streak-daily-telafi:${R}:2031-03-05` } })).toBe(0);
+  }, 30000);
+
+  it('🔴 T8 ÖNCE TELAFİ, SONRA CANLI: bugün telafi edilmez — varsayılan pencere dünde biter', async () => {
+    // Canlı hat bugünün ödülünü hâlâ ödeyebilir; bugünü kapsayan pencere reddedilir.
+    await expect(calistir(['--bas', '2031-03-09', '--bit', '2031-03-11'], SIMDI)).rejects.toThrow(/bugün/);
+    await expect(telafiPlaniCikar({ bas: D9, bit: D11, simdi: SIMDI })).rejects.toThrow(/bugün/);
+
+    const r = await calistir(['--bas', '2031-03-09'], SIMDI); // --bit verilmedi
+    expect(r.plan.bit).toBe('2031-03-10'); // bit HARİÇ → son gün dün
+    expect(r.plan.incelenenZincirliGun).toBe(1); // V'nin BUGÜNKÜ zinciri okunmadı
+    expect(r.plan.adaylar.map(a => [a.userId, a.gun, a.seri, a.tutar])).toEqual([[V, '2031-03-09', 1, '1000']]);
+    expect(D10.toISOString().slice(0, 10)).toBe(r.plan.bit); // vakum: "bugün" gerçekten SIMDI'nin günü
   }, 30000);
 });

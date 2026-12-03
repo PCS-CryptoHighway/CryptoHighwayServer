@@ -28,12 +28,22 @@
  * → ikinci koşu replay olur, para oynamaz. Satır başına ayrı işlem: biri düşerse
  * ötekiler geri sarılmaz, düşen sayılır.
  *
+ * ═══ ÇİFTE ÖDEME — İKİ SIRA, İKİ KAPI (2026-12-03 onarımı) ══════════════
+ * Telafi anahtarı canlı ödülün anahtarından farklı; fasad iki ödemeyi ayırt EDEMEZ.
+ *   · Önce canlı, sonra telafi: yazım işleminin İÇİNDE `streak-daily:<user>:<gün>`
+ *     yeniden sorulur; varsa ödenmez, `canliOdendi` sayılır.
+ *   · Önce telafi, sonra canlı: canlı hat yalnız BUGÜNÜ öder (anahtar o anki UTC gün).
+ *     Bugün telafi edilmez — pencere en geç bugün başında biter (bit ≤ bugün). Günün
+ *     ilk zincirinde recordActivity geri sarıldıysa canlı hat aynı günün sonraki
+ *     zincirinde öder; telafi o güne ancak ertesi gün bakar.
+ *
  * ⚠ CANLI VERİYE YAZAR → yalnız Reader'ın açık "evet"iyle (yetki testi: prod verisi).
  *   npx tsx scripts/telafi-seri-odulu.ts                      → sayar/basar, YAZMAZ
  *   npx tsx scripts/telafi-seri-odulu.ts --uygula             → yazar
  *   --bas 2026-12-02 --bit 2026-12-04                          (UTC gün; bit HARİÇ;
- *                                                               varsayılan bas 2026-12-02, bit yarın;
- *                                                               bas ≥ ALT_SINIR 2026-08-22)
+ *                                                               varsayılan bas 2026-12-02, bit BUGÜN;
+ *                                                               bas ≥ ALT_SINIR 2026-08-22, bit ≤ bugün)
+ *   Deploy günü dahil edilecekse ertesi gün koşulur (bugün hariç kuralı).
  * Kimlik basılmaz; satırlar kısaltılmış kimlik (8 hane) + gün + seri + tutar.
  */
 import { Prisma } from '@prisma/client';
@@ -60,9 +70,16 @@ export const VARSAYILAN_BAS = '2026-12-02';
 export const ALT_SINIR = '2026-08-22';
 
 /** Pencere kapısı — her plan buradan geçer; geçmezse tek satır okunmaz. */
-export function pencereyiDogrula(bas: Date, bit: Date): void {
+export function pencereyiDogrula(bas: Date, bit: Date, bugun: Date): void {
   if (Number.isNaN(bas.getTime()) || Number.isNaN(bit.getTime()) || bas >= bit) {
     throw new Error('--bas / --bit geçersiz (YYYY-MM-DD, bas < bit)');
+  }
+  // Bugün canlı hat hâlâ ödeyebilir (önce telafi, sonra canlı = çifte ödeme).
+  if (bit.getTime() > bugun.getTime()) {
+    throw new Error(
+      `--bit bugünü (${gunMetni(bugun)}) geçemez: canlı hat bugünün ödülünü hâlâ ödeyebilir — ` +
+        'telafi yalnız geçmiş günleri kapsar, bugünün kaybı yarın koşulur',
+    );
   }
   if (bas.getTime() < Date.parse(`${ALT_SINIR}T00:00:00.000Z`)) {
     throw new Error(
@@ -121,10 +138,10 @@ async function dilimle<T, R>(liste: T[], boy: number, is: (dilim: T[]) => Promis
  * `SET TRANSACTION READ ONLY` (canlı okuma kuralı). Kuru koşunun yazamadığı
  * yalnız koşulla değil yapıyla da garantidir.
  */
-export async function telafiPlaniCikar(opts: { bas: Date; bit: Date }): Promise<TelafiPlani> {
+export async function telafiPlaniCikar(opts: { bas: Date; bit: Date; simdi?: Date }): Promise<TelafiPlani> {
   const bas = utcGece(opts.bas);
   const bit = utcGece(opts.bit);
-  pencereyiDogrula(bas, bit);
+  pencereyiDogrula(bas, bit, utcGece(opts.simdi ?? new Date()));
   const veri = await prisma.$transaction(
     async tx => {
       await tx.$executeRawUnsafe('SET TRANSACTION READ ONLY');
@@ -196,15 +213,25 @@ export async function telafiPlaniCikar(opts: { bas: Date; bit: Date }): Promise<
 }
 
 /** YAZAR — yalnız `calistir` içinden, `--uygula` ile çağrılır. */
-export async function telafiUygula(plan: TelafiPlani): Promise<{ odenen: number; replay: number; dusen: number; odenenP1x: string }> {
+export async function telafiUygula(
+  plan: TelafiPlani,
+): Promise<{ odenen: number; replay: number; canliOdendi: number; dusen: number; odenenP1x: string }> {
   let odenen = 0;
   let replay = 0;
+  let canliOdendi = 0;
   let dusen = 0;
   let odenenP1x = new Prisma.Decimal(0);
   for (const a of plan.adaylar) {
     try {
-      const { replayed } = await prisma.$transaction(tx =>
-        applyMutationTx(tx, {
+      const sonuc = await prisma.$transaction(async tx => {
+        // 🔴 CANLI ANAHTAR YAZIMIN İÇİNDE yeniden sorulur: plan okunduktan sonra canlı
+        // hat o günü ödemiş olabilir; anahtarlar farklı olduğu için fasad bunu görmez.
+        const canli = await tx.economyMutation.findUnique({
+          where: { idempotencyKey: asilAnahtar(a.userId, a.gun) },
+          select: { id: true },
+        });
+        if (canli) return 'canli-odendi' as const;
+        const { replayed } = await applyMutationTx(tx, {
           userId: a.userId,
           kind: 'STREAK_DAILY_REWARD',
           source: 'SYSTEM',
@@ -213,9 +240,11 @@ export async function telafiUygula(plan: TelafiPlani): Promise<{ odenen: number;
           idempotencyKey: a.anahtar,
           // Asıl ödülün açıklamasıyla AYNI biçim — yeni oyuncu metni doğmaz.
           description: `Daily streak reward (streak ${a.seri})`,
-        }),
-      );
-      if (replayed) replay += 1;
+        });
+        return replayed ? ('replay' as const) : ('odendi' as const);
+      });
+      if (sonuc === 'canli-odendi') canliOdendi += 1;
+      else if (sonuc === 'replay') replay += 1;
       else {
         odenen += 1;
         odenenP1x = odenenP1x.plus(a.tutar);
@@ -225,7 +254,7 @@ export async function telafiUygula(plan: TelafiPlani): Promise<{ odenen: number;
       console.error(`[telafi] DÜŞTÜ ${kisalt(a.userId)} ${a.gun}: ${String((err as Error)?.message ?? err).slice(0, 200)}`);
     }
   }
-  return { odenen, replay, dusen, odenenP1x: odenenP1x.toFixed(0) };
+  return { odenen, replay, canliOdendi, dusen, odenenP1x: odenenP1x.toFixed(0) };
 }
 
 function bayrakDegeri(argv: string[], ad: string): string | undefined {
@@ -233,12 +262,16 @@ function bayrakDegeri(argv: string[], ad: string): string | undefined {
   return i >= 0 ? argv[i + 1] : undefined;
 }
 
-export async function calistir(argv: string[]): Promise<{ plan: TelafiPlani; uygulandi: boolean; sonuc?: Awaited<ReturnType<typeof telafiUygula>> }> {
+export async function calistir(
+  argv: string[],
+  simdi: Date = new Date(),
+): Promise<{ plan: TelafiPlani; uygulandi: boolean; sonuc?: Awaited<ReturnType<typeof telafiUygula>> }> {
   const uygula = argv.includes('--uygula');
-  const yarin = new Date(utcGece(new Date()).getTime() + GUN_MS);
+  const bugun = utcGece(simdi);
   const bas = new Date(`${bayrakDegeri(argv, '--bas') ?? VARSAYILAN_BAS}T00:00:00.000Z`);
-  const bit = new Date(`${bayrakDegeri(argv, '--bit') ?? gunMetni(yarin)}T00:00:00.000Z`);
-  const plan = await telafiPlaniCikar({ bas, bit }); // pencere kapısı içeride
+  // Varsayılan bit = BUGÜN (hariç): pencere dünde biter; bugün canlı hatta.
+  const bit = new Date(`${bayrakDegeri(argv, '--bit') ?? gunMetni(bugun)}T00:00:00.000Z`);
+  const plan = await telafiPlaniCikar({ bas, bit, simdi }); // pencere kapısı içeride
   const sebepler: Record<string, number> = {};
   for (const a of plan.atlananlar) sebepler[a.sebep] = (sebepler[a.sebep] ?? 0) + 1;
   console.log(
@@ -255,7 +288,8 @@ export async function calistir(argv: string[]): Promise<{ plan: TelafiPlani; uyg
   }
   const sonuc = await telafiUygula(plan);
   console.log(
-    `[telafi] UYGULANDI · ödenen ${sonuc.odenen} (${sonuc.odenenP1x} P1X) · replay ${sonuc.replay} · düşen ${sonuc.dusen}`,
+    `[telafi] UYGULANDI · ödenen ${sonuc.odenen} (${sonuc.odenenP1x} P1X) · replay ${sonuc.replay} · ` +
+      `canlı hat ödemiş ${sonuc.canliOdendi} · düşen ${sonuc.dusen}`,
   );
   return { plan, uygulandi: true, sonuc };
 }
