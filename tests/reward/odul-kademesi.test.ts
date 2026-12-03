@@ -26,6 +26,13 @@
  *  ④ GERÇEK İKİ GÖNDERİCİ (kuyruk taklit): ortak servis 1. sıraya `Normal ·
  *     APS Master`, 2. sıraya `Basic · 300 Gold`; LFA worker'ı `Primal`.
  *     Üçü de AYNI sözlükte; hiçbiri `#a-b` değil.
+ *  ⑤ YEDEK DAL (onarım 2026-12-03 — inceleme: dal hiçbir testle ısırılmıyordu;
+ *     `return '#a-b'` → `return ''` mutasyonu 18 süit / 106 test YEŞİL kaldı):
+ *     yalnız-P1X kademe gerçek dağıtımdan geçer → kademe UYDURULMAZ, eski
+ *     aralık `#1-1` basılır ve `leaderboard.reward.kademe_siniflanamadi`
+ *     uyarısı TAM BİR KEZ düşer; P1X'in yanında Gold taşıyan komşu kademe
+ *     `Basic` olur ve uyarı DÜŞÜRMEZ. Bugünkü tohumda bu dal tetiklenmiyor
+ *     (③), ama canlı konfigürasyon admin API'siyle değişebilir.
  *
  * ⚠ LFA worker'ına DOKUNULMADI (mekanik DONUK) — yalnız okunur ve koşturulur.
  */
@@ -37,6 +44,7 @@ jest.mock('../../src/features/notification/notification.queue', () => ({
 import fs from 'fs';
 import path from 'path';
 import prisma from '../../src/core/config/db';
+import logger from '../../src/core/config/logger';
 import redisClient from '../../src/core/config/redis';
 import { sendNotificationEvent } from '../../src/features/notification/notification.queue';
 import { distributeLeaderboardRewards } from '../../src/features/leaderboard/reward/leaderboard.reward.service';
@@ -281,4 +289,76 @@ describe('④ gerçek iki gönderici — aynı sözlük', () => {
       expect(HAM_ARALIK.test(t.tierName)).toBe(false);
     }
   });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ⑤ YEDEK DAL — sınıflanamayan kademe (yalnız P1X) gerçek dağıtımdan geçer.
+// ─────────────────────────────────────────────────────────────────────────────
+const YEDEK_BOARD = 'minerift';
+const YEDEK_BIRINCI = 'kdm-yedek-1';
+const YEDEK_IKINCI = 'kdm-yedek-2';
+const KADEME_UYARISI = 'leaderboard.reward.kademe_siniflanamadi';
+
+describe('⑤ sınıflanamayan kademe — yedek dal SESSİZ değil', () => {
+  beforeAll(async () => {
+    const periodStart = hedefDonem();
+    for (const [userId, bestScoreMs] of [[YEDEK_BIRINCI, 1000], [YEDEK_IKINCI, 2000]] as const) {
+      await kullanici(userId);
+      // P1X ödülü `depositFunds`tan geçer — çekirdek + MAIN havuzu şart.
+      const core = await prisma.memoryCore.create({ data: { userId, p1xBalance: 0 } });
+      await prisma.memoryCorePoolBalance.create({
+        data: { memoryCoreId: core.id, pool: 'MAIN', p1xBalance: 0 },
+      });
+      await prisma.mineriftLeaderboard.create({
+        data: {
+          userId, periodType: PERIOD, periodStart, bestScoreMs,
+          bestScoredAt: periodStart, bestRankInRoom: 1, bestRoomId: 'oda-yedek', playCount: 1,
+        },
+      });
+    }
+    await prisma.leaderboardRewardConfig.create({
+      data: {
+        leaderboardId: YEDEK_BOARD,
+        periodType: PERIOD,
+        isActive: true,
+        tiers: {
+          createMany: {
+            data: [
+              // Yalnız P1X — LFA sözlüğünde karşılığı yok ⇒ sınıflanamaz.
+              { minRank: 1, maxRank: 1, rewards: [{ type: 'P1X', amount: 500 }] },
+              // P1X + Gold — Gold `Basic`; P1X sınıflamayı bozmaz.
+              { minRank: 2, maxRank: 5, rewards: [{ type: 'P1X', amount: 100 }, { type: 'GOLD', amount: 50 }] },
+            ],
+          },
+        },
+      },
+    });
+  }, 60000);
+
+  it('🔴 yalnız-P1X kademesi `#1-1` basar + uyarı TAM BİR KEZ; komşu kademe `Basic`, uyarısız', async () => {
+    const uyari = jest.spyOn(logger, 'warn');
+    try {
+      const r = await distributeLeaderboardRewards(YEDEK_BOARD, PERIOD, 1);
+      expect(r).toMatchObject({ status: 'COMPLETED', distributedCount: 2 });
+
+      const yukler = odulHaberleri();
+      expect(yukler.map(y => y.userId).sort()).toEqual([YEDEK_BIRINCI, YEDEK_IKINCI].sort());
+      const veri = (id: string) => yukler.find(y => y.userId === id)!.data;
+
+      // Kademe UYDURULMAZ: sözlükte karşılığı olmayan ödül eski aralığı taşır.
+      expect(veri(YEDEK_BIRINCI)).toMatchObject({ rank: '1', tierName: '#1-1' });
+      expect(SOZLUK.has(String(veri(YEDEK_BIRINCI).tierName))).toBe(false);
+      // Komşu kademe sınıflanır — yedek dal yalnız sınıflanamayana düşer.
+      expect(veri(YEDEK_IKINCI)).toMatchObject({ rank: '2', tierName: 'Basic' });
+
+      // SESSİZ DEĞİL — ve yalnız sınıflanamayan kademe için.
+      // winston'un aşırı yüklemesi `mock.calls`u `[object]` diye tipler — çağrı ham okunur.
+      const kademeUyarilari = (uyari.mock.calls as unknown[][]).filter(c => c[0] === KADEME_UYARISI);
+      expect(kademeUyarilari).toEqual([
+        [KADEME_UYARISI, { leaderboardId: YEDEK_BOARD, minRank: 1, maxRank: 1 }],
+      ]);
+    } finally {
+      uyari.mockRestore();
+    }
+  }, 60000);
 });
