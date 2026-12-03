@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""GÜNLÜK SERİ P1X'İ — MUTASYON SINAVI (2026-12-03, kol S-seri)
+
+Soru: yeni nöbet ısırıyor mu?
+  · tests/mission/seri-odulu-ilk-yurutme.test.ts
+    (günün ilk zinciri olay sırasından bağımsız · gün başına BİR ödül · misafir 0 ·
+     replay ödemez ve "+N" demez)
+Her mutasyon bir kuralın BİR parçasını bozar ve en az bir iddiayı KIRMALIDIR.
+KONTROL (yalnız yorum değişir) YEŞİL kalmalıdır.
+
+Kurallar → kıran mutasyonlar (her kural ≥2):
+  R1 REACTION önce gelse de günün ilk EXECUTE'u öder (S1 S1b S4 S5)   M1 · M2 · M3
+  R2 aynı gün ikinci EXECUTE "ilk" değildir, ödemez (S2 S3)          M4 · M5
+  R3 ertesi gün yeniden BİR kez; dünün sayacı bugünü kapatmaz (S4)    M6 · M7
+  R4 misafir (rewardEligible=false) ödeme almaz (S5)                  M8 · M9
+  R5 anahtar çifte ödemeyi keser; replay cevabı "0" der (S6)          M10 · M11
+
+⚠ DERLENMEYEN MUTASYON KANIT DEĞİLDİR: "Tests:" satırı yoksa, "0 total" ise ya da
+"Test suite failed to run" görülürse sonuç DERLENMEDİ yazılır, KIRMIZI sayılmaz.
+
+⚠ `--forceExit` YALNIZ BU SINAVDA: derlenemeyen bir mutasyonda teardown kancaları
+kaydolmaz ve jest asılı kalabilir (emsal: pnl_sinyal_mutasyon.py).
+
+Kök: `.env.test` bu ağaçta yoksa (paralel çalışma ağacı) koşu ANA depodan
+`--rootDir <bu ağaç>` ile yapılır — `.env*` hiçbir yere kopyalanmaz.
+
+Koşum:  python3 tools/nobet/seri_odulu_mutasyon.py            # hepsi
+        python3 tools/nobet/seri_odulu_mutasyon.py M2 M10     # seçili
+Karne:  tools/nobet/seri-odulu-mutasyon-karnesi.txt (yalnız tam koşumda yazılır)
+"""
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+KOK = Path(__file__).resolve().parents[2]
+TABAN_COMMIT = "989569a"  # düzeltmeden önceki main — M3 "eski kod" buradan okunur
+KARNE = KOK / "tools/nobet/seri-odulu-mutasyon-karnesi.txt"
+
+SERVIS = "src/features/mission/mission.progress.service.ts"
+SUIT = "tests/mission/seri-odulu-ilk-yurutme.test.ts"
+
+ESKI_DOSYA = object()  # M3: dosyanın tamamı taban commit'teki hâline döner
+
+KURAL = "const isFirstChainOfDay = type === 'EXECUTE' && !bugunZincirVardi;"
+SAYAC = "const bugunZincirVardi = ayniGun && progress.dailyChainCount > 0;"
+ODEME_KAPISI = "if (isFirstChainOfDay && rewardEligible) {"
+ANAHTAR = "idempotencyKey: `streak-daily:${userId}:${today.toISOString().slice(0, 10)}`,"
+REPLAY_SIFIR = (
+    "logger.warn('streak.dailyReward.replayed', { userId, streak: newStreak });\n"
+    "                  dailyP1xReward = '0';"
+)
+
+
+def kosu_koku() -> tuple[Path, list[str]]:
+    if (KOK / ".env.test").exists():
+        return KOK, []
+    ortak = subprocess.run(
+        ["git", "-C", str(KOK), "rev-parse", "--git-common-dir"],
+        capture_output=True, text=True, check=True,
+    ).stdout.strip()
+    ana = (KOK / ortak).resolve().parent if not Path(ortak).is_absolute() else Path(ortak).parent
+    if not (ana / ".env.test").exists():
+        sys.exit("🔴 .env.test ne bu ağaçta ne ana depoda — izole koşu kurulamaz")
+    return ana, ["--rootDir", str(KOK)]
+
+
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def kos(suit: str) -> tuple[str, str, list[str]]:
+    ana, ek = kosu_koku()
+    r = subprocess.run(
+        ["npm", "run", "test:izole", "--", str(KOK / suit), *ek, "--forceExit"],
+        cwd=ana, capture_output=True, text=True,
+    )
+    c = ANSI.sub("", r.stdout + r.stderr)
+    satirlar = [l.strip() for l in c.splitlines() if l.startswith("Tests:")]
+    if not satirlar or re.search(r"Tests:\s+0 total", satirlar[-1]) or "Test suite failed to run" in c:
+        return "DERLENMEDİ", (satirlar[-1] if satirlar else c[-300:].replace("\n", " ")), []
+    dusen = [l.strip()[2:].strip()[:80] for l in c.splitlines() if l.strip().startswith("✕")]
+    return ("KIRMIZI" if "failed" in satirlar[-1] else "YEŞİL"), satirlar[-1], dusen
+
+
+# (ad, hedef dosya, eski metin, yeni metin, bozulan kural)
+MUTASYONLAR = [
+    # ── R1 · REACTION önce gelse de günün ilk EXECUTE'u öder ────────────────
+    ("M1", SERVIS, KURAL,
+     "const isFirstChainOfDay = type === 'EXECUTE' && !(lastActive && lastActive.getTime() === today.getTime());",
+     "R1 eski kural: 'ilk zincir' lastActiveDate'ten okunur (REACTION günü kapatır)"),
+    ("M2", SERVIS, SAYAC, "const bugunZincirVardi = ayniGun;",
+     "R1 sayaç sökülür: bugüne ait HERHANGİ bir kayıt (REACTION dahil) günü kapatır"),
+    ("M3", SERVIS, ESKI_DOSYA, None,
+     "R1 eski kod (taban commit): dosyanın tamamı düzeltmeden önceki hâli"),
+    # ── R2 · aynı gün ikinci EXECUTE "ilk" değildir ─────────────────────────
+    ("M4", SERVIS, KURAL, "const isFirstChainOfDay = type === 'EXECUTE';",
+     "R2 sayaç kapısı sökülür: her EXECUTE 'ilk' sayılır"),
+    ("M5", SERVIS, SAYAC, "const bugunZincirVardi = ayniGun && progress.dailyChainCount > 1;",
+     "R2 eşik kayar: ikinci zincir de 'ilk' sayılır"),
+    # ── R3 · ertesi gün yeniden BİR kez ─────────────────────────────────────
+    ("M6", SERVIS, SAYAC, "const bugunZincirVardi = progress.dailyChainCount > 0;",
+     "R3 tarih sökülür: dünün sayacı bugünü kapatır"),
+    ("M7", SERVIS, ANAHTAR, "idempotencyKey: `streak-daily:${userId}`,",
+     "R3 anahtar günü kaybeder: ömürde bir ödül"),
+    # ── R4 · misafir ödeme almaz ─────────────────────────────────────────────
+    ("M8", SERVIS, ODEME_KAPISI, "if (isFirstChainOfDay) {",
+     "R4 uygunluk kapısı sökülür: misafire de ödenir"),
+    ("M9", SERVIS, ODEME_KAPISI, "if (isFirstChainOfDay && !rewardEligible) {",
+     "R4 uygunluk ters: misafire ödenir, bağlı hesaba ödenmez"),
+    # ── R5 · anahtar çifte ödemeyi keser, replay "0" der ────────────────────
+    ("M10", SERVIS, REPLAY_SIFIR,
+     "logger.warn('streak.dailyReward.replayed', { userId, streak: newStreak });",
+     "R5 replay sıfırlaması sökülür: ödenmeyen para '+N' diye söylenir"),
+    ("M11", SERVIS, ANAHTAR,
+     "idempotencyKey: `streak-daily-v2:${userId}:${today.toISOString().slice(0, 10)}`,",
+     "R5 anahtar biçimi kayar: önceki ödeme tanınmaz, ikinci kez ödenir"),
+]
+
+KONTROLLER = [
+    ("K1", SERVIS, "const DAY_MS = 86_400_000;",
+     "const DAY_MS = 86_400_000; // kontrol: yalnız yorum"),
+]
+
+
+def uygula(hedef: str, eski, yeni) -> str:
+    yol = KOK / hedef
+    asil = yol.read_text(encoding="utf-8")
+    if eski is ESKI_DOSYA:
+        mutant = subprocess.run(
+            ["git", "-C", str(KOK), "show", f"{TABAN_COMMIT}:{hedef}"],
+            capture_output=True, text=True, check=True,
+        ).stdout
+    else:
+        if asil.count(eski) != 1:
+            sys.exit(f"🔴 mutasyon çapası {asil.count(eski)} kez bulundu (1 olmalı): {hedef} · {eski[:60]!r}")
+        mutant = asil.replace(eski, yeni)
+    if mutant == asil:
+        sys.exit(f"🔴 mutasyon dosyayı DEĞİŞTİRMEDİ: {hedef}")
+    yol.write_text(mutant, encoding="utf-8")
+    return asil
+
+
+def main(secili: list[str]) -> int:
+    karne: list[str] = [
+        "GÜNLÜK SERİ P1X'İ — MUTASYON KARNESİ (2026-12-03, kol S-seri)",
+        f"Süit: {SUIT}",
+        "",
+    ]
+    kirilan = toplam = 0
+    kontrol_tamam = True
+    for ad, hedef, eski, yeni, kural in MUTASYONLAR:
+        if secili and ad not in secili:
+            continue
+        asil = uygula(hedef, eski, yeni)
+        try:
+            sonuc, satir, dusen = kos(SUIT)
+        finally:
+            (KOK / hedef).write_text(asil, encoding="utf-8")
+        toplam += 1
+        isaret = "✅" if sonuc == "KIRMIZI" else ("⚠" if sonuc == "DERLENMEDİ" else "❌")
+        kirilan += sonuc == "KIRMIZI"
+        satir_metni = f"{isaret} {ad} · {kural} → {sonuc} · {satir}"
+        print(satir_metni, flush=True)
+        karne.append(satir_metni)
+        for d in dusen:
+            karne.append(f"      ✕ {d}")
+            print(f"      ✕ {d}", flush=True)
+    for ad, hedef, eski, yeni in KONTROLLER:
+        if secili and ad not in secili:
+            continue
+        asil = uygula(hedef, eski, yeni)
+        try:
+            sonuc, satir, _ = kos(SUIT)
+        finally:
+            (KOK / hedef).write_text(asil, encoding="utf-8")
+        tamam = sonuc == "YEŞİL"
+        kontrol_tamam &= tamam
+        satir_metni = f"{'✅' if tamam else '❌'} {ad} · yalnız yorum değişir → {sonuc} · {satir}"
+        print(satir_metni, flush=True)
+        karne.append(satir_metni)
+    ozet = f"KARNE: {kirilan}/{toplam} mutasyon en az bir iddiayı kırdı · kontrol {'✅' if kontrol_tamam else '❌'}"
+    print(ozet, flush=True)
+    karne.append(ozet)
+    if not secili:
+        KARNE.write_text("\n".join(karne) + "\n", encoding="utf-8")
+    return 0 if (kirilan == toplam and kontrol_tamam) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
