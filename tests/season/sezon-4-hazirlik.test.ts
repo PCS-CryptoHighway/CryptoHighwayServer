@@ -19,7 +19,8 @@
  *               yok → DURDU ve HİÇBİR satır yazılmaz. D2b: "bitmemiş" ileride
  *               başlayacak SCHEDULED sezonu da kapsar (onarım #3).
  *  P1–P3        premium yalnız satılabilir zincirle: ilk koşuda ya da sonradan;
- *               açılışta zincir kırıksa DURDU.
+ *               açılışta zincir kırıksa DURDU. P2c/P2d: bitmiş sezona (ENDED ya da
+ *               bitişi geçmiş) bağlanmaz (onarım #4).
  *  O1           açılış: penceresi kesişen başka açık sezon varsa DURDU.
  *
  * Mutasyon kanıtı: tools/nobet/sezon-4-mutasyon.sh
@@ -460,6 +461,34 @@ describe('P1–P3 · premium yalnız satılabilir zincirle', () => {
   it('P2b · sonradan bağlama da zincirsiz DURUR', async () => {
     await kurVeAc();
     const r = await sezon4Kur(secenek({ uygula: true, premiumPackKey: SEZON_4_PREMIUM_ANAHTARI }));
+    expect(r.durum).toBe('DURDU');
+    expect((await s4())!.premiumPackKey).toBeNull();
+  });
+
+  it('P2c · bitmiş sezona premium BAĞLANMAZ — bitişi geçmiş (devir gecikmiş) ya da ENDED → DURDU', async () => {
+    await kurVeAc();
+    await premiumZinciriKur(true); // zincir satılabilir: DURDU'nun tek sebebi sezonun bitmiş olması
+    const bitisSonrasi = new Date(SIMDI.getTime() + (SEZON_4_GUN + 1) * GUN);
+    // (a) bitişi geçmiş ama devir tiki henüz gelmemiş: status hâlâ ACTIVE
+    expect((await s4())!.status).toBe('ACTIVE');
+    const a = await sezon4Kur(secenek({ uygula: true, premiumPackKey: SEZON_4_PREMIUM_ANAHTARI, simdi: bitisSonrasi }));
+    expect(a.durum).toBe('DURDU');
+    expect((await s4())!.premiumPackKey).toBeNull();
+    // (b) devir tikledi: ENDED
+    await processSeasonRollover(bitisSonrasi);
+    expect((await s4())!.status).toBe('ENDED');
+    const b = await sezon4Kur(secenek({ uygula: true, premiumPackKey: SEZON_4_PREMIUM_ANAHTARI, simdi: bitisSonrasi }));
+    expect(b.durum).toBe('DURDU');
+    expect(b.satirlar.join('\n')).toContain('yalnız açık sezona bağlanır');
+    expect((await s4())!.premiumPackKey).toBeNull();
+  });
+
+  it('P2d · elle erken bitirilmiş sezon (ENDED ama penceresi açık) da premium almaz', async () => {
+    await kurVeAc();
+    await premiumZinciriKur(true);
+    await prisma.seasonDefinition.update({ where: { code: SEZON_4_KODU }, data: { status: 'ENDED' } });
+    const pencereIcinde = new Date(SIMDI.getTime() + 2 * GUN);
+    const r = await sezon4Kur(secenek({ uygula: true, premiumPackKey: SEZON_4_PREMIUM_ANAHTARI, simdi: pencereIcinde }));
     expect(r.durum).toBe('DURDU');
     expect((await s4())!.premiumPackKey).toBeNull();
   });

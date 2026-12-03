@@ -32,9 +32,9 @@
  *      olurdu. Etiketler de birebir kopyalanır (yeni metin yazılmaz; istemci
  *      etiketi yalnız Gold'u 0 olan kademede basar, burada yok).
  *  4 · Yeniden koşuda kademeleri yeniden yazan `upsert`. VAR OLAN sezona dokunulmaz
- *      (ikinci koşu no-op); tek istisna: anahtarı henüz olmayan açık sezona
- *      satılabilir premium zinciri bağlamak — `sezonGuncellemeAlanlari`nın başlamış
- *      sezonda izin verdiği zararsız alan.
+ *      (ikinci koşu no-op); tek istisna: anahtarı henüz olmayan AÇIK sezona
+ *      (ENDED değil VE bitişi gelmemiş — onarım #4) satılabilir premium zinciri
+ *      bağlamak — `sezonGuncellemeAlanlari`nın başlamış sezonda izin verdiği zararsız alan.
  *
  * ═══ GÜVENLİK ═══════════════════════════════════════════════════════════
  *  · KURU KOŞU varsayılandır ve okumalar `SET TRANSACTION READ ONLY` işlemindedir:
@@ -205,6 +205,20 @@ async function mevcutSezonaBak(
   }
   if (mevcut.premiumPackKey) {
     yaz(`DURDU: sezonun premium anahtarı başka ('${mevcut.premiumPackKey}') — elle incelenmeli.`);
+    return 'DURDU';
+  }
+  // Premium YALNIZ AÇIK sezona bağlanır (onarım S-sezon #4). Bitmiş sezonda satış
+  // zaten kapalıdır (kalkan C1.6 ödemeden önce durdurur, devir işi paketi emekliye
+  // ayırır) — ama bağlanan anahtar arşivdeki sezona herkese KİLİTLİ PREMIUM kademeler
+  // çizdirir: alınamayacak bir şeridin vitrini. İki koşul birden, çünkü devir tiki
+  // gecikebilir (bitişi geçmiş ama hâlâ ACTIVE) ve sezon elle erken bitirilebilir
+  // (ENDED ama penceresi açık).
+  if (mevcut.status === 'ENDED' || mevcut.endsAt <= s.simdi) {
+    yaz(
+      `DURDU: ${mevcut.code} bitmiş (status=${mevcut.status} · bitiş ${tarih(mevcut.endsAt)}) — ` +
+        'premium anahtarı yalnız açık sezona bağlanır.',
+    );
+    yaz('  Bitmiş sezona bağlanan anahtar arşivde herkese kilitli PREMIUM kademeler gösterir; satış zaten kapalı.');
     return 'DURDU';
   }
   const zincir = await premiumZinciri(tx, s.premiumPackKey);

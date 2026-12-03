@@ -207,6 +207,15 @@ ESKI='  if (premiumPackKey !== null && premiumPackKey !== SEZON_4_PREMIUM_ANAHTA
 YENI='  if (false) {'
 kos "S9" "KIRMIZI" "başka sezonun premium anahtarı (season_3__premium_pass) kabul edilir" "$SEED"
 
+# ── ONARIM #4 (inceleme, düşük): premium yalnız AÇIK sezona bağlanır ──
+ESKI="  if (mevcut.status === 'ENDED' || mevcut.endsAt <= s.simdi) {"
+YENI="  if (mevcut.endsAt <= s.simdi) {"
+kos "S11" "KIRMIZI" "elle erken bitirilmiş (ENDED, penceresi açık) sezona premium bağlanır — arşivde kilitli şerit" "$SEED"
+
+ESKI="  if (mevcut.status === 'ENDED' || mevcut.endsAt <= s.simdi) {"
+YENI="  if (mevcut.status === 'ENDED') {"
+kos "S12" "KIRMIZI" "devir tiki gecikince bitişi geçmiş (hâlâ ACTIVE) sezona premium bağlanır" "$SEED"
+
 ESKI='    return { hata: `bilinmeyen argüman: ${a}` };'
 YENI='    continue;'
 kos "S10" "KIRMIZI" "yanlış yazılmış bayrak sessizce yutulur (ör. --uyguIa → fark ettirmeden kuru koşu)" "$SEED"
