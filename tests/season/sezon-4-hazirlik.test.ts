@@ -24,6 +24,9 @@
  *               açılışta zincir kırıksa DURDU. P2c/P2d: bitmiş sezona (ENDED ya da
  *               bitişi geçmiş) bağlanmaz (onarım #4).
  *  O1           açılış: penceresi kesişen başka açık sezon varsa DURDU.
+ *  O2–O4        açılış doğrulaması `getActiveSeason`ten (/health status'e bakar, açılışı
+ *               ayırt etmez); geciken açılışın karanlıkta geçen süresi ⚠ ile basılır,
+ *               pencere değişmez (onarım #5).
  *
  * Mutasyon kanıtı: tools/nobet/sezon-4-mutasyon.sh
  * Koşum: npm run test:izole -- tests/season/sezon-4-hazirlik.test.ts
@@ -548,5 +551,58 @@ describe('O1 · açılış — çakışma', () => {
     expect(r.durum).toBe('DURDU');
     expect(r.satirlar.join('\n')).toContain('season_cakisan');
     expect((await s4())!.active).toBe(false);
+  });
+});
+
+describe('O2–O4 · açılış doğrulaması — /health değil getActiveSeason (onarım #5)', () => {
+  it('O2 · seed + devir tiki, açılış YOK → "HENÜZ GÖRÜNMEZ — active=false" (eski /health doğrulaması burada GEÇERDİ)', async () => {
+    // Devir işi sezonu ACTIVE yapar ama `active`e dokunmaz; /health'in sezon bloğu
+    // yalnız status'e baktığı için "ŞU AN AKTİF SEZON YOK" satırı zaten kalkmış olur.
+    expect((await sezon4Kur(secenek({ uygula: true }))).durum).toBe('YAZILDI');
+    const an = new Date(SIMDI.getTime() + DAKIKA);
+    await processSeasonRollover(an);
+    expect((await s4())!.status).toBe('ACTIVE');
+    const on = await sezon4Ac({ uygula: false, simdi: an });
+    expect(on.durum).toBe('HAZIR');
+    const metin = on.satirlar.join('\n');
+    expect(metin).toContain('görünürlük: HENÜZ GÖRÜNMEZ — active=false (açılış koşmadı)');
+    expect(metin).not.toContain('OYUNCUYA GÖRÜNÜR');
+  });
+
+  it('O3 · devirden ÖNCE açılış → "HENÜZ GÖRÜNMEZ — status=SCHEDULED"; devirden sonra ön kontrol → "OYUNCUYA GÖRÜNÜR"', async () => {
+    expect((await sezon4Kur(secenek({ uygula: true }))).durum).toBe('YAZILDI');
+    const ac = await sezon4Ac({ uygula: true, simdi: SIMDI });
+    expect(ac.durum).toBe('ACILDI');
+    expect(ac.satirlar.join('\n')).toContain('görünürlük: HENÜZ GÖRÜNMEZ — status=SCHEDULED');
+    expect(ac.satirlar.join('\n')).toContain('Doğrulama: ≤1 dk sonra');
+    const an = new Date(SIMDI.getTime() + DAKIKA);
+    await processSeasonRollover(an);
+    const dogrula = await sezon4Ac({ uygula: false, simdi: an });
+    expect(dogrula.durum).toBe('ZATEN_ACIK');
+    expect(dogrula.satirlar.join('\n')).toContain(`görünürlük: OYUNCUYA GÖRÜNÜR — getActiveSeason → ${SEZON_4_KODU}`);
+  });
+
+  it('O4 · açılış GECİKİRSE karanlıkta geçen süre ⚠ ile basılır, pencere DEĞİŞMEZ; açılmış sezonda uyarı yok', async () => {
+    expect((await sezon4Kur(secenek({ uygula: true }))).durum).toBe('YAZILDI');
+    const once = await s4();
+    const gec = new Date(SIMDI.getTime() + 2 * GUN);
+    await processSeasonRollover(gec);
+    const ac = await sezon4Ac({ uygula: true, simdi: gec });
+    expect(ac.durum).toBe('ACILDI');
+    expect(ac.satirlar.join('\n')).toContain('⚠ KARANLIKTA GEÇEN: 48.0 sa');
+    const sonra = await s4();
+    expect(sonra!.startsAt.toISOString()).toBe(once!.startsAt.toISOString()); // canlı sözleşme: pencere oynamaz
+    expect(sonra!.endsAt.toISOString()).toBe(once!.endsAt.toISOString());
+    // Açılmış sezonun yeniden ön kontrolünde "karanlık" yoktur — oyuncu onu görüyor.
+    const tekrar = await sezon4Ac({ uygula: false, simdi: new Date(SIMDI.getTime() + 3 * GUN) });
+    expect(tekrar.durum).toBe('ZATEN_ACIK');
+    expect(tekrar.satirlar.join('\n')).not.toContain('KARANLIKTA GEÇEN');
+  });
+
+  it('O4b · KONTROL: zincirli komut (seed && açılış, aynı dakika) uyarı basmaz', async () => {
+    expect((await sezon4Kur(secenek({ uygula: true }))).durum).toBe('YAZILDI');
+    const ac = await sezon4Ac({ uygula: true, simdi: new Date(SIMDI.getTime() + DAKIKA) });
+    expect(ac.durum).toBe('ACILDI');
+    expect(ac.satirlar.join('\n')).not.toContain('KARANLIKTA GEÇEN');
   });
 });

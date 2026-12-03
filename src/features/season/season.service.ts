@@ -166,6 +166,16 @@ export function hxpEtkinligiDuyurulur(
   }
 }
 
+/**
+ * Şu an oyuncuya görünen (HXP işleyen) sezonun kodu — `getActiveSeason`in salt-okur
+ * dış yüzü. Açılış betiği (`scripts/open-season-4.ts`) "oyuncuya görünür mü"
+ * doğrulamasını buradan yapar: dört kapının (ACTIVE + active + pencere) ikinci bir
+ * kopyası yazılmaz.
+ */
+export async function gorunenSezonKodu(now: Date = new Date()): Promise<string | null> {
+  return (await getActiveSeason(now))?.code ?? null;
+}
+
 /** Test yardımcısı — cache'i sıfırla (deterministik faz testleri). */
 export function __resetDoubleYieldCache(): void {
   doubleYieldCache = null;

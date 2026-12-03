@@ -21,6 +21,22 @@
  *      `getActiveSeason` en geç başlayanı seçer ve oyuncunun ilerlemesi el
  *      değiştirir.
  *
+ * ═══ DOĞRULAMA — `/health` DEĞİL, `getActiveSeason` (onarım S-sezon #5) ═══
+ *  İlk yazım "Doğrulama: /health season bloğu 'ŞU AN AKTİF SEZON YOK' demez"
+ *  diyordu — boş bir kontroldü: `season-chain.service` şimdiki sezonu yalnız
+ *  `status`ten seçer, `active`e bakmaz; seed'den sonraki ilk devir tiki, açılış
+ *  HİÇ koşmasa da o satırı kaldırır. Artık betik her koşuda (açılıştan sonra ve
+ *  ön kontrolde) `görünürlük:` satırını basar: oyuncunun gördüğü sezonu
+ *  `season.service › gorunenSezonKodu` (= `getActiveSeason`, `tickSeasonXp`in
+ *  AYNI dört kapısı) söyler; görünmüyorsa EKSİK KAPIYI adıyla yazar.
+ *
+ * ═══ GECİKEN AÇILIŞ GÜN YER — GÖRÜNÜR KILINIR ═══════════════════════════════
+ *  Sezon 4'ün başlangıcı seed anıdır. Açılış geç koşarsa sezon karanlıkta gün
+ *  kaybeder ve bu süre geri verilemez: başlamış sezonun penceresi DEĞİŞTİRİLMEZ
+ *  (`season.config › sezonGuncellemeAlanlari` — canlı sözleşme). Bu yüzden betik
+ *  karanlıkta geçen süre `KARANLIK_UYARI_MS`i aşınca bunu ⚠ satırıyla basar.
+ *  Asıl önlem komutun kendisidir: seed ve açılış `&&` ile TEK komutta koşar.
+ *
  * KULLANIM (sunucuda, repo kökünden):
  *   set -a && . ./.env && set +a
  *   npx tsx scripts/open-season-4.ts            # ÖN KONTROL — hiçbir şey yazmaz
@@ -31,6 +47,7 @@
 
 import { Prisma, PrismaClient } from '@prisma/client';
 import prisma from '../src/core/config/db';
+import { gorunenSezonKodu } from '../src/features/season/season.service';
 import { premiumZinciri, SEZON_4_KODU } from './seed-season-4';
 
 type Tx = Prisma.TransactionClient;
@@ -50,6 +67,13 @@ export interface AcilisSonuc {
 type Kontrol = { ad: string; gecti: boolean; detay: string };
 
 const tarih = (d: Date) => d.toISOString();
+
+/**
+ * Karanlıkta geçen sürenin uyarı eşiği. Zincirli komutta (seed `&&` açılış) iki
+ * adım arası saniyelerdir; 5 dakika = devir işinin 5 tiki — bunun üstü, açılışın
+ * seed'le birlikte koşmadığını gösterir.
+ */
+export const KARANLIK_UYARI_MS = 5 * 60_000;
 
 async function denetleVeAc(tx: Tx, s: AcilisSecenek, yaz: (m: string) => void): Promise<AcilisDurum> {
   const sezon = await tx.seasonDefinition.findUnique({ where: { code: SEZON_4_KODU } });
@@ -126,6 +150,14 @@ async function denetleVeAc(tx: Tx, s: AcilisSecenek, yaz: (m: string) => void): 
     yaz(`  bilgi: ${onceki.code} bitişinden Sezon 4 başlangıcına ${gun.toFixed(1)} gün (bilinçli; zincir kuralı uygulanmaz)`);
   }
   if (sezon.endsAt <= s.simdi) yaz('  bilgi: pencere BİTMİŞ — açılsa da oyuncuya görünmez.');
+  const karanliktaGecenMs = s.simdi.getTime() - sezon.startsAt.getTime();
+  if (!sezon.active && karanliktaGecenMs > KARANLIK_UYARI_MS) {
+    yaz(
+      `  ⚠ KARANLIKTA GEÇEN: ${(karanliktaGecenMs / 3_600_000).toFixed(1)} sa — sezon ${tarih(sezon.startsAt)}'ta ` +
+        'başladı ama açılmadı; bu süre oyuncuya geri verilemez (başlamış sezonun penceresi değiştirilmez: ' +
+        'sezonGuncellemeAlanlari). Seed ve açılış aynı komutta (&&) koşulur.',
+    );
+  }
 
   if (sezon.active) {
     yaz('== SEZON ZATEN AÇIK — yapılacak bir şey yok. ==');
@@ -145,13 +177,33 @@ async function denetleVeAc(tx: Tx, s: AcilisSecenek, yaz: (m: string) => void): 
 
   await tx.seasonDefinition.update({ where: { code: SEZON_4_KODU }, data: { active: true } });
   yaz(`== AÇILDI: ${SEZON_4_KODU}.active = true ==`);
-  yaz(
-    sezon.status === 'ACTIVE'
-      ? '   status zaten ACTIVE — oyuncuya ŞİMDİ görünür.'
-      : '   status SCHEDULED — devir işi (her dakika) ACTIVE yapınca görünür.',
-  );
-  yaz('   Doğrulama: curl -s https://api.cryptohighway.app/health → season bloğu "ŞU AN AKTİF SEZON YOK" demez.');
   return 'ACILDI';
+}
+
+/**
+ * İşlem KAPANDIKTAN sonra: oyuncu şu an hangi sezonu görüyor? Kaynak
+ * `gorunenSezonKodu` (= `getActiveSeason`) — dört kapının ikinci bir kopyası
+ * yazılmaz. Görünmüyorsa eksik kapı adıyla basılır.
+ */
+async function gorunurlukSatiri(db: PrismaClient, simdi: Date, yaz: (m: string) => void): Promise<void> {
+  const sezon = await db.seasonDefinition.findUnique({ where: { code: SEZON_4_KODU } });
+  if (!sezon) return;
+  const gorunen = await gorunenSezonKodu(simdi);
+  if (gorunen === SEZON_4_KODU) {
+    yaz(`  görünürlük: OYUNCUYA GÖRÜNÜR — getActiveSeason → ${SEZON_4_KODU}`);
+    return;
+  }
+  const sebep = !sezon.active
+    ? 'active=false (açılış koşmadı)'
+    : sezon.status !== 'ACTIVE'
+      ? `status=${sezon.status} → devir işi (her dakika) ACTIVE yapınca görünür`
+      : sezon.startsAt > simdi || sezon.endsAt <= simdi
+        ? `pencere dışında (${tarih(sezon.startsAt)} → ${tarih(sezon.endsAt)})`
+        : `getActiveSeason başka sezonu seçiyor: ${gorunen ?? 'yok'}`;
+  yaz(`  görünürlük: HENÜZ GÖRÜNMEZ — ${sebep}`);
+  if (sezon.active) {
+    yaz('  Doğrulama: ≤1 dk sonra aynı komut --uygula\'sız → "görünürlük: OYUNCUYA GÖRÜNÜR" yazmalı.');
+  }
 }
 
 export async function sezon4Ac(s: AcilisSecenek, db: PrismaClient = prisma): Promise<AcilisSonuc> {
@@ -168,6 +220,7 @@ export async function sezon4Ac(s: AcilisSecenek, db: PrismaClient = prisma): Pro
     },
     { timeout: 30_000, maxWait: 10_000 },
   );
+  await gorunurlukSatiri(db, s.simdi, yaz);
   return { durum, satirlar };
 }
 

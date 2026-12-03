@@ -246,6 +246,23 @@ ESKI=$'  if (!s.uygula) {\n    yaz(\'== ÖN KONTROL TEMİZ'
 YENI=$'  if (false) {\n    yaz(\'== ÖN KONTROL TEMİZ'
 kos "A4" "KIRMIZI" "ön kontrol HAZIR'da durmazsa (READ ONLY işlem yazımı düşürür)" "$OPEN"
 
+# ── ONARIM #5 (inceleme, düşük): doğrulama getActiveSeason'dan; geciken açılış görünür ──
+ESKI='  if (gorunen === SEZON_4_KODU) {'
+YENI="  if (gorunen === SEZON_4_KODU || sezon.status === 'ACTIVE') {"
+kos "V1" "KIRMIZI" "doğrulama status'e düşerse (/health gibi) açılış koşmadan 'OYUNCUYA GÖRÜNÜR' der" "$OPEN"
+
+ESKI='  const sebep = !sezon.active'
+YENI='  const sebep = false'
+kos "V2" "KIRMIZI" "eksik kapı adı düşerse 'active=false (açılış koşmadı)' yerine yanlış sebep basılır" "$OPEN"
+
+ESKI='  if (!sezon.active && karanliktaGecenMs > KARANLIK_UYARI_MS) {'
+YENI='  if (!sezon.active && karanliktaGecenMs > Infinity) {'
+kos "W1" "KIRMIZI" "geciken açılışın karanlıkta yediği gün sessiz kalır" "$OPEN"
+
+ESKI='  if (!sezon.active && karanliktaGecenMs > KARANLIK_UYARI_MS) {'
+YENI='  if (karanliktaGecenMs > KARANLIK_UYARI_MS) {'
+kos "W2" "KIRMIZI" "açılmış (oyuncunun gördüğü) sezonda da 'karanlık' uyarısı basılır — gürültü sinyali boğar" "$OPEN"
+
 geri_yukle
 trap - EXIT
 echo "─────────────────────────────────────────────────────────────────────" >> "$KARNE"
