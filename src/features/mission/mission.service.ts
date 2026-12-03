@@ -811,6 +811,39 @@ const sinyaliSeriyeSay = (userId: string): void => {
 };
 
 /**
+ * "SİNYAL ÇALIŞTI" BİLDİRİMİ — YALNIZ GERÇEK EYLEMDE (2026-12-03, canlı veri kolu V2).
+ *
+ * ═══ KAPATILAN KUSUR ════════════════════════════════════════════════════
+ * `signal_executed` bildirimi `executeSignal` içinde eylem kontrolünden ÖNCE
+ * ve KOŞULSUZ gidiyordu. Aynı gün ikinci basış (ALREADY_SEALED_TODAY: pozisyon
+ * değişmedi, gün zaten mühürlü) da telefona "Sinyal çalıştı · Sinyal hedefine
+ * ulaştı" düşürüyordu. Canlı kanıt (salt-okur, 2026-12-02): 18:37:25Z ilk basış
+ * pozisyonu açtı → bildirim; 18:37:31Z ikinci basışta hiçbir şey olmadı → AYNI
+ * bildirim yine gitti.
+ *
+ * ═══ KURAL ══════════════════════════════════════════════════════════════
+ * Bildirim yalnız gerçek eylemde gider:
+ *   · pozisyon AÇILDI (OPENED) ya da BÜYÜDÜ (SCALED) — eylemli dal;
+ *   · günün İLK mührü (DAILY_SEALED) — hiçbir sembol DÜŞMEDİYSE (FAILED yok).
+ * Boş basış (ALREADY_SEALED_TODAY) sessizdir: cevap zaten ekranda.
+ * FAILED satırlı mühür basışı da sessizdir: bir sembol açılamadı/büyütülemedi;
+ * "hedefine ulaştı" demek düşüşü başarı diye söylemek olurdu. (O basışın
+ * DAILY_SEALED CEVABI ayrı bir iddia kusurudur — rapora yazıldı, burada
+ * davranışı değişmedi.)
+ * Şablon METNİ burada değil: `src/seed/notification-templates.data.ts`.
+ */
+const sinyalCalistiBildir = (userId: string, marketTrend: string | null | undefined): void => {
+  sendNotificationEventBulk([
+    {
+      userId,
+      topic: NotificationTopic.SIGNAL,
+      templateKey: 'signal_executed',
+      data: { marketTrend: marketTrend ?? 'N/A' },
+    },
+  ]).catch(err => logger.error('signal.execute.notif.failed', { err }));
+};
+
+/**
  * @param allocations OYUNCU DAĞITIMI (2026-09-10) — `ApplySignalSheet`in kaydırıcıları.
  *   Yokken sinyalin kendi yüzdeleri (eski davranış birebir); varken döngü yüzdelerini
  *   ezer (`uygulaOyuncuDagitimi`: sembol kümesi + toplam 100 sınanır).
@@ -949,15 +982,9 @@ export const executeSignal = async (userId: string, allocations?: OyuncuDagitimi
       sendRewardEvent({ type: 'SIGNAL_APPLIED', userId }).catch(error => {
         logger.error('signal.execute.reward.event.error', { error });
       });
+      // 8. Bildirim — pozisyon açıldı/büyüdü (gerçek eylem; bkz. `sinyalCalistiBildir`).
+      sinyalCalistiBildir(userId, signal.marketTrend);
     }
-
-    // 8. Notification
-    sendNotificationEventBulk([{
-      userId,
-      topic: NotificationTopic.SIGNAL,
-      templateKey: 'signal_executed',
-      data: { marketTrend: signal.marketTrend ?? 'N/A' },
-    }]).catch(err => logger.error('signal.execute.notif.failed', { err }));
 
     // Socket.IO: signal executed for this user
     publisher.publish('signal:executed', JSON.stringify({
@@ -973,7 +1000,14 @@ export const executeSignal = async (userId: string, allocations?: OyuncuDagitimi
     // şey kazanamıyordu. Aynı gün ikinci basış dürüstçe "zaten uyguladın" der.
     if (!actionHappened) {
       const muhur = await gunlukSinyalMuhru(userId);
-      if (muhur === 'MUHURLENDI') sinyaliSeriyeSay(userId);
+      if (muhur === 'MUHURLENDI') {
+        sinyaliSeriyeSay(userId);
+        // Günün İLK mührü gerçek eylemdir → bildirim; düşen sembol varsa susar.
+        // ZATEN_MUHURLU (boş basış) hiç bildirim üretmez (bkz. `sinyalCalistiBildir`).
+        if (!results.some(result => result.status === 'FAILED')) {
+          sinyalCalistiBildir(userId, signal.marketTrend);
+        }
+      }
       logger.info('signal.execute.seal', { userId, muhur, wasSameSignal });
       return muhur === 'MUHURLENDI'
         ? {
