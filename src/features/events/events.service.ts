@@ -23,6 +23,11 @@ import { evaluateFlagsForUser } from '../configuration/feature-flag.service';
 import { applyMutation, EconomyItemGrant } from '../memoryCore/economy.service';
 import { utcWeekKey } from '../orders/orders.service';
 import { isEffortMetric } from '../season/effort-metrics.config';
+import {
+  acikSezonPencereleri,
+  HXP_CARPAN_ETKINLIK_TIPI,
+  hxpPenceresiyleKesisir,
+} from '../season/season.service';
 import { getExcludedRewardUserIds } from '../user/account-link.guard';
 
 const LIVE_EVENT_LEADERBOARD_CHANNEL = 'liveEvent:leaderboard';
@@ -109,7 +114,7 @@ export async function getEventCalendar(userId: string, now: Date = new Date()): 
   const convergence = flags.ORDERS_ENABLED?.enabled === true ? buildConvergenceEntry(now) : null;
 
   const pastCutoff = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
-  const events = await prisma.liveEvent.findMany({
+  const adaylar = await prisma.liveEvent.findMany({
     where: {
       active: true,
       OR: [
@@ -120,6 +125,17 @@ export async function getEventCalendar(userId: string, now: Date = new Date()): 
     },
     orderBy: { startsAt: 'asc' },
   });
+  // 🔴 BOŞ VAAT KAPISI (2026-12-03) — gerekçe `season.service › hxpPenceresiyleKesisir`.
+  // HXP çarpan etkinliği ("2X HIGHWAY PASS XP") yalnız HXP İŞLEYEN bir
+  // pencerede listelenir: açılmış bir sezonla kesişmeli ve bu oyuncu için
+  // `SEASON_ENABLED` açık olmalı (kapalıysa `tickSeasonXp` ona hiç yazmaz).
+  // Diğer tipler DOKUNULMADAN geçer; sorgu yalnız listede HXP etkinliği varsa atılır.
+  const hxpEtkinligiVar = adaylar.some(e => e.type === HXP_CARPAN_ETKINLIK_TIPI);
+  const sezonPencereleri =
+    hxpEtkinligiVar && flags.SEASON_ENABLED?.enabled === true ? await acikSezonPencereleri() : [];
+  const events = adaylar.filter(
+    e => e.type !== HXP_CARPAN_ETKINLIK_TIPI || hxpPenceresiyleKesisir(e, sezonPencereleri),
+  );
   if (events.length === 0) {
     return { available: true, now: convergence ? [convergence] : [], soon: [], past: [] };
   }

@@ -70,6 +70,55 @@ async function seasonEnabled(userId: string): Promise<boolean> {
 let doubleYieldCache: { active: boolean; at: number } | null = null;
 const DOUBLE_YIELD_CACHE_MS = 30_000;
 
+/**
+ * HXP'yi ÇARPAN etkinlik tipi — TEK KAYNAK (2026-12-03).
+ *
+ * İki taraf aynı dizeyi okur: ÖDEME (`isDoubleYieldActive` → `tickSeasonXp`
+ * 2×) ve DUYURU (`events.service › getEventCalendar` boş-vaat süzgeci). Tip
+ * adı bir yerde değişip ötekinde kalsaydı ya etkinlik duyurulur ama HXP'yi
+ * çarpmaz ya da çarpar ama süzgeç onu tanımaz — ikisi de sessiz bir ikiz.
+ */
+export const HXP_CARPAN_ETKINLIK_TIPI = 'DOUBLE_YIELD';
+
+/**
+ * 🔴 BOŞ VAAT KAPISI — HXP ÇARPAN ETKİNLİĞİ YALNIZ HXP İŞLEYEN BİR PENCEREDE
+ * DUYURULUR (2026-12-03 · kol S-sezon).
+ *
+ * ═══ KUSUR (canlı, salt-okur ölçüm: `tools/prod-yaz/sezon-4-durum-oku.js`) ═══
+ * Sezon 3 2026-10-18T21:13Z'de bitti ve ardılı yok. Etkinlik devri
+ * (`event-rotation.job`) her hafta sonu "2X HIGHWAY PASS XP"nin yeni bir
+ * kopyasını doğurmaya devam etti: 23 Ekim → 29 Kasım arası 6 tur, hiçbirinin
+ * penceresinde açık sezon YOK; 7.'si 2026-12-04T18:00Z'de başlıyor ve takvim
+ * onu "STARTING SOON" diye duyuruyor. Bu etkinliğin TEK etkisi `tickSeasonXp`
+ * içindeki 2× çarpandır — ve `tickSeasonXp` aktif sezon yoksa çarpana HİÇ
+ * ULAŞMADAN döner. Ekrandaki vaadin ödeme yolunda karşılığı yoktu.
+ *
+ * ═══ KURAL ═══════════════════════════════════════════════════════════════
+ * Etkinlik, penceresi AÇILMIŞ (`active: true`) bir sezonun penceresiyle
+ * KESİŞİYORSA etkilidir. `status`e bilerek bakılmaz: SCHEDULED sezon devirde
+ * ACTIVE olur, ENDED sezon geçmişte ödemiştir — ikisi de PENCEREYLE ölçülür.
+ * `active: false` (karanlık doğmuş, açılmamış) sezon SAYILMAZ: o pencerede
+ * `getActiveSeason` null döner, HXP işlemez. Oyuncu bayrağı (`SEASON_ENABLED`)
+ * çağıranın işidir — bayrak kapalı oyuncuya `tickSeasonXp` zaten hiç yazmaz.
+ *
+ * ⚠ YENİ METİN YOK: kapı yalnız GİZLER; boş raf istemcinin mevcut boş-raf
+ *   satırıyla çizilir.
+ */
+export function hxpPenceresiyleKesisir(
+  etkinlik: { startsAt: Date; endsAt: Date },
+  sezonPencereleri: ReadonlyArray<{ startsAt: Date; endsAt: Date }>,
+): boolean {
+  return sezonPencereleri.some(s => s.startsAt < etkinlik.endsAt && s.endsAt > etkinlik.startsAt);
+}
+
+/** Açılmış (`active: true`) sezonların pencereleri — boş-vaat kapısının tek sorgusu. */
+export async function acikSezonPencereleri(): Promise<Array<{ startsAt: Date; endsAt: Date }>> {
+  return prisma.seasonDefinition.findMany({
+    where: { active: true },
+    select: { startsAt: true, endsAt: true },
+  });
+}
+
 /** Test yardımcısı — cache'i sıfırla (deterministik faz testleri). */
 export function __resetDoubleYieldCache(): void {
   doubleYieldCache = null;
@@ -82,7 +131,7 @@ async function isDoubleYieldActive(now: Date): Promise<boolean> {
   }
   const ev = await prisma.liveEvent.findFirst({
     where: {
-      type: 'DOUBLE_YIELD',
+      type: HXP_CARPAN_ETKINLIK_TIPI,
       status: 'ACTIVE',
       active: true,
       startsAt: { lte: now },
