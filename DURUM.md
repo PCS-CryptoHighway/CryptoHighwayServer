@@ -7,6 +7,15 @@
 > Çalışma dizini: bir **git worktree** (`.claude/worktrees/kusak-0`), dal
 > `asc-gonderim-kapisi`.
 >
+> 🟢 **2026-12-03 10:10 · SUNUCU TURU S1 → main (54 commit, şema göçü YOK) → `scripts/deploy.sh`.** Dört dal, her biri
+> düzelt → şüpheci incele → onar → yeniden incele = inebilir: (1) `fix/seri-odulu-ilk-yurutme` — seri P1X ödülü günün ilk
+> zincirinde olay sırasından bağımsız bir kez (sessiz kayıp kapandı) + telafi betiği (kuru koşu varsayılan, `--uygula` Reader
+> evet'i ister; kesin aday sayısı deploy'un ERTESİ günü kuru koşudan) · (2) `fix/sezon-4-hazirlik` — sezon yokken HXP etkinliği
+> duyurulmaz (6 haftalık boş vaat biter) + Sezon 4 betikleri (canlıda KOŞMADI; Reader evet'i) · (3) `fix/bildirim-ham-deger-clash-ad`
+> — bildirim fiyatı yerel biçim, sembol 'ETH', Clash satırında `name` + `username` · (4) `fix/pozisyon-acilis-cevabi` — açılış
+> cevabı `data.position` (ek alan, geriye uyumlu). Raporlar `Doctrine/` altında. **SONRAKİ ADIM:** deploy sağlığı → Reader'a tek
+> mesaj (Sezon 4 aç · hpremium.s4 · telafi · trend kelimeleri P8) → iOS iniş hattının parite testi.
+>
 > 🔓 **`main` YASAĞI READER TARAFINDAN AÇIKÇA KALDIRILDI (2026-08-30).**
 > Birebir: *"e madem öyle sana ben tüm izinleri verdim neden yapmıyorsun ki"*.
 > Yasağı koyan da kaldıran da Reader'dır; ben tek başıma geri açmam.
