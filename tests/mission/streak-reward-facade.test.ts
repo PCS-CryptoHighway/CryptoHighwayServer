@@ -101,8 +101,12 @@ describe('Streak ödülü — ekonomi fasadından geçer', () => {
     const cagriIdx = blok.indexOf('applyMutationTx(tx,');
     expect(mcIdx).toBeGreaterThan(-1);
     expect(cagriIdx).toBeGreaterThan(mcIdx);
-    expect(blok).toMatch(/streak\.dailyReward\.memoryCoreMissing/);
-    expect(blok).toMatch(/dailyP1xReward = '0'/);
+    // `dailyP1xReward = '0'` blokta artık İKİ kez geçer (2026-12-03: replay
+    // dalı da sıfırlar). Blok genelinde varlık sorgusu, bu daldaki sıfırlama
+    // silinse de yeşil kalırdı — sıfırlama EKSİK-ÇEKİRDEK dalının kendisinde aranır.
+    const eksikIdx = blok.indexOf('streak.dailyReward.memoryCoreMissing');
+    expect(eksikIdx).toBeGreaterThan(-1);
+    expect(blok.slice(eksikIdx, eksikIdx + 200)).toMatch(/dailyP1xReward = '0'/);
   });
 
   it('🔴 FASAD bu türü TANIYOR — bilinmeyen kind sessizce geçmez', () => {

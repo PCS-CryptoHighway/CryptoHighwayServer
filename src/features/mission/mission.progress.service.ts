@@ -31,7 +31,13 @@ export const computeStreakOmegatsuMultiplier = (currentStreak: number): number =
  * Günlük streak bonus P1X — sadece o günün ilk chain'inde verilir.
  * Formül: `streakDays × DAILY_STREAK_P1X_PER_DAY`.
  * Streak 1 → 1.000 P1X, Streak 10 → 10.000, Streak 100 → 100.000.
- * Sonraki chain'lerde aynı gün tekrar verilmez (idempotent: lastActiveDate=today guard).
+ * Sonraki chain'lerde aynı gün tekrar verilmez. İki kapı (2026-12-03):
+ *  1. "Günün ilk chain'i" bugünün zincir sayacından okunur (`dailyChainCount`
+ *     + `dailyChainDate`) — `lastActiveDate`ten DEĞİL: REACTION'lar da
+ *     `lastActiveDate`i bugüne çeker ve eski kapı, günün ilk kaydı REACTION
+ *     olunca ödülü o gün hiç ödemiyordu.
+ *  2. idempotencyKey `streak-daily:<userId>:<UTC gün>` — aynı gün ikinci ödeme
+ *     fasadda replay olur, para hareket etmez.
  */
 export const DAILY_STREAK_P1X_PER_DAY = 1000;
 
@@ -150,35 +156,9 @@ export const recordActivity = async (
           const yesterday = new Date(today);
           yesterday.setUTCDate(yesterday.getUTCDate() - 1);
 
-          let newStreak: number;
-          let streakBroken = false;
-          let isFirstChainOfDay = false;
-          if (lastActive && lastActive.getTime() === today.getTime()) {
-            newStreak = progress.currentStreak;
-          } else if (lastActive && lastActive.getTime() === yesterday.getTime()) {
-            newStreak = progress.currentStreak + 1;
-            isFirstChainOfDay = type === 'EXECUTE';
-          } else {
-            newStreak = 1;
-            streakBroken = lastActive !== null;
-            isFirstChainOfDay = type === 'EXECUTE';
-          }
-
-          let newChainCount: number;
-          if (type === 'EXECUTE') {
-            if (streakBroken) {
-              newChainCount = 1;
-            } else {
-              newChainCount = progress.currentChainCount + 1;
-            }
-          } else {
-            newChainCount = progress.currentChainCount;
-          }
-          const newLongestChain = Math.max(progress.longestChainCount, newChainCount);
-
           // 🔴 BUGÜNÜN ZİNCİRİ — `currentChainCount`tan AYRI (2026-08-22).
           //
-          // Yukarıdaki `currentChainCount` şemada BİLİNÇLİ olarak çok-günlük:
+          // Aşağıdaki `currentChainCount` şemada BİLİNÇLİ olarak çok-günlük:
           // "aynı gün birden fazla chain olursa hepsi sayılır", streak boyunca
           // birikir. Daily Challenge onu "BUGÜNKÜ ilerleme" diye okuyordu →
           // eşiği bir kez geçen oyuncu HİÇ OYNAMADAN her gün ödül alabiliyordu.
@@ -196,6 +176,57 @@ export const recordActivity = async (
               )
             : null;
           const ayniGun = oncekiGun !== null && oncekiGun.getTime() === today.getTime();
+
+          // 🔴 GÜNÜN İLK ZİNCİRİ OLAY SIRASINDAN BAĞIMSIZ (2026-12-03).
+          //
+          // ESKİ HÂL: bu bayrak seri dalından türüyordu — yalnız "dün aktif" ve
+          // "boşluk" dallarında `type === 'EXECUTE'` oluyor, "bugün zaten aktif"
+          // dalında HİÇ true olmuyordu. `'REACTION'` yazan üç eylem (sinyal
+          // Uygula · elle pozisyon kapatma · Daily Challenge talebi) de
+          // `lastActiveDate`i bugüne çekiyor. Sonuç: günün ilk kaydı bir
+          // REACTION ise aynı günün ilk LFA zinciri "aynı gün" dalına düşüyor,
+          // günlük P1X o gün HİÇ ödenmiyordu — oyuncuya tek kelime söylenmeden.
+          // Activity'nin olağan akışı (önce bugünün sinyalini UYGULA, sonra LFA)
+          // bu kaybı HER GÜN üretiyordu.
+          //
+          // NİYET üç yerde aynı: sistem kartı (`docs/SISTEM-KARTI-GUNLUK-SINYAL-
+          // STREAK.md` §3: sinyal REACTION'ı "zincir sayacına ve günlük P1X'e
+          // dokunmaz"), REACTION çağrı yerlerinin yorumu ("zincir bonusu
+          // LFA'nın") ve ekranın vaadi (StreakHub "Yarınki zincir: +NK P1X").
+          //
+          // YENİ KURAL: günün ilk zinciri = bugünün sayacı (`dailyChainCount`,
+          // tarihi `dailyChainDate`) henüz 0 iken gelen EXECUTE. REACTION yeni
+          // günde sayacı 0'a kurar, aynı gün dokunmaz → aynı gün kaç REACTION
+          // gelirse gelsin ilk EXECUTE yine ilk sayılır; ikinci EXECUTE sayacı
+          // 1+ bulur. Ödül tutarı değişmedi: REACTION seriyi zaten bugüne
+          // taşıdığı için `newStreak` iki sırada da AYNI sayıdır.
+          const bugunZincirVardi = ayniGun && progress.dailyChainCount > 0;
+          const isFirstChainOfDay = type === 'EXECUTE' && !bugunZincirVardi;
+
+          let newStreak: number;
+          let streakBroken = false;
+          if (lastActive && lastActive.getTime() === today.getTime()) {
+            newStreak = progress.currentStreak;
+          } else if (lastActive && lastActive.getTime() === yesterday.getTime()) {
+            newStreak = progress.currentStreak + 1;
+          } else {
+            newStreak = 1;
+            streakBroken = lastActive !== null;
+          }
+
+          let newChainCount: number;
+          if (type === 'EXECUTE') {
+            if (streakBroken) {
+              newChainCount = 1;
+            } else {
+              newChainCount = progress.currentChainCount + 1;
+            }
+          } else {
+            newChainCount = progress.currentChainCount;
+          }
+          const newLongestChain = Math.max(progress.longestChainCount, newChainCount);
+
+          // Bugünün zinciri (yukarıda `ayniGun` ile tarihi okundu).
           const newDailyChain =
             type === 'EXECUTE' ? (ayniGun ? progress.dailyChainCount + 1 : 1) : ayniGun ? progress.dailyChainCount : 0;
 
@@ -282,7 +313,7 @@ export const recordActivity = async (
               if (mc) {
                 // ⚠ `pool: 'MAIN'` KORUNDU: fasadın varsayılanı ACTIVITY'dir ve
                 // sessizce havuz değiştirmek bakiyeyi başka bir cebe yazardı.
-                await applyMutationTx(tx, {
+                const { replayed } = await applyMutationTx(tx, {
                   userId,
                   kind: 'STREAK_DAILY_REWARD',
                   source: 'GAMEPLAY',
@@ -292,6 +323,16 @@ export const recordActivity = async (
                   idempotencyKey: `streak-daily:${userId}:${today.toISOString().slice(0, 10)}`,
                   description: `Daily streak reward (streak ${newStreak})`,
                 });
+                if (replayed) {
+                  // REPLAY = bugünün ödülü ZATEN ödenmiş; bu çağrı para
+                  // oynatmadı. Cevap da oynatmış gibi konuşmaz: istemci
+                  // "daily streak bonus +N P1X" hapını bu alandan çizer,
+                  // ödenmeyen bir parayı göstermek başarı taklididir.
+                  // Olağan akışta bu dala GİRİLMEZ (kapı 1 aynı tx'te sayacı
+                  // 1'e çeker); girildiyse sebep görünür kalsın.
+                  logger.warn('streak.dailyReward.replayed', { userId, streak: newStreak });
+                  dailyP1xReward = '0';
+                }
               } else {
                 // ⚠ BU DAL KORUNDU: MemoryCore yoksa fasad hata atar ve
                 // Serializable transaction'ın TAMAMI düşer — yani streak
