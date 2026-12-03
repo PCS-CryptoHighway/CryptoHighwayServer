@@ -527,6 +527,15 @@ describe('P — panel, site kartı ve açıklama denetimi aynı nakdi okur', () 
     expect([g.status, g.body.data?.truePositionLabel, g.body.message]).toEqual([200, '', undefined]);
   }, 60000);
 
+  it('🔴 satış günü formda kalan DÜNKÜ yön kayda geçmez: doğru açıklama yayınlanır, "Direction: SHORT" reddedilir', async () => {
+    const dunku = { truePositionLabel: 'SHORT' }; // "Bağlan" formu dünkü sinyalden doldurur, "Hepsini sat" yalnız tabloyu değiştirir
+    await yayinla(HEPSINI_SAT, { ...dunku, description: 'Cash day. Direction: none.', tr: { description: 'Nakit günü. Yön: yok.', reasoning: null } });
+    const m = await prisma.mission.findFirstOrThrow({ orderBy: { createdAt: 'desc' } });
+    expect(m.truePositionLabel).toBe('');
+    const yanlis = await panelden(HEPSINI_SAT, { ...dunku, description: 'Direction: SHORT.' });
+    expect(yanlis.status).toBe(400);
+  }, 60000);
+
   it('🔴 satıştan sonraki gün yön seçilmeden ALIM: iki düğme de sebebi Türkçe söyler, hiçbir şey yazılmaz', async () => {
     await yayinla(HEPSINI_SAT, { truePositionLabel: null }); // "Bağlan" formu artık yönsüz doldurur
     const once = await prisma.mission.findMany({ include: { assets: true } });

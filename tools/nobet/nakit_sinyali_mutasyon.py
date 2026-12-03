@@ -91,9 +91,11 @@ MUTASYONLAR = [
     ("M19", SERVIS, "if (muhur === 'MUHURLENDI') sinyaliSeriyeSay(userId);",
      "if (kapananlar.length > 0 || muhur === 'MUHURLENDI') sinyaliSeriyeSay(userId);",
      "aynı anda iki basışta XP iki kez yazılır"),
-    ("M20", DOGRULA, "else hatalar.push('truePositionLabel: yön seçilmedi",
-     "else void String('truePositionLabel: yön seçilmedi",
+    ("M20", DOGRULA, "    hatalar.push('truePositionLabel: yön seçilmedi",
+     "    void String('truePositionLabel: yön seçilmedi",
      "yönsüz alımın sebebi panelde okunmaz ('received null')"),
+    ("M22", DOGRULA, "    temiz.truePositionLabel = '';\n", "",
+     "satış günü formda kalan dünkü yön kayda geçer (doğru açıklama 400 alır)"),
 ]
 KONTROL = ("K", TUR, "const toInteger = (num: number) => Math.floor(num);",
            "const toInteger = (num: number) => Math.floor(num); // kontrol: yalnız yorum", "yalnız yorum değişir")

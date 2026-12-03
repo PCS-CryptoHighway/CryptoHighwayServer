@@ -158,9 +158,12 @@ export function panelGirdisiniDogrula(girdi: PanelGirdi, kip: 'yeni' | 'guncelle
     if (temiz.reasoning === null) delete temiz.reasoning;
   }
   const yonGeldi = kip === 'yeni' || girdi.truePositionLabel !== undefined;
-  if (yonGeldi && !temiz.truePositionLabel) {
-    if (Array.isArray(temiz.assets) && satisSinyaliMi(temiz.assets)) temiz.truePositionLabel = '';
-    else hatalar.push('truePositionLabel: yön seçilmedi — LONG ya da SHORT seç (yönsüz yalnız "Hepsini sat" günü yayınlanır)');
+  // SATIŞ GÜNÜ YÖN YOKTUR: form "Bağlan"da dünkü yönü doldurur, "Hepsini sat" yalnız varlık tablosunu değiştirir. Kalan
+  // LONG/SHORT kayda geçerse açıklama denetimi onu gerçek yön sanar (doğru metin 400 alır, "Yön: SHORT" yayınlanır).
+  if (Array.isArray(temiz.assets) && satisSinyaliMi(temiz.assets)) {
+    temiz.truePositionLabel = '';
+  } else if (yonGeldi && !temiz.truePositionLabel) {
+    hatalar.push('truePositionLabel: yön seçilmedi — LONG ya da SHORT seç (yönsüz yalnız "Hepsini sat" günü yayınlanır)');
   }
 
   // ── Para etiği: yazılan her metin taranır
