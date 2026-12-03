@@ -1,0 +1,110 @@
+BİLDİRİMDE HAM DEĞER + CLASH ADI — MUTASYON KARNESİ (2026-12-03, kol S-bildirim)
+Süitler: tests/notification/bildirim-bicimi.test.ts · tests/reward/odul-kademesi.test.ts · tests/clash/ladder-ad.test.ts (+ davranış: tests/tpsl/tpsl.economy.test.ts · tests/leverage/likidasyon-push.test.ts)
+
+✅ F1 · TR ayraçları EN'inkiyle aynı (1,646.74 Türkçe gövdede) → KIRMIZI · Tests:       15 failed, 12 passed, 27 total
+      ✕ 🔴 karedeki fiyat: 1646.74 → TR 1.646,74 · EN 1,646.74 (3 ms)
+      ✕ 🔴 karedeki ikinci fiyat: 1667.67 → TR 1.667,67 · EN 1,667.67
+      ✕ §2.9 örneği: 59698.02 → TR 59.698,02 · EN 59,698.02 (1 ms)
+      ✕ 🔴 TAM RAKAM — milyonlarda bile kısaltma yok, her grup ayrılır
+      ✕ binin altı gruplanmaz; tam sayı da 2 hane taşır
+      ✕ yuvarlama gruba taşar: 999.995 → 1.000,00 (HALF_UP) (1 ms)
+      ✕ Decimal · sayı · metin aynı sonucu verir
+      ✕ 🔴 eşik 1: 1 → 2 hane · 0,99 → 5 hane (1 ms)
+      ✕ 🔴 eşik 0,01: 0,01 → 5 hane · 0,0099 → 8 hane
+      ✕ işaret önde, ASCII "-"
+      ✕ sıfıra yuvarlanan değer işaretsiz (−0 basılmaz) (1 ms)
+      ✕ 🔴 ≥1 her değerde: EN metninden virgüller atılınca eski `toFixed(2)`
+      ✕ 🔴 karedeki cümle düzeldi: trade_position_closed
+      ✕ TP/SL ve emir dolumu da aynı rakam dilini taşır
+      ✕ cihaz dili ailesi: tr-CY Türkçe ayraç, de-DE İngilizceye düşer (şablon
+✅ F2 · binlik gruplama sökülür (1646,74) → KIRMIZI · Tests:       11 failed, 16 passed, 27 total
+      ✕ 🔴 karedeki fiyat: 1646.74 → TR 1.646,74 · EN 1,646.74 (2 ms)
+      ✕ 🔴 karedeki ikinci fiyat: 1667.67 → TR 1.667,67 · EN 1,667.67
+      ✕ §2.9 örneği: 59698.02 → TR 59.698,02 · EN 59,698.02 (1 ms)
+      ✕ 🔴 TAM RAKAM — milyonlarda bile kısaltma yok, her grup ayrılır
+      ✕ yuvarlama gruba taşar: 999.995 → 1.000,00 (HALF_UP)
+      ✕ Decimal · sayı · metin aynı sonucu verir
+      ✕ işaret önde, ASCII "-"
+      ✕ 🔴 karedeki cümle düzeldi: trade_position_closed
+      ✕ TP/SL ve emir dolumu da aynı rakam dilini taşır (1 ms)
+      ✕ cihaz dili ailesi: tr-CY Türkçe ayraç, de-DE İngilizceye düşer (şablon
+      ✕ 🔴 hiçbir dilde ham değer kalmaz
+✅ F3 · KARAR 154 üst eşik kayar (1 → 5 hane) → KIRMIZI · Tests:       2 failed, 25 passed, 27 total
+      ✕ 🔴 eşik 1: 1 → 2 hane · 0,99 → 5 hane (1 ms)
+      ✕ 🔴 ≥1 her değerde: EN metninden virgüller atılınca eski `toFixed(2)`
+✅ F4 · KARAR 154 alt eşik kayar (0,0099 → 5 hane) → KIRMIZI · Tests:       1 failed, 26 passed, 27 total
+      ✕ 🔴 eşik 0,01: 0,01 → 5 hane · 0,0099 → 8 hane
+✅ F5 · sıfıra yuvarlanan eksi değer işaretli basılır (-0,00) → KIRMIZI · Tests:       1 failed, 26 passed, 27 total
+      ✕ sıfıra yuvarlanan değer işaretsiz (−0 basılmaz) (1 ms)
+✅ F9 · yuvarlama değişir (HALF_UP → aşağı): eski toFixed(2) ile ayrışır → KIRMIZI · Tests:       2 failed, 25 passed, 27 total
+      ✕ yuvarlama gruba taşar: 999.995 → 1.000,00 (HALF_UP) (2 ms)
+      ✕ 🔴 ≥1 her değerde: EN metninden virgüller atılınca eski `toFixed(2)` (1
+✅ F0 · eski kod (taban commit): kapanış/TP-SL/likidasyon ham fiyat + ham sembol → KIRMIZI · Tests:       2 failed, 25 passed, 27 total
+      ✕ 🔴 sembol HER blokta `sembolKisa(` ile (1 ms)
+      ✕ 🔴 fiyat ve seviye `fiyatYerel(` ile — ham `.toFixed(` hiçbir blokta YO
+✅ F6 · toplu kapanış ham toFixed(2)'ye döner → KIRMIZI · Tests:       1 failed, 26 passed, 27 total
+      ✕ 🔴 fiyat ve seviye `fiyatYerel(` ile — ham `.toFixed(` hiçbir blokta YO
+✅ F7 · emir dolumu (ikiz) ham toFixed(2)'ye döner → KIRMIZI · Tests:       1 failed, 26 passed, 27 total
+      ✕ 🔴 fiyat ve seviye `fiyatYerel(` ile — ham `.toFixed(` hiçbir blokta YO
+✅ F8 · TP/SL seviyesi ham toFixed(2)'ye döner → KIRMIZI · Tests:       1 failed, 26 passed, 27 total
+      ✕ 🔴 fiyat ve seviye `fiyatYerel(` ile — ham `.toFixed(` hiçbir blokta YO
+✅ F8b · TP/SL seviyesi ham — DAVRANIŞ süiti (gerçek stop kapanışı) → KIRMIZI · Tests:       1 failed, 10 passed, 11 total
+      ✕ stop çalıştığında oyuncuya HABER gider (sessiz kayboluş yok) (10 ms)
+✅ S1 · USDT soneki listeden düşer (BTCUSDT kalır) → KIRMIZI · Tests:       1 failed, 26 passed, 27 total
+      ✕ 🔴 USDT sonekli çift (iOS uyumu) — "T" artığı kalmaz
+✅ S2 · sonek yerine önek aranır (ETHUSD kalır) → KIRMIZI · Tests:       9 failed, 18 passed, 27 total
+      ✕ 🔴 karedeki: ETHUSD → ETH (1 ms)
+      ✕ 🔴 USDT sonekli çift (iOS uyumu) — "T" artığı kalmaz
+      ✕ P1X sonekli eski çift
+      ✕ sonek yoksa ya da geriye bir şey kalmayacaksa olduğu gibi
+      ✕ boşluk/küçük harf toleransı
+      ✕ 🔴 karedeki cümle düzeldi: trade_position_closed
+      ✕ 🔴 karedeki ikinci cümle: trade_position_opened
+      ✕ TP/SL ve emir dolumu da aynı rakam dilini taşır
+      ✕ 🔴 hiçbir dilde ham değer kalmaz
+✅ S5 · boşluk koruması sökülür (USDT → boş dize) → KIRMIZI · Tests:       1 failed, 26 passed, 27 total
+      ✕ sonek yoksa ya da geriye bir şey kalmayacaksa olduğu gibi (1 ms)
+✅ S3 · pozisyon açılışı ham çift kodu gönderir → KIRMIZI · Tests:       1 failed, 26 passed, 27 total
+      ✕ 🔴 sembol HER blokta `sembolKisa(` ile (1 ms)
+✅ S4 · likidasyon bildirimi ham çift kodu gönderir → KIRMIZI · Tests:       1 failed, 26 passed, 27 total
+      ✕ 🔴 sembol HER blokta `sembolKisa(` ile (1 ms)
+✅ S4b · likidasyon ham sembol — DAVRANIŞ süiti (gerçek watcher kapanışı) → KIRMIZI · Tests:       1 failed, 2 passed, 3 total
+      ✕ 🔴 WATCHER likide ederse mission_failed push GİDER (eskiden sessizdi) (
+✅ T0 · eski kod (taban commit): ortak servis '#1-1' gönderir → KIRMIZI · Tests:       2 failed, 11 passed, 13 total
+      ✕ 🔴 ORTAK SERVİS: 1. sıra `Normal · APS Master`, 2. sıra `Basic · 300 Go
+      ✕ 🔴 TUTARLILIK: iki göndericinin her tierName'i AYNI sözlükte, hiçbiri h
+✅ T1 · kademe dalı hiç seçilmez (hep ham aralık yedeği) → KIRMIZI · Tests:       2 failed, 11 passed, 13 total
+      ✕ 🔴 ORTAK SERVİS: 1. sıra `Normal · APS Master`, 2. sıra `Basic · 300 Go
+      ✕ 🔴 TUTARLILIK: iki göndericinin her tierName'i AYNI sözlükte, hiçbiri h
+✅ T5 · kademe SIRADAN türetilir (1. sıraya almadığı 'Primal' yazılır) → KIRMIZI · Tests:       2 failed, 11 passed, 13 total
+      ✕ 🔴 ORTAK SERVİS: 1. sıra `Normal · APS Master`, 2. sıra `Basic · 300 Go
+      ✕ 🔴 TUTARLILIK: iki göndericinin her tierName'i AYNI sözlükte, hiçbiri h
+✅ T2 · seviye-0 item 'Basic' sayılır → KIRMIZI · Tests:       4 failed, 9 passed, 13 total
+      ✕ 🔴 seviye-0 item → Normal (ortak servis 1. sıra ödülü) (4 ms)
+      ✕ 🔴 karışık ödül → en yüksek kademe (Normal > Basic), sıra fark etmez (1
+      ✕ 🔴 ORTAK SERVİS: 1. sıra `Normal · APS Master`, 2. sıra `Basic · 300 Go
+      ✕ 🔴 TUTARLILIK: iki göndericinin her tierName'i AYNI sözlükte, hiçbiri h
+✅ T3 · karışık ödülde Gold item'ı ezer (en yüksek kademe kuralı kırılır) → KIRMIZI · Tests:       1 failed, 12 passed, 13 total
+      ✕ 🔴 karışık ödül → en yüksek kademe (Normal > Basic), sıra fark etmez (1
+✅ T4 · kayan ikiz: Basic kod listesi worker'dan ayrışır → KIRMIZI · Tests:       2 failed, 11 passed, 13 total
+      ✕ scroll item → Basic (LFA Basic kademesinin kodları) (1 ms)
+      ✕ 🔴 BASIC_ODUL_KODLARI = worker BASIC_CONSUMABLE_CODES (2 ms)
+✅ L1 · boş/boşluk ad ham basılır (kırpma + boş kontrolü sökülür) → KIRMIZI · Tests:       3 failed, 4 passed, 7 total
+      ✕ 🔴 ① adı olan → adı · adı olmayan → username · boş ad → username (3 ms)
+      ✕ ad doluysa ad (kenar boşlukları kırpılır) (1 ms)
+      ✕ 🔴 ad yok / boş / boşluk → username (1 ms)
+✅ L2 · ad yok sayılır (hep username) → KIRMIZI · Tests:       2 failed, 5 passed, 7 total
+      ✕ 🔴 ① adı olan → adı · adı olmayan → username · boş ad → username (3 ms)
+      ✕ 🔴 ③ geriye uyum: eski alanlar aynen, sıra aynen, `user` sızmaz (2 ms)
+✅ L3 · user ilişkisi yanıta sızar (anahtar kümesi bozulur) → KIRMIZI · Tests:       1 failed, 6 passed, 7 total
+      ✕ 🔴 ③ geriye uyum: eski alanlar aynen, sıra aynen, `user` sızmaz (2 ms)
+✅ L5 · adsız oyuncu/misafir kısaltılmış kimlik gibi basılır (eski istemci hâli) → KIRMIZI · Tests:       3 failed, 4 passed, 7 total
+      ✕ 🔴 ① adı olan → adı · adı olmayan → username · boş ad → username (2 ms)
+      ✕ 🔴 ② MİSAFİR — gerçek yaratılış yolu: sıralamada sunucunun KOD ADI (2 m
+      ✕ 🔴 ad yok / boş / boşluk → username
+✅ L6 · misafirin kod adı gizlenir (yalnız misafir kırılır) → KIRMIZI · Tests:       1 failed, 6 passed, 7 total
+      ✕ 🔴 ② MİSAFİR — gerçek yaratılış yolu: sıralamada sunucunun KOD ADI (3 m
+✅ K-F · yalnız yorum değişir → YEŞİL · Tests:       27 passed, 27 total
+✅ K-T · yalnız yorum değişir → YEŞİL · Tests:       13 passed, 13 total
+✅ K-L · yalnız yorum değişir → YEŞİL · Tests:       7 passed, 7 total
+KARNE: 28/28 mutasyon en az bir iddiayı kırdı · kontrol ✅
