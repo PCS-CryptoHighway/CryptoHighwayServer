@@ -208,23 +208,14 @@ it('🔴 üç pozisyonun hasadı × her birinin kapanışı — para korunur, ki
 describe('sinyal pozisyonunu büyütme (rastlantısız)', () => {
   it('🔴 kapanışı bekler; pozisyon kapandıysa 409 ve para yerinde', async () => {
     const k = await kur('MISSION');
-    let birak = () => undefined as void;
-    const bariyer = new Promise<void>(r => (birak = r));
-    let tutuldu = () => undefined as void;
-    const satirTutuldu = new Promise<void>(r => (tutuldu = r));
-
-    const kapanisIslemi = prisma.$transaction(async tx => {
+    let reddedilir!: Promise<unknown>;
+    await prisma.$transaction(async tx => {
       await tx.activeMission.update({ where: { id: k.position.id }, data: { status: 'CLOSED' } });
-      tutuldu();
-      await bariyer;
+      reddedilir = expect(buyut(k)).rejects.toMatchObject({ statusCode: 409, code: 'MISSION_STATE_CHANGED' });
+      await bekle(150); // büyütme satıra ulaştı, bu kapanışın bitmesini bekliyor
     });
-    await satirTutuldu;
-    const buyutme = buyut(k);
-    await bekle(150);
-    birak();
-    await kapanisIslemi;
+    await reddedilir;
 
-    await expect(buyutme).rejects.toMatchObject({ statusCode: 409, code: 'MISSION_STATE_CHANGED' });
     expect(await bakiye(k.userId)).toEqual([10_000, 10_000]);
     const satir = await prisma.activeMission.findUniqueOrThrow({ where: { id: k.position.id } });
     expect(Number(satir.baseEnergy)).toBe(1_000); // kapanan pozisyona para eklenmez
@@ -260,22 +251,14 @@ describe('hasat, kapanışın tam ortasında biter (rastlantısız)', () => {
     ['hepsini kapat', hepsiniKapat],
   ])('🔴 %s — satırı tutan hasadı bekler, GÜNCEL ödenmiş kârla hesaplar', async (_ad, kapanis) => {
     const k = await kur('MARKETPLACE');
-    let birak = () => undefined as void;
-    const bariyer = new Promise<void>(r => (birak = r));
-    let tutuldu = () => undefined as void;
-    const satirTutuldu = new Promise<void>(r => (tutuldu = r));
-
-    const hasatIslemi = prisma.$transaction(async tx => {
+    let kapanisIslemi!: Promise<unknown>;
+    await prisma.$transaction(async tx => {
       await tx.activeMission.update({ where: { id: k.position.id }, data: { actioned: true, settledP1x: 500 } });
       await depositFunds(tx, { userId: k.userId, amount: new Decimal(500), source: 'BALANCE' }, { type: 'DEPOSIT' });
-      tutuldu();
-      await bariyer;
+      kapanisIslemi = kapanis(k);
+      await bekle(150); // kapanış satıra ulaştı: kilitliyse bekliyor, kilitsizse eski hâlini okudu
     });
-    await satirTutuldu;
-    const kapanisIslemi = kapanis(k);
-    await bekle(150); // kapanış satıra ulaştı (kilitliyse bekliyor, kilitsizse eski hâlini okudu)
-    birak();
-    await Promise.all([hasatIslemi, kapanisIslemi]);
+    await kapanisIslemi;
 
     expect(await bakiye(k.userId)).toEqual([11_500, 11_500]);
   }, 60000);
