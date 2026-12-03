@@ -1,0 +1,210 @@
+/**
+ * POZİSYON PARASI YARIŞTA DA KORUNUR (2026-12-03)
+ *
+ * ═══ KAPATILAN KUSUR ════════════════════════════════════════════════════
+ * Kapanış, satırı KİLİTSİZ okuyordu. O arada commit'lenen hasadı (`settledP1x`) görmüyor, aynı kârı ikinci kez
+ * ödüyordu. Üstelik hasat "pozisyon → cüzdan", kapanış "cüzdan → pozisyon" sırasıyla kilitliyordu: iki işlem
+ * birbirini bekliyor, veritabanı birini düşürüyor, oyuncu 500 görüyordu. 250'şer denemede ölçülen taban:
+ *   hasat × TP 36 yanlış bakiye + 87 adet 500 · × elle 38 + 96 · × likidasyon 107 + 38 · × hepsini-kapat 73 + 0.
+ *
+ * ═══ ÇİVİLENEN SÖZLEŞME ═════════════════════════════════════════════════
+ * Her senaryoda oyuncu 10.000 P1X + 1.000 teminatla başlar, pozisyonda 500 kâr vardır. Hangi işlem önce gelirse
+ * gelsin, sonunda her şey kapanınca bakiye TAM 11.500'dür ve yarışı kaybeden 500 (INTERNAL_ERROR) almaz.
+ *
+ * Yarış gerçekten koşar (iki eşzamanlı işlem, çok tekrar): `YARIS_N=250` ile ölçüm, varsayılan 40 ile nöbet.
+ * Rastlantıya bırakılmayan iki kurulum ayrıca vardır: hasat, kapanışın tam ortasında biter.
+ */
+
+jest.mock('bullmq', () => ({
+  Queue: class {
+    add = jest.fn().mockResolvedValue(undefined);
+    addBulk = jest.fn().mockResolvedValue(undefined);
+    close = jest.fn().mockResolvedValue(undefined);
+  },
+  Worker: class {
+    on() {
+      return this;
+    }
+    close = jest.fn().mockResolvedValue(undefined);
+  },
+}));
+
+// Yüzlerce koşu, binlerce günlük satırı: çıktı okunur kalsın.
+jest.mock('../../src/core/config/logger', () => ({
+  __esModule: true,
+  default: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
+}));
+
+jest.mock('../../src/core/config/redis', () => ({
+  __esModule: true,
+  default: { get: jest.fn(), set: jest.fn(), del: jest.fn(), isOpen: false },
+  redisOptions: { url: 'redis://localhost:6379' },
+  publisher: { publish: jest.fn().mockResolvedValue(1), setEx: jest.fn().mockResolvedValue('OK') },
+  subscriber: { subscribe: jest.fn().mockResolvedValue(undefined), unsubscribe: jest.fn().mockResolvedValue(undefined) },
+}));
+
+jest.mock('../../src/features/notification/notification.queue', () => ({
+  NOTIFICATION_QUEUE_NAME: 'notification-event-queue',
+  notificationQueue: { add: jest.fn().mockResolvedValue(undefined) },
+  sendNotificationEvent: jest.fn().mockResolvedValue(undefined),
+  sendNotificationEventBulk: jest.fn().mockResolvedValue(undefined),
+}));
+
+jest.mock('../../src/features/leaderboard/leaderboard.queue', () => ({
+  LEADERBOARD_QUEUE_NAME: 'leaderboard_entry',
+  leaderboardQueue: { add: jest.fn().mockResolvedValue(undefined), addBulk: jest.fn().mockResolvedValue(undefined) },
+}));
+
+jest.mock('../../src/features/leverage/data-provider/grid-feed.service', () => ({
+  getCurrentPrice: jest.fn(),
+  getQuotedPrice: jest.fn(),
+}));
+
+jest.mock('../../src/features/mission/mission.progress.service', () => ({
+  recordActivity: jest.fn().mockResolvedValue(undefined),
+  getProgress: jest.fn(),
+}));
+
+jest.mock('../../src/features/tme/tme.service', () => ({
+  tickTme: jest.fn().mockResolvedValue(undefined),
+  openStandAttempt: jest.fn().mockResolvedValue(undefined),
+  rollTmeDays: jest.fn().mockResolvedValue({ processed: 0, skipped: false }),
+  isMovementCloseReason: (r: unknown) => r === 'MANUAL',
+}));
+
+import { DeploymentSource } from '@prisma/client';
+import { Decimal } from '@prisma/client/runtime/library';
+import prisma from '../../src/core/config/db';
+import { resetDatabase } from '../utils/resetDatabase';
+import { getQuotedPrice } from '../../src/features/leverage/data-provider/grid-feed.service';
+import { depositFunds } from '../../src/features/memoryCore/memoryCore.service';
+import {
+  closeActiveMission,
+  closeAllActiveMissions,
+  harvestOpenProfits,
+} from '../../src/features/leverage/activeMission/activeMission.service';
+
+const N = Number(process.env.YARIS_N || 40);
+const kunye = getQuotedPrice as unknown as jest.Mock;
+const bekle = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+let sira = 0;
+/** 10.000 P1X bakiye + 40.000'den açılmış 1.000 P1X teminatlı 1x LONG. 60.000'de kâr tam 500. */
+async function kur(source: DeploymentSource) {
+  const id = `ppy${String(++sira).padStart(5, '0')}${Date.now()}`;
+  await prisma.user.create({
+    data: {
+      id, username: id, email: `${id}@cryptohighway.com`, name: id, identities: {},
+      provider: 'password', platform: 'IOS', isVerified: true, status: 'ACTIVE',
+    },
+  });
+  const core = await prisma.memoryCore.create({ data: { userId: id, p1xBalance: 10_000, strategyMode: 'BARBELL' } });
+  await prisma.memoryCorePoolBalance.create({ data: { memoryCoreId: core.id, pool: 'MAIN', p1xBalance: 10_000, p1xReserved: 0 } });
+  const position = await prisma.activeMission.create({
+    data: {
+      userId: id, symbol: 'BTCUSD', side: 'REINFORCE', powerMultiplier: 1, deploymentIndex: new Decimal(40_000),
+      baseEnergy: new Decimal(1_000), energyP1x: new Decimal(1_000), source,
+    },
+  });
+  return { userId: id, position };
+}
+type Kurulum = Awaited<ReturnType<typeof kur>>;
+
+const kapat = (closeReason: 'TAKE_PROFIT' | 'LIQUIDATION') => (k: Kurulum) =>
+  closeActiveMission({ positionId: k.position.id, userId: k.userId, closePrice: '60000', closeReason });
+const elleKapat = (k: Kurulum) =>
+  closeActiveMission({ positionId: k.position.id, userId: k.userId, closeReason: 'MANUAL' });
+const hepsiniKapat = (k: Kurulum) => closeAllActiveMissions(k.userId, undefined, k.position.source);
+const hasat = (k: Kurulum) => harvestOpenProfits(k.userId);
+
+/** Toplam ve havuz ayrı satırlardır; ikisi de aynı sayıyı söylemelidir. */
+async function bakiye(userId: string) {
+  const core = await prisma.memoryCore.findUniqueOrThrow({ where: { userId }, include: { poolBalances: true } });
+  return [Number(core.p1xBalance), Number(core.poolBalances[0].p1xBalance)];
+}
+
+beforeAll(async () => {
+  await resetDatabase();
+}, 120000);
+
+beforeEach(() => {
+  kunye.mockReset();
+  kunye.mockImplementation(async () => ({ price: new Decimal(60_000), source: 'PROXY' }));
+});
+
+afterAll(async () => {
+  await prisma.$disconnect();
+});
+
+const YARISLAR: [string, DeploymentSource, (k: Kurulum) => Promise<unknown>, (k: Kurulum) => Promise<unknown>][] = [
+  ['hasat × TP kapanışı', 'MARKETPLACE', hasat, kapat('TAKE_PROFIT')],
+  ['hasat × elle kapatma', 'MARKETPLACE', hasat, elleKapat],
+  ['hasat × likidasyon', 'MARKETPLACE', hasat, kapat('LIQUIDATION')],
+  ['hasat × hepsini kapat', 'MARKETPLACE', hasat, hepsiniKapat],
+  ['TP kapanışı × hepsini kapat', 'MARKETPLACE', kapat('TAKE_PROFIT'), hepsiniKapat],
+];
+
+describe('iki işlem aynı anda', () => {
+  it.each(YARISLAR)(
+    '🔴 %s — para korunur, kaybeden 500 almaz',
+    async (_ad, source, a, b) => {
+      const sayim = { deneme: 0, yanlisBakiye: 0, sunucuHatasi: 0 };
+      for (let i = 0; i < N; i++) {
+        const k = await kur(source);
+        const gec = async (is: (x: Kurulum) => Promise<unknown>) => {
+          await bekle(Math.random() * 14);
+          return is(k);
+        };
+        const sonuclar = await Promise.allSettled([gec(a), gec(b)]);
+        // Açık kalan varsa kapat: para ancak her şey kapanınca sayılır.
+        await kapat('TAKE_PROFIT')(k);
+        sayim.deneme++;
+        if ((await bakiye(k.userId)).some(x => x !== 11_500)) sayim.yanlisBakiye++;
+        if (sonuclar.some(s => s.status === 'rejected' && s.reason?.statusCode !== 409)) sayim.sunucuHatasi++;
+      }
+      expect(sayim).toEqual({ deneme: N, yanlisBakiye: 0, sunucuHatasi: 0 });
+    },
+    600_000,
+  );
+});
+
+describe('hasat, kapanışın tam ortasında biter (rastlantısız)', () => {
+  it.each([
+    ['elle kapatma', elleKapat],
+    ['hepsini kapat', hepsiniKapat],
+  ])('🔴 %s — fiyat okunurken biten hasat ikinci kez ödenmez', async (_ad, kapanis) => {
+    const k = await kur('MARKETPLACE');
+    // Kapanışın ilk fiyat okuması sırasında hasat baştan sona koşar.
+    kunye.mockImplementationOnce(async () => {
+      expect((await hasat(k)).harvested).toBe(1);
+      return { price: new Decimal(60_000), source: 'PROXY' };
+    });
+    await kapanis(k);
+    expect(await bakiye(k.userId)).toEqual([11_500, 11_500]);
+  }, 60000);
+
+  it.each([
+    ['TP kapanışı', kapat('TAKE_PROFIT')],
+    ['hepsini kapat', hepsiniKapat],
+  ])('🔴 %s — satırı tutan hasadı bekler, GÜNCEL ödenmiş kârla hesaplar', async (_ad, kapanis) => {
+    const k = await kur('MARKETPLACE');
+    let birak = () => undefined as void;
+    const bariyer = new Promise<void>(r => (birak = r));
+    let tutuldu = () => undefined as void;
+    const satirTutuldu = new Promise<void>(r => (tutuldu = r));
+
+    const hasatIslemi = prisma.$transaction(async tx => {
+      await tx.activeMission.update({ where: { id: k.position.id }, data: { actioned: true, settledP1x: 500 } });
+      await depositFunds(tx, { userId: k.userId, amount: new Decimal(500), source: 'BALANCE' }, { type: 'DEPOSIT' });
+      tutuldu();
+      await bariyer;
+    });
+    await satirTutuldu;
+    const kapanisIslemi = kapanis(k);
+    await bekle(150); // kapanış satıra ulaştı (kilitliyse bekliyor, kilitsizse eski hâlini okudu)
+    birak();
+    await Promise.all([hasatIslemi, kapanisIslemi]);
+
+    expect(await bakiye(k.userId)).toEqual([11_500, 11_500]);
+  }, 60000);
+});

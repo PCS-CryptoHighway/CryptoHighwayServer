@@ -26,6 +26,7 @@ import {
   DeploymentSide,
   ActiveMissionStatus,
   DeploymentSource,
+  Prisma,
   MemoryCorePool, MemoryCoreTransactionType } from '@prisma/client';
 import { calculatePnL } from '../../../utils/p1xelScore';
 import { getQuotedPrice } from '../data-provider/grid-feed.service';
@@ -108,6 +109,43 @@ const payablePnl = (
  * hareketinden ÖNCE bir kez uygulanır ve kayda geçen sayı ödenen sayıdır.
  */
 export const p1xYuvarla = (d: Decimal): Decimal => d.toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
+
+/**
+ * KAPANIŞTA ÖDENECEK TUTAR — tekli ve toplu kapanışın TEK hesabı. `pos` kilit altında okunan satır olmalıdır
+ * (`acikPozisyonlariKilitle`).
+ *
+ * Hasatla önceden ödenmiş kâr düşülür; çıkarma LIQUIDATION tavanından ÖNCE yapılır ki hasat edilmiş bir pozisyon
+ * teminatından fazlasını kaybetmesin. İade bir kez yuvarlanır, `craftedP1x` ödenen iadeden türetilir. Teminatın
+ * ÖTESİNDEKİ kayıp (iade 0'ın altında) para hareketi değildir, olduğu gibi kayda geçer.
+ */
+const kapanisHesabi = (pos: ActiveMission, fiyat: Decimal, sebep: ActiveMissionCloseReason) => {
+  let craftedP1x = payablePnl(pos, calculatePnL(pos, fiyat));
+  if (sebep === ActiveMissionCloseReason.LIQUIDATION) {
+    craftedP1x = Decimal.max(craftedP1x, pos.baseEnergy.negated());
+  }
+  const iadeHam = pos.baseEnergy.plus(craftedP1x);
+  const refund = Decimal.max(new Decimal(0), p1xYuvarla(iadeHam));
+  if (iadeHam.gte(0)) craftedP1x = refund.minus(pos.baseEnergy);
+  return { refund, craftedP1x };
+};
+
+/**
+ * AÇIK POZİSYONLARI KİLİTLE, GÜNCEL HÂLLERİYLE OKU — ödenecek para YALNIZ bu satırlardan hesaplanır.
+ *
+ * 🔴 KİLİTSİZ OKUMA ÇİFT ÖDÜYORDU (2026-12-03): kapanış satırı kilitsiz okuyor, o arada commit'lenen hasadın
+ * `settledP1x`ini görmüyor ve aynı kârı ikinci kez ödüyordu (hasat × kapanış, 250 denemede 36). Emsal kilit:
+ * `memoryCore.service#lockMemoryCoreByUserId`.
+ *
+ * KİLİT SIRASI SABİTTİR: pozisyonlar (kimlik sırasıyla) → cüzdan. Hasat bu sırayı, kapanış tersini kullanıyordu;
+ * aynı 250 denemenin 87'si veritabanı kilitlenmesiyle oyuncuya 500 döndü.
+ */
+export const acikPozisyonlariKilitle = async (tx: TxOnly, userId: string, ids: string[]) => {
+  await tx.$queryRaw`SELECT 1 FROM "ActiveMission" WHERE "id" IN (${Prisma.join(ids)}) AND "userId" = ${userId} ORDER BY "id" FOR UPDATE`;
+  return tx.activeMission.findMany({ where: { id: { in: ids }, userId, status: ActiveMissionStatus.OPEN } });
+};
+
+const pozisyonDegisti = (sonuc: string) =>
+  new HttpError(409, `Position state changed; ${sonuc}`, undefined, 'POSITION_STATE_CHANGED');
 
 export const createPosition = async (data: unknown, tx: TxOnly) => {
   try {
@@ -256,6 +294,7 @@ export const harvestOpenProfits = async (userId: string) => {
 
     await prisma.$transaction(async tx => {
       hasatEdilen.length = 0; // transaction yeniden denenirse kalıntı sayılmasın
+      await acikPozisyonlariKilitle(tx, userId, profitable.map(item => item.position.id));
       for (const item of profitable) {
         const { position: p, pnl, fee, feeCurrency } = item;
 
@@ -424,14 +463,20 @@ export const closeActiveMission = async (data: unknown) => {
 
     logger.debug('closePosition.start', { data });
 
+    // Kilitsiz ilk bakış: "zaten kapalı" mı, sembolü ne. Fiyat burada alınır ki satır kilidi Redis'i beklemesin.
+    const ilkBakis = await prisma.activeMission.findFirst({
+      where: { id: positionId, userId, status: ActiveMissionStatus.OPEN },
+      select: { symbol: true },
+    });
+    if (!ilkBakis) {
+      logger.warn('closePosition.warning.position_not_found', { positionId });
+      return null;
+    }
+    const quoted = currentPrice ? null : await getQuotedPrice(ilkBakis.symbol);
+
     const position = await prisma.$transaction(async tx => {
-      const currentPos = await tx.activeMission.findFirst({
-        where: { id: positionId, userId, status: ActiveMissionStatus.OPEN },
-      });
-      if (!currentPos) {
-        logger.warn('closePosition.warning.position_not_found', { positionId });
-        return null;
-      }
+      const [currentPos] = await acikPozisyonlariKilitle(tx, userId, [positionId]);
+      if (!currentPos) throw pozisyonDegisti('cannot close');
 
       // missionLocked guard: only MANUAL close is blocked
       if (currentPos.missionLocked && closeReason === ActiveMissionCloseReason.MANUAL) {
@@ -443,13 +488,12 @@ export const closeActiveMission = async (data: unknown) => {
         );
       }
 
-      if (!currentPrice) {
+      if (quoted) {
         // Fiyat KÜNYELİ okunur: `FALLBACK` bir fiyat değil yer tutucudur
         // (BTC 50.000). Onunla kapanış = uydurma fiyattan para ödemek;
         // ATTACK pozisyonunda devasa sahte kâr, REINFORCE'ta devasa sahte
         // zarar. Kapanışı reddetmek dürüst olan taraftır: pozisyon AÇIK ve
         // dokunulmamış kalır.
-        const quoted = await getQuotedPrice(currentPos.symbol);
         if (quoted.source === 'FALLBACK') {
           throw new HttpError(
             503,
@@ -462,12 +506,8 @@ export const closeActiveMission = async (data: unknown) => {
         logger.debug('closePosition.info.current_price_fetched', { positionId, currentPrice });
       }
 
-      // Harvest ile ÖNCEDEN ödenmiş kâr düşülür (çift ödeme kapanı); çıkarma
-      // LIQUIDATION tavanından ÖNCE yapılır ki harvest edilmiş bir pozisyon
-      // teminatından fazlasını kaybetmesin.
-      let finalPnl = payablePnl(currentPos, calculatePnL(currentPos, currentPrice!));
+      const { refund, craftedP1x } = kapanisHesabi(currentPos, currentPrice!, closeReason);
       if (closeReason === ActiveMissionCloseReason.LIQUIDATION) {
-        finalPnl = Decimal.max(finalPnl, currentPos.baseEnergy.negated());
         // ═══ 20.48 — "İLK DÜŞÜŞ" ÇAPASI SUNUCUDA ═══════════════════════════
         // iOS'ta `THE FIRST FALL` töreninin çapası CİHAZ YERELİYDİ: sil/yeniden
         // kur ya da ikinci cihaz → oyuncuya "İLK DÜŞÜŞÜN" İKİNCİ KEZ deniyordu.
@@ -486,14 +526,6 @@ export const closeActiveMission = async (data: unknown) => {
         }
       }
 
-      // Gösterilen = yatırılan (p1xYuvarla başlığı): iade bir kez yuvarlanır,
-      // craftedP1x ödenen iadeden geri türetilir. Teminatın ÖTESİNDEKİ kayıp
-      // (iade 0'ın altında) para hareketi değildir, olduğu gibi kayda geçer.
-      const iadeHam = currentPos.baseEnergy.plus(finalPnl);
-      const refund = Decimal.max(new Decimal(0), p1xYuvarla(iadeHam));
-      if (iadeHam.gte(0)) {
-        finalPnl = refund.minus(currentPos.baseEnergy);
-      }
       if (refund.gt(0)) {
         await depositFunds(
           tx,
@@ -511,25 +543,18 @@ export const closeActiveMission = async (data: unknown) => {
           },
         );
       }
-      const updatedCount = await tx.activeMission.updateMany({
+      const [kapanan] = await tx.activeMission.updateManyAndReturn({
         where: { id: positionId, userId, status: ActiveMissionStatus.OPEN },
         data: {
           status: ActiveMissionStatus.CLOSED,
           closePrice: currentPrice!,
-          craftedP1x: finalPnl,
+          craftedP1x,
           closedAt: new Date(),
           closeReason,
         },
       });
-      if (updatedCount.count === 0) {
-        throw new HttpError(
-          409,
-          'Position state changed; cannot close',
-          undefined,
-          'POSITION_STATE_CHANGED',
-        );
-      }
-      return tx.activeMission.findUnique({ where: { id: positionId } });
+      if (!kapanan) throw pozisyonDegisti('cannot close');
+      return kapanan;
     });
     if (position) {
       logger.info('closePosition.success', { positionId: position.id });
@@ -732,14 +757,7 @@ export const addOrder = async (positionId: string, userId: string, data: UpdateT
           stopLoss: data.stopLossPrice,
         },
       });
-      if (updated.length === 0) {
-        throw new HttpError(
-          409,
-          'Position state changed; cannot add order',
-          undefined,
-          'POSITION_STATE_CHANGED',
-        );
-      }
+      if (updated.length === 0) throw pozisyonDegisti('cannot add order');
       return { position: updated[0], band: currentBand };
     });
     publishPositionUpdated(position);
@@ -895,37 +913,21 @@ export const processBulkClose = async (userId: string, positions: ActiveMission[
   const symbols = Array.from(new Set(positions.map(p => p.symbol)));
   const priceMap = await measuredPriceMap(symbols, 'bulkClose');
 
-  const calculatedPositions = positions
-    .map(p => {
-      const currentPrice = priceMap.get(p.symbol);
-      if (!currentPrice) return null;
+  const adaylar = positions.filter(p => priceMap.has(p.symbol));
+  if (adaylar.length === 0) return [];
 
-      // close-all yolu `closeActiveMission` ile BİREBİR aynı çift ödeme
-      // deliğini taşıyordu; aynı çıkarma burada da yapılır.
-      let finalPnl = payablePnl(p, calculatePnL(p, currentPrice));
-      // Tek yuvarlama kuralı (p1xYuvarla) — `closeActiveMission` ile birebir:
-      // pozisyon başına yuvarlanır, craftedP1x ödenen iadeden türetilir.
-      const iadeHam = p.baseEnergy.plus(finalPnl);
-      const refund = Decimal.max(new Decimal(0), p1xYuvarla(iadeHam));
-      if (iadeHam.gte(0)) finalPnl = refund.minus(p.baseEnergy);
-
-      return {
-        original: p,
-        updates: {
-          status: ActiveMissionStatus.CLOSED,
-          closePrice: currentPrice,
-          craftedP1x: finalPnl,
-          closedAt: new Date(),
-          closeReason: source === DeploymentSource.MISSION
-            ? ActiveMissionCloseReason.SIGNAL_CLOSE
-            : ActiveMissionCloseReason.MANUAL,
-        },
-        refundAmount: refund,
-      };
-    })
-    .filter((item): item is NonNullable<typeof item> => item !== null);
-
-  if (calculatedPositions.length === 0) return [];
+  const kapanisKaydi = (p: ActiveMission) => {
+    const closePrice = priceMap.get(p.symbol)!;
+    const closeReason = source === DeploymentSource.MISSION
+      ? ActiveMissionCloseReason.SIGNAL_CLOSE
+      : ActiveMissionCloseReason.MANUAL;
+    const { refund, craftedP1x } = kapanisHesabi(p, closePrice, closeReason);
+    return {
+      original: p,
+      updates: { status: ActiveMissionStatus.CLOSED, closePrice, craftedP1x, closedAt: new Date(), closeReason },
+      refundAmount: refund,
+    };
+  };
 
   // 🔴 ÇİFT TEMİNAT İADESİ — SIRA VE YÜKLEM (2026-08-22)
   //
@@ -952,14 +954,24 @@ export const processBulkClose = async (userId: string, positions: ActiveMission[
   //      `throw` edebilir (tek bir şey ister); toplu yolda tek bir yarış
   //      kaybı yüzünden diğer N-1 kapanışı geri almak bir ÇIKMAZ üretirdi
   //      ("hepsini kapat" hiç çalışmayan bir tuşa dönerdi).
-  const kapananlar: typeof calculatedPositions = [];
+  //
+  // 🔴 HESAP DA İÇERİDE (2026-12-03): yüklem yalnız "kapanmış mı"yı biliyordu.
+  // Dışarıda okunan satırla hesaplanan iade, arada toplanan kârı ikinci kez
+  // ödüyor, arada eklenen teminatı ise yakıyordu. İade artık kilit altında
+  // okunan satırdan hesaplanır (`acikPozisyonlariKilitle`).
+  const kapananlar: ReturnType<typeof kapanisKaydi>[] = [];
 
   await prisma.$transaction(async tx => {
     // Transaction yeniden denenirse eski turun kalıntısı sayılmasın.
     kapananlar.length = 0;
     const refundByPool = new Map<MemoryCorePool, Decimal>();
+    const guncel = new Map(
+      (await acikPozisyonlariKilitle(tx, userId, adaylar.map(p => p.id))).map(p => [p.id, p] as const),
+    );
 
-    for (const item of calculatedPositions) {
+    for (const aday of adaylar) {
+      // Haritada yoksa artık AÇIK değildir; koşullu yazım onu zaten reddeder.
+      const item = kapanisKaydi(guncel.get(aday.id) ?? aday);
       const kapandi = await tx.activeMission.updateMany({
         where: {
           id: item.original.id,
@@ -1067,7 +1079,7 @@ export const processBulkClose = async (userId: string, positions: ActiveMission[
   logger.info('bulkClose.success', {
     userId,
     count: kapananlar.length,
-    atlanan: calculatedPositions.length - kapananlar.length,
+    atlanan: adaylar.length - kapananlar.length,
     reason: reasonCode,
   });
 
