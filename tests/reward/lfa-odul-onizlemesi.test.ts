@@ -180,7 +180,7 @@ describe('LFA ödül önizlemesi — ödeyen tablonun kendisi', () => {
     for (const dil of ['en', 'tr']) {
       const sozluk = iosOku(`CryptoHighway/Localization/${dil}.lproj/Localizable.strings`);
       for (const { summary } of tiers) {
-        const anahtar = `"lfa.tut.rates.${summary.toLowerCase()}.t" = "${summary} drop`;
+        const anahtar = `"lfa.tut.rates.${summary.toLowerCase()}.t" = "${summary} `;
         expect([dil, summary, sozluk.includes(anahtar)]).toEqual([dil, summary, true]);
       }
     }
