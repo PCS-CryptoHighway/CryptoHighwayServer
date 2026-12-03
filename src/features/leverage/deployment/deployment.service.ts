@@ -11,7 +11,7 @@ import { prismaProblems } from '../../../utils/problems';
 import { HttpError } from '../../../core/types/error';
 import { publisher } from '../../../core/config/redis';
 import { createPosition } from '../activeMission/activeMission.service';
-import { releaseFunds, reserveFunds } from '../../memoryCore/memoryCore.service';
+import { cuzdaniKilitle, releaseFunds, reserveFunds } from '../../memoryCore/memoryCore.service';
 import { buildWhere } from '../../../utils/filter-parser';
 import { buildOrderBy } from '../../../utils/deployment-by';
 import { listWithCursorKeyset } from '../../../utils/cursor-helper';
@@ -147,23 +147,6 @@ export const createOrder = async (data: unknown) => {
     }
 
     const { order, position } = await prisma.$transaction(async tx => {
-      // BARBELL mode: enforce 10% max risk INSIDE transaction to prevent race condition
-      if (isManualOrder) {
-        const memoryCoreInTx = await tx.memoryCore.findUnique({ where: { userId: cmd.userId } });
-        if (memoryCoreInTx?.strategyMode === 'BARBELL') {
-          const { getAvailableMarketMargin } = await import('../../memoryCore/memoryCore.strategy');
-          const available = await getAvailableMarketMargin(cmd.userId, tx);
-
-          if (new Decimal(cmd.baseEnergy).gt(available)) {
-            throw new HttpError(
-              409,
-              `Risk limit exceeded. Barbell Strategy limits market risk to 10%. Available: $${available.toFixed(0)}`,
-              undefined,
-              'BARBELL_RISK_EXCEEDED',
-            );
-          }
-        }
-      }
       // REFORGE TRIAL — kullanım düşümü AYNI tx içinde, koşullu updateMany
       // (yarış-güvenli; sayaç biterse 409 TRIAL_EXHAUSTED → order açılmaz).
       // Doğrulayıcı fix'i: yalnız MARKET create anında düşer. LIMIT order'da
@@ -171,6 +154,23 @@ export const createOrder = async (data: unknown) => {
       // ihlali); LIMIT düşümü deployment.worker fill tx'inde yapılır.
       if (trialApplied && cmd.type === 'MARKET') {
         await consumeReforgeTrialUseTx(tx, cmd.userId);
+      }
+      // BARBELL mode: enforce 10% max risk INSIDE transaction to prevent race condition
+      // 🔴 Cüzdan kilidi OKUMADAN ÖNCE (2026-12-03): kilitsiz okurken aynı anda verilen iki emrin ikisi de boş tavanı
+      // görüyordu (80 denemenin 80'inde aşıldı). Deneme hakkı bu kilitten önce düşer: limit dolumuyla aynı sıra.
+      if (isManualOrder) {
+        await cuzdaniKilitle(tx, cmd.userId);
+        const { getAvailableMarketMargin } = await import('../../memoryCore/memoryCore.strategy');
+        const available = await getAvailableMarketMargin(cmd.userId, tx);
+
+        if (new Decimal(cmd.baseEnergy).gt(available)) {
+          throw new HttpError(
+            409,
+            `Risk limit exceeded. Barbell Strategy limits market risk to 10%. Available: $${available.toFixed(0)}`,
+            undefined,
+            'BARBELL_RISK_EXCEEDED',
+          );
+        }
       }
       const fee = calculateFee(cmd.powerMultiplier);
       const feeCurrency = feeCurrencyForMode(cmd.mode);
