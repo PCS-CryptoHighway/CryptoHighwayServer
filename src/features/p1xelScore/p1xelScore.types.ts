@@ -10,10 +10,16 @@ export interface PnLResponse {
   };
 }
 
+/**
+ * İÇ tip — hiçbir yanıtta bu şekilde gitmez (istemci yalnız `total`ı
+ * `PnLResponse.currentNetWorth` olarak görür; anlık görüntü `total`ı yazar).
+ */
 export interface NetWorthBreakdown {
   p1xBalance: number;
   p1xReserved: number;
   inventoryValue: number;
+  /** Açık pozisyonlar: Σ max(0, teminat + ödenecek uPnL) — `acikPozisyonDegeri`. */
+  positionValue: number;
   total: number;
 }
 

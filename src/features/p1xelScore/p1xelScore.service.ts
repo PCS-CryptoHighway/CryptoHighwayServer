@@ -3,13 +3,77 @@ import logger from '../../core/config/logger';
 import { NetWorthBreakdown, PnLResponse, PnlPeriod, UnifiedPnlStatsResponse } from './p1xelScore.types';
 import { getMemoryCoreByUserId } from '../memoryCore/memoryCore.service';
 import { getActiveMissionsWithPnl } from '../leverage/activeMission/activeMission.service';
-import { ActiveMissionStatus } from '@prisma/client';
+import { ActiveMission, ActiveMissionStatus } from '@prisma/client';
+
+/** Açık pozisyonlar, ödenecek uPnL'leriyle (`craftedP1x` = pozisyon kartının bastığı sayı). */
+const acikPozisyonlariOku = async (userId: string): Promise<ActiveMission[]> =>
+  getActiveMissionsWithPnl(
+    await prisma.activeMission.findMany({
+      where: { userId, status: ActiveMissionStatus.OPEN },
+    }),
+  );
 
 /**
- * Calculates the current Net Worth of a user.
- * Formula: Memory Core Balance + Memory Core Reserved + Inventory (Items * Last Price)
+ * Açık pozisyonların servetteki değeri = kapanışta İADE edilecek tutarların toplamı.
+ * Pozisyon başına `max(0, baseEnergy + craftedP1x)`; `craftedP1x` burada
+ * `getActiveMissionsWithPnl` çıktısıdır (hasat düşülmüş ödenecek uPnL).
+ * Kural kaynağı `activeMission.service#closeActiveMission`: iade = max(0, teminat + ödenecek PnL).
  */
-export const calculateCurrentNetWorth = async (userId: string): Promise<NetWorthBreakdown> => {
+export const acikPozisyonDegeri = (
+  acikPozisyonlarPnlIle: Array<{ baseEnergy: unknown; craftedP1x: unknown }>,
+): number =>
+  acikPozisyonlarPnlIle.reduce(
+    (toplam, pos) =>
+      toplam + Math.max(0, Number(pos.baseEnergy || 0) + Number(pos.craftedP1x || 0)),
+    0,
+  );
+
+/**
+ * NET SERVET — oyuncunun ŞU AN sahip olduğu her şey (P1X).
+ *
+ *   total = Σ havuz p1xBalance                        (likit bakiye)
+ *         + Σ havuz p1xReserved                       (DOLMAMIŞ emirlerin rezervi)
+ *         + envanter                                  (adet × son fiyat)
+ *         + Σ AÇIK pozisyon max(0, teminat + ödenecek uPnL)   (`acikPozisyonDegeri`)
+ *
+ * ═══ KAPATILAN KUSUR (2026-12-03, canlı veri kolu V2) ═══════════════════
+ * Açık pozisyonun teminatı SAYILMIYORDU. Eski yorum "pozisyon açma fonu
+ * Balance'tan Reserved'a taşır" diyordu — YANLIŞTI. Ölçülen para yolu:
+ *   · emir açılırken teminat bakiyeden rezerve geçer (`reserveFunds`,
+ *     LEVERAGE_ORDER_CREATE) ama pozisyon AÇILDIĞI AN rezervden de düşer
+ *     (`createPosition`, RESERVED çekimi, ACTIVE_MISSION_OPEN);
+ *   · sinyal büyütmesi doğrudan BAKİYEDEN çeker (`increaseMissionEnergy`, MISSION_SCALE).
+ * Teminat yalnız `ActiveMission.baseEnergy`de yaşar. Canlı kanıt (salt-okur,
+ * 2026-12-02 23:54:34Z): ikinci Uygula bakiyeden 4,56 trilyonu pozisyona taşıdı
+ * (teminat 0,27 → 4,83 trilyon); prod'da p1xReserved = 0 ⇒ net servet ve saatlik
+ * anlık görüntü (`processDailyMemoryCoreSnapshots`) bu 4,83 trilyonu GÖRMÜYORDU.
+ *
+ * ═══ KARAR: gerçekleşmemiş kâr/zarar DAHİL (piyasa değeri) ═══════════════
+ * 1. PnL (`islemPnlHesapla`, ea491b0) açık pozisyonun ödenecek uPnL'ini sayar.
+ *    Servet yalnız teminatı saysaydı fiyat oynarken PnL "+X" der, servet
+ *    kıpırdamaz, kapanışta bir anda zıplardı. uPnL dahil ⇒ her an
+ *    Δservet = işlem PnL'i + giriş/çıkış akışları; ikisi AYNI kaynaktan
+ *    (`getActiveMissionsWithPnl`). Açılış, büyütme, hasat ve kapanış serveti
+ *    DEĞİŞTİRMEZ (para cepten cebe geçer); yalnız fiyat ve akışlar değiştirir.
+ * 2. Envanter zaten piyasa fiyatıyla sayılıyor; pozisyonun karşılığı kapanışta
+ *    iade edilecek tutardır.
+ * 3. Hasat (`settledP1x`) bakiyeye çoktan yattı ve ödenecek uPnL'den düşülü ⇒ çift sayım yok.
+ * 4. Taban 0: teminatın ötesindeki kayıp bakiyeden alınmaz (iade 0'ın altına inmez).
+ * 5. Teminat `baseEnergy`dir; `energyP1x` = teminat × kaldıraç (pozisyonun BÜYÜKLÜĞÜ, para değil).
+ * 6. Fiyat ölçülemezse (`FALLBACK`) satır olduğu gibi döner; açık pozisyonun kayıtlı
+ *    `craftedP1x`i 0'dır (yalnız kapanışta yazılır) ⇒ servet teminatı sayar,
+ *    uydurma fiyattan kâr/zarar YAZMAZ.
+ *
+ * Dönüş (`NetWorthBreakdown`) İÇ tiptir — istemciye `getPnlStats` yalnız
+ * `currentNetWorth` (= total) gönderir; yanıt şekli değişmedi.
+ *
+ * @param acikPozisyonlarPnlIle aynı yanıtta PnL de hesaplanıyorsa (`getPnlStats`)
+ *   servet AYNI uPnL anlık görüntüsünü kullansın diye verilir; yoksa burada okunur.
+ */
+export const calculateCurrentNetWorth = async (
+  userId: string,
+  acikPozisyonlarPnlIle?: ActiveMission[],
+): Promise<NetWorthBreakdown> => {
   // 1. Get Memory Core Balance
   const memoryCore = await prisma.memoryCore.findUnique({
     where: { userId },
@@ -73,20 +137,25 @@ export const calculateCurrentNetWorth = async (userId: string): Promise<NetWorth
   // const pcsBalance = Number(memoryCore.pcsBalance); // Not directly used in Net Worth calculation for now
   // const goldBalance = 0; // MemoryCore model does not have goldBalance, assuming it's an Item or not tracked here.
 
-  // Total Net Worth logic (FIX audit MEDIUM — birim P1X: sanal oyun-içi bakiye, gerçek para DEĞİL):
-  // - P1X Balance: Likit oyun-içi fon
-  // - P1X Reserved: Açık emir/pozisyonlardaki fon (hâlâ kullanıcıya ait)
-  // - Inventory Value: Sahip olunan item'lar (Adet * Market Fiyatı)
+  // Net servetin parçaları (birim P1X, oyun-içi bakiye):
+  // - P1X Balance: likit fon
+  // - P1X Reserved: yalnız DOLMAMIŞ emirlerin rezervi (dolan emrin teminatı
+  //   pozisyon açıldığı an rezervden düşer — aşağıdaki pozisyon değerinde sayılır)
+  // - Inventory Value: sahip olunan item'lar (adet × son fiyat)
+  // - Position Value: açık pozisyonlar, kapanışta iade edilecek tutar (`acikPozisyonDegeri`)
   //
-  // Item alımı / pozisyon açma, fonu Balance'tan Inventory/Reserved'a taşır.
-  // Bu yüzden Net Worth sabit kalır, PnL düşmez.
+  // Item alımı fonu Balance'tan Inventory'ye, pozisyon açma/büyütme Balance'tan
+  // pozisyon teminatına taşır ⇒ net servet sabit kalır (fiyat oynayana dek).
+  const acikPozisyonlar = acikPozisyonlarPnlIle ?? (await acikPozisyonlariOku(userId));
+  const positionValue = acikPozisyonDegeri(acikPozisyonlar);
 
-  const total = p1xBalance + p1xReserved + inventoryValue;
+  const total = p1xBalance + p1xReserved + inventoryValue + positionValue;
 
   return {
     p1xBalance,
     p1xReserved,
     inventoryValue,
+    positionValue,
     total,
   };
 };
@@ -164,10 +233,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Açık pozisyonlar (şimdiki uPnL ile) + `since` sonrası kapananlar. */
 const islemPozisyonlari = async (userId: string, since: Date) => {
-  const [openPositions, closedPositions] = await Promise.all([
-    prisma.activeMission.findMany({
-      where: { userId, status: ActiveMissionStatus.OPEN },
-    }),
+  const [openPositionsWithPnl, closedPositions] = await Promise.all([
+    acikPozisyonlariOku(userId),
     prisma.activeMission.findMany({
       where: {
         userId,
@@ -176,7 +243,6 @@ const islemPozisyonlari = async (userId: string, since: Date) => {
       },
     }),
   ]);
-  const openPositionsWithPnl = await getActiveMissionsWithPnl(openPositions);
   return { openPositionsWithPnl, closedPositions };
 };
 
@@ -186,13 +252,14 @@ const islemPozisyonlari = async (userId: string, since: Date) => {
  * `GetPnlStatsResponse` ile sabittir; değişen yalnız sayının anlamıdır.
  */
 export const getPnlStats = async (userId: string): Promise<PnLResponse> => {
-  const current = await calculateCurrentNetWorth(userId);
   const now = Date.now();
 
   const { openPositionsWithPnl, closedPositions } = await islemPozisyonlari(
     userId,
     new Date(now - 7 * DAY_MS),
   );
+  // Servet ve PnL AYNI uPnL anlık görüntüsünden (`calculateCurrentNetWorth` karar 1).
+  const current = await calculateCurrentNetWorth(userId, openPositionsWithPnl);
   const since24h = now - DAY_MS;
   const closed24h = closedPositions.filter(p => p.closedAt && p.closedAt.getTime() >= since24h);
 
