@@ -152,7 +152,7 @@ export const createOrder = async (data: unknown) => {
         const memoryCoreInTx = await tx.memoryCore.findUnique({ where: { userId: cmd.userId } });
         if (memoryCoreInTx?.strategyMode === 'BARBELL') {
           const { getAvailableMarketMargin } = await import('../../memoryCore/memoryCore.strategy');
-          const available = await getAvailableMarketMargin(cmd.userId);
+          const available = await getAvailableMarketMargin(cmd.userId, tx);
 
           if (new Decimal(cmd.baseEnergy).gt(available)) {
             throw new HttpError(

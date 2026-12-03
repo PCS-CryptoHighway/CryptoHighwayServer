@@ -9,7 +9,7 @@
  */
 import { Decimal } from '@prisma/client/runtime/library';
 import { ActiveMissionStatus, DeploymentSource } from '@prisma/client';
-import prisma from '../../core/config/db';
+import prisma, { Tx } from '../../core/config/db';
 
 /** Risk cap for manual market positions in BARBELL mode (10%). */
 const BARBELL_RISK_PERCENT = new Decimal(0.10);
@@ -18,8 +18,8 @@ const BARBELL_RISK_PERCENT = new Decimal(0.10);
  * Calculates total capital: free balance + reserved + all open position margins (including SIGNAL).
  * Uses poolBalances relation since MemoryCore model does not have top-level p1xBalance/p1xReserved.
  */
-export const getTotalCapital = async (userId: string): Promise<Decimal> => {
-  const memoryCore = await prisma.memoryCore.findUnique({
+export const getTotalCapital = async (userId: string, db: Tx = prisma): Promise<Decimal> => {
+  const memoryCore = await db.memoryCore.findUnique({
     where: { userId },
     include: { poolBalances: true },
   });
@@ -34,7 +34,7 @@ export const getTotalCapital = async (userId: string): Promise<Decimal> => {
     new Decimal(0),
   );
 
-  const allOpenMargin = await prisma.activeMission.aggregate({
+  const allOpenMargin = await db.activeMission.aggregate({
     where: { userId, status: ActiveMissionStatus.OPEN },
     _sum: { baseEnergy: true },
   });
@@ -57,8 +57,8 @@ export const getMaxMarketRisk = (totalBalance: Decimal): Decimal => {
  * Returns the total margin currently locked in non-signal open positions.
  * @param userId - User ID
  */
-export const getOpenMarketMarginUsed = async (userId: string): Promise<Decimal> => {
-  const openMarketPositions = await prisma.activeMission.findMany({
+export const getOpenMarketMarginUsed = async (userId: string, db: Tx = prisma): Promise<Decimal> => {
+  const openMarketPositions = await db.activeMission.findMany({
     where: {
       userId,
       status: ActiveMissionStatus.OPEN,
@@ -76,12 +76,16 @@ export const getOpenMarketMarginUsed = async (userId: string): Promise<Decimal> 
 /**
  * Calculates remaining USD a user can allocate to manual market positions.
  * Uses total capital (including signal positions) for the 10% base.
+ *
+ * 🔴 Transaction içinden çağıran `tx`i GEÇİRİR (2026-12-03): geçirmezse her emir bir bağlantı tutup ikincisini bekler;
+ * havuz 5 iken aynı anda gelen 12 emrin 12'si 5 sn'de düşüyordu.
  */
 export const getAvailableMarketMargin = async (
   userId: string,
+  db: Tx = prisma,
 ): Promise<Decimal> => {
-  const totalCapital = await getTotalCapital(userId);
-  const usedMargin = await getOpenMarketMarginUsed(userId);
+  const totalCapital = await getTotalCapital(userId, db);
+  const usedMargin = await getOpenMarketMarginUsed(userId, db);
   const maxRisk = getMaxMarketRisk(totalCapital);
   return Decimal.max(maxRisk.minus(usedMargin), new Decimal(0));
 };

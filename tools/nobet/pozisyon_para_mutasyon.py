@@ -23,6 +23,7 @@ ISCI = "src/workers/activeMission.worker.ts"
 HESAP = "src/features/user/user.service.ts"
 MISAFIR = "src/features/user/guest-prune.service.ts"
 BETIK = "src/scripts/close-all-positions.ts"
+ACILIS = "src/features/leverage/deployment/deployment.service.ts"
 
 YARIS = "tests/leverage/pozisyon-para-yarisi.test.ts"
 HAVUZ = "tests/leverage/toplu-likidasyon-havuzu.test.ts"
@@ -49,6 +50,8 @@ MUTASYONLAR = [
      [(KAPANIS_HESABI, KAPANIS_HESABI
        + "      if (closeReason === 'LIQUIDATION') await yuksekSuIsaretiYaz(userId, 'ceremony.firstFall', '1', 'server');\n")],
      "ilk düşüş çapası kapanış transaction'ının içinde yazılır"),
+    ("L2", ACILIS, HAVUZ, [("getAvailableMarketMargin(cmd.userId, tx)", "getAvailableMarketMargin(cmd.userId)")],
+     "emir açılışı risk tavanını ayrı bağlantıdan okur"),
     ("S1", SINYAL, YARIS,
      [("await acikPozisyonlariKilitle(tx, params.userId, [params.position.id]);",
        "await tx.activeMission.findMany({ where: { id: params.position.id, status: ActiveMissionStatus.OPEN } });")],
