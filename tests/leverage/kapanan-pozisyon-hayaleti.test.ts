@@ -11,7 +11,8 @@
  * 2. 🔴 Geç gelen yayından sonra fiyat tiki o pozisyon için kâr yayınlamaz.
  * 3. 🔴 Yayını hiç gelmeyen kapanış ilk boş kapatma denemesinde bellekten düşer.
  * 4. 🔴 Açılış yüklemesi sürerken kapanan düşer, açılan izlenir.
- * 5. Defter sınırlıdır: en eski kimlik düşer.
+ * 5. 🔴 Hesabı silinen oyuncunun açık pozisyonu iki bellekten de düşer (satır Cascade ile gider, kapanış olayı doğmaz).
+ * 6. Defter sınırlıdır: en eski kimlik düşer.
  */
 process.env.LIQUIDATION_OBSERVE_ONLY_MS = '0';
 process.env.GRID_STREAM_ENABLED = 'false';
@@ -74,6 +75,9 @@ import {
   publishPositionCreated,
   publishPositionUpdated,
 } from '../../src/features/leverage/activeMission/activeMission.service';
+import { deleteUser } from '../../src/features/user/user.service';
+import { pruneGuestUser } from '../../src/features/user/guest-prune.service';
+import { setSecureContext } from '../../src/core/config/context';
 import { KapananMezar } from '../../src/features/leverage/activeMission/kapanan-mezar';
 import { ActiveMissionWorker } from '../../src/workers/activeMission.worker';
 
@@ -225,6 +229,23 @@ it('🔴 kapanışı hiç duyurulmayan pozisyon ilk boş kapatma denemesinde dü
   await tik(61_000);
   await (isci as unknown as { handlePriceUpdate: (s: string, f: Decimal) => Promise<void> }).handlePriceUpdate('BTCUSD', new Decimal(61_000));
   await bekle(200);
+  expect(izleyenler(p.id)).toEqual([]);
+}, 60000);
+
+it.each([
+  ['hesap silme', (userId: string) =>
+    setSecureContext({ userId, roles: ['USER'], permissions: [] } as never, () => deleteUser(userId))],
+  ['misafir budama', pruneGuestUser],
+])('🔴 %s — açık pozisyon iki bellekten de düşer', async (_ad, sil) => {
+  const p = await kur();
+  await prisma.user.update({ where: { id: p.userId }, data: { isGuest: true } });
+  ikisineVer(JSON.stringify({ type: 'CREATED', payload: p }));
+  expect(izleyenler(p.id)).toEqual(['izleyici', 'isci']);
+
+  await sil(p.userId);
+
+  expect(await prisma.activeMission.count({ where: { id: p.id } })).toBe(0); // VAKUM: hesap gerçekten silindi
+  yayinlar(p.id).forEach(ikisineVer);
   expect(izleyenler(p.id)).toEqual([]);
 }, 60000);
 

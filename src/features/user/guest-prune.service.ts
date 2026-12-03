@@ -20,6 +20,7 @@
 import prisma from '../../core/config/db';
 import logger from '../../core/config/logger';
 import admin from '../../core/config/firebase';
+import { publisher } from '../../core/config/redis';
 import { purgeLfaTrace } from '../lfa/lfa.leaderboard';
 import { Prisma } from '@prisma/client';
 
@@ -96,6 +97,32 @@ export async function purgeFklessUserRows(
   return silinen;
 }
 
+/**
+ * SİLİNEN HESABIN AÇIK POZİSYONLARI izleyicilerden de düşer (2026-12-03). Satırlar Cascade ile gider, kapanış olayı
+ * doğmaz: duyurulmazsa iki izleyici olmayan pozisyonu bellekte tutar ve her fiyat tikinde kârını yayınlardı.
+ * Silmeden ÖNCE çağrılır; dönen fonksiyon silme COMMIT'LENDİKTEN sonra. Duyuru düşerse silme düşmez.
+ */
+export async function silinenPozisyonDuyurusu(userId: string): Promise<() => void> {
+  const acik = await prisma.activeMission.findMany({
+    where: { userId, status: 'OPEN' },
+    select: { id: true, userId: true, symbol: true },
+  });
+  return () =>
+    acik.forEach(p => {
+      publisher
+        .publish(
+          'activeMissions:change',
+          JSON.stringify({
+            version: 'v1',
+            type: 'CLOSED',
+            payload: { ...p, status: 'CLOSED' },
+            meta: { ts: new Date().toISOString(), source: 'account-delete' },
+          }),
+        )
+        .catch(error => logger.warn('user.delete.position_publish_failed', { positionId: p.id, error: String(error) }));
+    });
+}
+
 export interface PrunableGuest {
   id: string;
   username: string;
@@ -161,6 +188,7 @@ export async function findPrunableGuests(idleDays: number, now: Date = new Date(
  * kalıcı) bir hesabı silmek yapısal imkânsız (deleteMany where isGuest).
  */
 export async function pruneGuestUser(userId: string): Promise<{ deleted: boolean }> {
+  const pozisyonlarGitti = await silinenPozisyonDuyurusu(userId);
   const result = await prisma.$transaction(async tx => {
     await purgeFklessUserRows(tx, userId);
     // Yarış korkuluğu: son bakışta hâlâ misafir mi? (link transition'ı
@@ -180,6 +208,7 @@ export async function pruneGuestUser(userId: string): Promise<{ deleted: boolean
   });
 
   if (!result) return { deleted: false };
+  pozisyonlarGitti();
 
   // 2. Firebase — DB dışı; tx'e giremez. Hata non-fatal AMA loglanır:
   // hayalet UID kalırsa /users/guest idempotent ucu 200 ile yeni satır
