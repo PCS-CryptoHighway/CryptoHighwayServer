@@ -65,11 +65,14 @@ esac
 echo "== İZOLE TEST · db=${DB_ADI} · pid=$$ (URL basılmadı)"
 
 # ── DB'yi kur (env üzerinden, dosya YOK) ─────────────────────────────────────
+# 🔴 `--skip-generate` ŞART (2026-12-03): `migrate reset` varsayılan olarak ORTAK `node_modules/.prisma/client`ı yeniden
+# yazar. Paralel izole koşu, o an koşan başka bir süitin (deploy kapısının da) elinden Prisma istemcisini çekiyordu:
+# `TypeError: PrismaClient is not a constructor` — 5.465 yeşil testin yanında tek süit "koşamadı" ve yayın durdu.
 # PRISMA_USER_CONSENT…: bu betiğin KENDİSİ kapıdır — yalnız chw-test-izole-<pid>
 # adına ve yalnız localhost'a koşabildiği yukarıda iki case ile zorlanır.
 DATABASE_URL="$IZOLE_URL" \
 PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION="test-izole.sh yalnız chw-test-izole-<pid> yerel db" \
-  npx dotenv -e .env.test -- npx prisma migrate reset --force --skip-seed > /tmp/test-izole-$$.migrate.log 2>&1 \
+  npx dotenv -e .env.test -- npx prisma migrate reset --force --skip-seed --skip-generate > /tmp/test-izole-$$.migrate.log 2>&1 \
   || { echo "🔴 migrate reset düştü — /tmp/test-izole-$$.migrate.log"; exit 1; }
 
 # ── Testi koş ────────────────────────────────────────────────────────────────

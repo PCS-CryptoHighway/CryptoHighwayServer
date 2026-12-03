@@ -75,7 +75,22 @@ fi
 # `grep -c` eşleşme bulamayınca HEM `0` basıp HEM exit 1 döndüğü için çıktı
 # `"0\n0"` oluyordu → `[: integer expression expected`. Sayı üreten bir satır,
 # iki sayı üretiyordu. Doğrusu: hatayı KAYNAĞINDA yut, sonra say.
-BASKA=$( { pgrep -f "jest/bin/jest.js" 2>/dev/null || true; } | wc -l | tr -d ' ')
+# 2026-12-03: İZOLE koşular sayılmaz. `scripts/test-izole.sh` her sürece ayrı veritabanı verir (chw-test-izole-<pid>) ve
+# ortak Prisma istemcisini yeniden yazmaz (--skip-generate); bu kapının koruduğu `chw-test-tmp`ye dokunmazlar. Ata
+# zincirinde test-izole.sh OLMAYAN her jest eskisi gibi kapıyı kapatır.
+izole_mi() {
+  local p=$1 i
+  for i in 1 2 3 4 5 6 7 8; do
+    case "$(ps -o command= -p "$p" 2>/dev/null)" in *test-izole.sh*) return 0 ;; esac
+    p=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')
+    case "$p" in ''|0|1) return 1 ;; esac
+  done
+  return 1
+}
+BASKA=0
+for pid in $(pgrep -f "jest/bin/jest.js" 2>/dev/null || true); do
+  izole_mi "$pid" || BASKA=$((BASKA + 1))
+done
 if [ "${BASKA:-0}" -gt 0 ]; then
   echo "!! ORTAM PAYLAŞIMLI — $BASKA adet jest süreci ZATEN koşuyor."
   echo "!! Hepsi aynı test DB'sini kullanır ve \`test:prepare\` onu SIFIRLAR;"
