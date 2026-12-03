@@ -28,13 +28,19 @@
  *                        `tickSeasonXp` ŞU AN 2× yazıyorsa "2X" taşır.
  *  Y8  ORTADA BAŞLAYAN → sezon etkinliğin ortasında başlıyorsa başlayana kadar yok.
  *  Y9  GECİKMİŞ DEVİR  → hâlâ SCHEDULED görünen "2X"te KALAN pencere ölçülür.
+ *  E1–E3 DETAY/KATILIM → takvimde gizli "2X" kodla da açılmaz, katılım yazılmaz.
  *
- * Mutasyon kanıtı: tools/nobet/sezon-4-mutasyon.sh (K1–K4 · N1–N3 · N5 · B1–B2 bu dosyayı kırar).
+ * Mutasyon kanıtı: tools/nobet/sezon-4-mutasyon.sh (K1–K4 · N1–N3 · N5 · B1–B2 · E1–E3 bu dosyayı kırar).
  * Koşum: npm run test:izole -- tests/faz4/hxp-bos-vaat-kapisi.test.ts
  */
 import prisma from '../../src/core/config/db';
 import redisClient from '../../src/core/config/redis';
-import { EventCalendar, getEventCalendar } from '../../src/features/events/events.service';
+import {
+  EventCalendar,
+  enrollEvent,
+  getEventCalendar,
+  getEventDetail,
+} from '../../src/features/events/events.service';
 import {
   __resetDoubleYieldCache,
   HXP_CARPAN_ETKINLIK_TIPI,
@@ -133,6 +139,7 @@ const S4_BIT = new Date('2027-01-02T12:00:00Z');
 const OCAK_DY = 'double_yield_weekend--2027-01-01';
 const OCAK_BASLA = new Date('2027-01-01T18:00:00Z');
 const OCAK_BIT = new Date('2027-01-03T22:00:00Z');
+const DY = 'double_yield_weekend--2026-12-04';
 
 beforeAll(async () => {
   await resetDatabase();
@@ -331,5 +338,31 @@ describe('ŞİMDİ rafı — duyuru ⇔ ödeme (onarım: kesişim değil "ŞU AN
     const r = await raflar(new Date('2027-01-03T06:00:00Z'));
     expect(r.soon).not.toContain(OCAK_DY);
     expect(r.now).not.toContain(OCAK_DY);
+  });
+});
+
+describe('detay + katılım — takvimde gizli "2X" kodla da verilmez (eski bir listeden basılsa bile)', () => {
+  const AN = new Date('2026-12-05T12:00:00Z'); // "2X" hafta sonunun ortası
+
+  it('E1 · sezon yokken: detay 404, katılım 404 ve katılım satırı YAZILMAZ', async () => {
+    await prisma.liveEvent.update({ where: { code: DY }, data: { status: 'ACTIVE' } });
+    await expect(getEventDetail(USER, DY, AN)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(enrollEvent(USER, DY, AN)).rejects.toMatchObject({ statusCode: 404 });
+    expect(await prisma.userLiveEventEntry.count({ where: { userId: USER } })).toBe(0);
+  });
+
+  it('E2 · KONTROL: sezon şu an açıkken detay açılır ve katılım yazılır', async () => {
+    await sezon('season_4');
+    await prisma.liveEvent.update({ where: { code: DY }, data: { status: 'ACTIVE' } });
+    await expect(getEventDetail(USER, DY, AN)).resolves.toMatchObject({ code: DY, status: 'ACTIVE' });
+    await expect(enrollEvent(USER, DY, AN)).resolves.toEqual({ enrolled: true });
+    expect(await prisma.userLiveEventEntry.count({ where: { userId: USER } })).toBe(1);
+  });
+
+  it('E3 · KONTROL: diğer tipler kapıdan geçmez — sezon yokken turnuvanın detayı açılır, katılım yazılır', async () => {
+    const TURNUVA = 'lfa_tournament_launch--2026-12-04';
+    await prisma.liveEvent.update({ where: { code: TURNUVA }, data: { status: 'ACTIVE' } });
+    await expect(getEventDetail(USER, TURNUVA, AN)).resolves.toMatchObject({ code: TURNUVA });
+    await expect(enrollEvent(USER, TURNUVA, AN)).resolves.toEqual({ enrolled: true });
   });
 });

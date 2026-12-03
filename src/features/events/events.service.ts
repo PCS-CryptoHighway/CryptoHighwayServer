@@ -50,11 +50,24 @@ async function eventsEnabled(userId: string): Promise<boolean> {
 
 /**
  * 🔴 BOŞ VAAT KAPISI — oyuncu bağlamı (gerekçe: `season.service › hxpEtkinligiDuyurulur`).
- * `SEASON_ENABLED` kapalı oyuncuya `tickSeasonXp` hiç yazmaz → bağlam boş, hiçbir HXP
- * etkinliği duyurulmaz.
+ * Takvim, detay ve katılım AYNI karardan geçer: takvimde gizlenen "2X HIGHWAY PASS XP"
+ * eski bir listeden kodla basılsa da açılmaz. `SEASON_ENABLED` kapalı oyuncuya
+ * `tickSeasonXp` hiç yazmaz → bağlam boş, hiçbir HXP etkinliği duyurulmaz.
  */
 async function oyuncununHxpBaglami(flags: OyuncuBayraklari, now: Date): Promise<HxpVaatBaglami> {
   return flags.SEASON_ENABLED?.enabled === true ? hxpVaatBaglami(now) : HXP_VAAT_YOK;
+}
+
+/** Takvimde gizli HXP etkinliği detaydan ve katılımdan da verilmez — yokmuş gibi 404. */
+async function gizliHxpEtkinliginiReddet(
+  event: { type: string; status: string; startsAt: Date; endsAt: Date },
+  flags: OyuncuBayraklari,
+  now: Date,
+): Promise<void> {
+  if (event.type !== HXP_CARPAN_ETKINLIK_TIPI) return;
+  if (!hxpEtkinligiDuyurulur(event, await oyuncununHxpBaglami(flags, now), now)) {
+    throw new HttpError(404, 'Event not found');
+  }
 }
 
 // ── CALENDAR ─────────────────────────────────────────────────────────────────
@@ -175,9 +188,11 @@ export async function getEventCalendar(userId: string, now: Date = new Date()): 
 // ── DETAIL ───────────────────────────────────────────────────────────────────
 
 export async function getEventDetail(userId: string, code: string, now: Date = new Date()) {
-  if (!(await eventsEnabled(userId))) throw new HttpError(404, 'Events not available');
+  const flags = await evaluateFlagsForUser(userId);
+  if (flags.EVENTS_ENABLED?.enabled !== true) throw new HttpError(404, 'Events not available');
   const event = await prisma.liveEvent.findUnique({ where: { code } });
   if (!event || !event.active) throw new HttpError(404, 'Event not found');
+  await gizliHxpEtkinliginiReddet(event, flags, now);
 
   const entry = await prisma.userLiveEventEntry.findUnique({
     where: { userId_eventId: { userId, eventId: event.id } },
@@ -244,9 +259,11 @@ export async function getEventDetail(userId: string, code: string, now: Date = n
 // ── ENROLL ───────────────────────────────────────────────────────────────────
 
 export async function enrollEvent(userId: string, code: string, now: Date = new Date()) {
-  if (!(await eventsEnabled(userId))) throw new HttpError(404, 'Events not available');
+  const flags = await evaluateFlagsForUser(userId);
+  if (flags.EVENTS_ENABLED?.enabled !== true) throw new HttpError(404, 'Events not available');
   const event = await prisma.liveEvent.findUnique({ where: { code } });
   if (!event || !event.active) throw new HttpError(404, 'Event not found');
+  await gizliHxpEtkinliginiReddet(event, flags, now);
   if (event.status !== 'ACTIVE') throw new HttpError(409, 'Event is not open for entry');
 
   await prisma.userLiveEventEntry.upsert({

@@ -138,6 +138,19 @@ ESKI='return sezonPencereleri.some(s => s.startsAt < etkinlik.endsAt && s.endsAt
 YENI='return sezonPencereleri.some(s => s.startsAt <= etkinlik.endsAt && s.endsAt > etkinlik.startsAt);'
 kos "B2" "KIRMIZI" "sezon TAM etkinlik biterken başlarsa yine vaat edilir (karşı sınır)" "$SEASON"
 
+# ── ONARIM #7 (inceleme, düşük): takvimde gizli "2X" detay/katılımdan da verilmez ──
+ESKI=$'  await gizliHxpEtkinliginiReddet(event, flags, now);\n\n  const entry = await prisma.userLiveEventEntry.findUnique({'
+YENI=$'\n  const entry = await prisma.userLiveEventEntry.findUnique({'
+kos "E1" "KIRMIZI" "detay kapısı sökülürse eski listeden basılan gizli '2X' detayı açılır" "$EVENTS"
+
+ESKI=$'  await gizliHxpEtkinliginiReddet(event, flags, now);\n  if (event.status !== \'ACTIVE\')'
+YENI=$'  if (event.status !== \'ACTIVE\')'
+kos "E2" "KIRMIZI" "katılım kapısı sökülürse gizli '2X'e katılım satırı boşa yazılır" "$EVENTS"
+
+ESKI='  if (event.type !== HXP_CARPAN_ETKINLIK_TIPI) return;'
+YENI='  if (false) return;'
+kos "E3" "KIRMIZI" "kapı tip ayırmazsa sezonsuz turnuva/kupa detayı ve katılımı da kapanır" "$EVENTS"
+
 # ════ SEED-SEASON-4 ═══════════════════════════════════════════════════════
 ESKI=$'  if (!s.uygula) {\n    yaz(\'KURU KOŞU bitti'
 YENI=$'  if (false) {\n    yaz(\'KURU KOŞU bitti'
