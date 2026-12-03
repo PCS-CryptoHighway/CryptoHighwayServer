@@ -26,7 +26,11 @@
  * DİKKAT — bu ders BU SİMÜLASYONUN dersidir, piyasa gerçeği değil: burada
  * komisyon yok (`calculateFee` → 0), funding yok, maintenance margin yok,
  * likidasyon teminatın TAM %100'ünde ve kaldıraç 11011x'e çıkabiliyor.
- * Oyuncuya giden her metin bu yüzden "in this simulation" ile künyelenir.
+ * Oyuncuya giden metinler eskiden bu yüzden "in this simulation" ile
+ * künyelenirdi; 2026-12-03 Reader hükmüyle (HUKUM DOKUNULMAZ 7, a4f27c0)
+ * künye SÖKÜLDÜ — oyun yüzeyinde damga yok. Cümleler zaten "this LONG/SHORT",
+ * "your liquidation" diye BU pozisyonu anlatır; genel piyasa iddiası kurmaz.
+ * Nöbet: tests/notification/oyuncu-metni-damga-yok.test.ts
  *
  * ─────────────────────────────────────────────────────────────────────────────
  * YÖN — `directionOf()` TEK KAYNAK
@@ -228,7 +232,7 @@ export const toWireBand = (band: TpSlBandNumbers): TpSlBandWire => ({
 export const stopLossOutOfBandMessage = (band: TpSlBandNumbers): string =>
   `Stop loss must be between ${formatLevel(band.stopLossMin!)} and ${formatLevel(
     band.stopLossMax!,
-  )} for this ${band.direction}. Beyond that, liquidation happens first in this simulation — the stop could never fire.`;
+  )} for this ${band.direction}. Beyond that, liquidation happens first — the stop could never fire.`;
 
 export const takeProfitOutOfBandMessage = (band: TpSlBandNumbers): string =>
   band.direction === 'LONG'
@@ -238,4 +242,4 @@ export const takeProfitOutOfBandMessage = (band: TpSlBandNumbers): string =>
 export const stopLossUnavailableMessage = (band: TpSlBandNumbers): string =>
   `At ${band.leverage}x, your liquidation sits ${formatRoomPct(
     band.stopLossRoomPct,
-  )}% from entry in this simulation. There is no room for a stop inside it — at this leverage, liquidation IS your stop.`;
+  )}% from entry. There is no room for a stop inside it — at this leverage, liquidation IS your stop.`;

@@ -238,12 +238,12 @@ export const NOTIFICATION_TEMPLATES: NotificationTemplateSeed[] = [
       {
         locale: 'tr-TR',
         title: 'Kâr al seviyesi çalıştı',
-        body: '{{symbol}} pozisyonun {{level}} seviyesinde kapandı (dolum {{price}}). Simülasyon.',
+        body: '{{symbol}} pozisyonun {{level}} seviyesinde kapandı (dolum {{price}}).',
       },
       {
         locale: 'en-US',
         title: 'Take profit hit',
-        body: 'Your {{symbol}} position closed at your {{level}} level (filled at {{price}}). Simulated.',
+        body: 'Your {{symbol}} position closed at your {{level}} level (filled at {{price}}).',
       },
     ],
   },
@@ -254,12 +254,12 @@ export const NOTIFICATION_TEMPLATES: NotificationTemplateSeed[] = [
       {
         locale: 'tr-TR',
         title: 'Zarar durdur çalıştı',
-        body: '{{symbol}} pozisyonun {{level}} seviyesinde kapandı (dolum {{price}}). Simülasyon.',
+        body: '{{symbol}} pozisyonun {{level}} seviyesinde kapandı (dolum {{price}}).',
       },
       {
         locale: 'en-US',
         title: 'Stop loss hit',
-        body: 'Your {{symbol}} position closed at your {{level}} level (filled at {{price}}). Simulated.',
+        body: 'Your {{symbol}} position closed at your {{level}} level (filled at {{price}}).',
       },
     ],
   },
@@ -297,8 +297,8 @@ export const NOTIFICATION_TEMPLATES: NotificationTemplateSeed[] = [
     key: 'trade_order_filled',
     deepLink: '/terminal',
     variants: [
-      { locale: 'tr-TR', title: 'Emir doldu', body: '{{symbol}} {{side}} emrin {{price}} fiyattan doldu. Simülasyon.' },
-      { locale: 'en-US', title: 'Order filled', body: 'Your {{symbol}} {{side}} order filled at {{price}}. Simulated.' }
+      { locale: 'tr-TR', title: 'Emir doldu', body: '{{symbol}} {{side}} emrin {{price}} fiyattan doldu.' },
+      { locale: 'en-US', title: 'Order filled', body: 'Your {{symbol}} {{side}} order filled at {{price}}.' }
     ]
   },
   {
@@ -390,18 +390,21 @@ export const NOTIFICATION_TEMPLATES: NotificationTemplateSeed[] = [
     key: 'trade_position_opened',
     deepLink: '/pro',
     variants: [
-      { locale: 'tr-TR', title: 'Pozisyon açıldı', body: '{{symbol}} {{side}} pozisyonun açıldı. Simülasyon.' },
-      { locale: 'en-US', title: 'Position opened', body: 'Your {{symbol}} {{side}} position is open. Simulated.' }
+      { locale: 'tr-TR', title: 'Pozisyon açıldı', body: '{{symbol}} {{side}} pozisyonun açıldı.' },
+      { locale: 'en-US', title: 'Position opened', body: 'Your {{symbol}} {{side}} position is open.' }
     ]
   },
   {
     key: 'trade_position_closed',
     deepLink: '/pro',
     variants: [
-      // SUBMISSION DENETİMİ (2026-08-09): fiyat taşıyan tek işaretsiz şablondu —
-      // kilit ekranında gerçek işlem bildirimi gibi okunuyordu (5.3.1 riski).
-      { locale: 'tr-TR', title: 'Pozisyon kapandı', body: '{{symbol}} pozisyonun {{price}} fiyattan kapandı. Simülasyon.' },
-      { locale: 'en-US', title: 'Position closed', body: 'Your {{symbol}} position closed at {{price}}. Simulated.' }
+      // SUBMISSION DENETİMİ (2026-08-09) buraya "Simülasyon." eki koymuştu
+      // (5.3.1 riski). 2026-12-03 Reader hükmüyle (HUKUM-DEFTERI DOKUNULMAZ 7,
+      // a4f27c0) ek SÖKÜLDÜ: oyun yüzeyinde damga yok; "gerçek para yok"
+      // bilgisi TEK yerde (ilk açılış bildirimi + Ayarlar › Yasal + mağaza
+      // açıklaması). Nöbet: tests/notification/oyuncu-metni-damga-yok.test.ts
+      { locale: 'tr-TR', title: 'Pozisyon kapandı', body: '{{symbol}} pozisyonun {{price}} fiyattan kapandı.' },
+      { locale: 'en-US', title: 'Position closed', body: 'Your {{symbol}} position closed at {{price}}.' }
     ]
   },
   {

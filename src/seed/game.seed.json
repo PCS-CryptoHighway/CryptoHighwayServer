@@ -29,7 +29,7 @@
   {
     "id": "game-4",
     "name": "Market",
-    "description": "Simulated market. Real discipline.",
+    "description": "Real discipline.",
     "status": "ACTIVE",
     "icon": "https://placehold.co/64x64?text=Market",
     "gameCode": "MARKET",

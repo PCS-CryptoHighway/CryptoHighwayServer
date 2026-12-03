@@ -42,7 +42,9 @@ const GAME_TR: Record<string, string> = {
   MINERIFT: 'Taşı kır. Ritmi koru.',
   FIGHTARENA: 'Arenada dur. Darbe takas et.',
   MERGEFALL: 'Parçalar düşer. Sen onları tek parçaya döversin.',
-  MARKET: 'Simüle piyasa. Gerçek disiplin.',
+  // Damga cümlesi ("Simüle piyasa.") 2026-12-03 Reader hükmüyle söküldü
+  // (HUKUM DOKUNULMAZ 7, a4f27c0) — EN kaynak game.seed.json ile AYNI commit.
+  MARKET: 'Gerçek disiplin.',
   LFA: 'Laser Focus Again — combo için vur, laser geliştir, ödülünü topla!',
 };
 

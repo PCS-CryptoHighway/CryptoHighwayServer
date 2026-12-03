@@ -115,11 +115,17 @@ describe('T4 — bandın GERÇEKTEN boş olduğu sentetik senaryo', () => {
     expect(isWithinStopLossBand(band, D('0.009'))).toBe(false);
   });
 
-  it('mesaj kaldıracı ve yüzdeyi RAKAMLA taşır + simülasyon kapsamı', () => {
+  it('mesaj kaldıracı ve yüzdeyi RAKAMLA taşır — simülasyon damgası YOK', () => {
     const msg = stopLossUnavailableMessage(band);
     expect(msg).toContain('11011x');
     expect(msg).toContain('%');
-    expect(msg.toLowerCase()).toContain('in this simulation');
+    // 2026-12-03 Reader hükmü (HUKUM-DEFTERI DOKUNULMAZ 7, a4f27c0): oyun
+    // yüzeyinde SIMULATED/simülasyon damgası yok; "gerçek para yok" bilgisi
+    // TEK yerde (ilk açılış + Ayarlar › Yasal + mağaza açıklaması). Bu iddia
+    // eskiden 'in this simulation' künyesinin VARLIĞINI çiviliyordu — artık
+    // YOKLUĞUNU çiviler. Cümle BU pozisyonu anlatmaya devam eder.
+    expect(msg.toLowerCase()).not.toContain('simulation');
+    expect(msg).toContain('liquidation IS your stop');
   });
 });
 

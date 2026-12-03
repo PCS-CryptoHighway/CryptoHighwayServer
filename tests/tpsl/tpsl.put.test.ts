@@ -252,7 +252,10 @@ describe('bant kabul kuralları — sunucu son otorite, mesaj RAKAMLI', () => {
     expect(thrown).toMatchObject({ statusCode: 400, code: 'STOP_LOSS_OUT_OF_BAND' });
     expect(thrown!.message).toContain('90,000.000001');
     expect(thrown!.message).toContain('99,999.999999');
-    expect(thrown!.message).toContain('in this simulation');
+    // 2026-12-03 Reader hükmü (HUKUM DOKUNULMAZ 7, a4f27c0): oyun yüzeyinde
+    // simülasyon damgası yok — eskiden 'in this simulation' künyesi çivileniyordu.
+    expect(thrown!.message).not.toMatch(/simulation/i);
+    expect(thrown!.message).toContain('liquidation happens first');
     expect((await row(pos.id))!.stopLoss).toBeNull();
   });
 
