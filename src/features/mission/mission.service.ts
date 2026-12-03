@@ -928,7 +928,8 @@ export const executeSignal = async (userId: string, allocations?: OyuncuDagitimi
       }
       if (existingOpenSession) await finalizeSession(existingOpenSession);
       // Satış sinyalinin turu BOŞTUR ve herkesindir: basan oyuncu kapatırsa sıradaki basış yeni bir
-      // boş tur açardı (geçmişe basış başına bir satır). Boş turu yeni sinyal devreder.
+      // boş tur açardı (geçmişe basış başına bir satır). Boş turu yeni sinyal devreder. Dolu tur yalnız
+      // `OVERRIDE_ASSETS` kuralıyla satan oyuncuda görülür; orada davranış eskisi gibi.
       if (cycle.assets.length > 0) await closeCycle(cycle.id);
 
       await prisma.mission.update({
