@@ -83,13 +83,24 @@ Clash sıralaması: sunucu artık her satırda oyuncunun **adını** gönderiyor
 - **LFA worker'ına dokunulmadı** (sıralama mekaniği donuk). `BASIC_ODUL_KODLARI` worker listesinin ikizi; test worker kaynağını okuyup eşitliği çiviliyor (kayan ikiz nöbeti).
 - **Hangi tahtadan geldiği hâlâ yazmıyor** — tahta adı ya yeni metin ya şablon değişikliği (canlı DB yazımı) ister → bu kolun dışında, §5.
 
-### 2.4 `marketTrend` (`Eğilim: DOWNTREND`) — **SKIPPED · P8**
+### 2.4 `marketTrend` (`Eğilim: DOWNTREND`) — **SKIPPED · P8 #9'a bağlı**
 
-Mevcut Türkçe karşılık **yok** — ölçüm (yokluk iddiası kapsamıyla):
-- Sunucu `src/` · `scripts/` · `tools/` · `docs/`: `DOWNTREND` yalnız üretici (`uret-mission-korpusu.ts`), panel datalist'i ve kanıt JSON'larında; `content-translation.seed.ts` (ITEM_TR · GAME_TR) içinde trend yok; Türkçe "Düşüş/Yükseliş/Yatay" eşlemesi yok.
+> ⚠ **DÜZELTME (onarım S-bildirim):** bu bölüm önce *"mevcut Türkçe karşılık HİÇBİR yerde yok"* deyip üç kelimelik ayrı
+> bir aday seti öneriyordu. **Yanlıştı ve geri çekildi** (kelimeler burada tekrar edilmez). Aday ZATEN var:
+> iOS `Doctrine/TASARIM-YONU-1.3.1.md` §5 P8 tablosu **9. satır** — *Current Market · No Trend · BEARISH/DOWNTREND* →
+> *"Güncel piyasa" · "Yön yok" · "Düşüşte" · "Aşağı trend"* (yer: Piyasa okuması · tür: çeviri · Reader onayı bekliyor).
+> Bulgunun kendi atfı da buydu (*P8 #9 / C5 #44*). Kolun taraması METIN-ONAYI'na bakıp TASARIM-YONU §5'i atlamıştı
+> (yokluk iddiası yanlış dosyada kanıtlandı). Reader'a İKİ aday seti gitmez: **tek kaynak P8 #9.**
+
+Bugünkü durum — ölçüm:
+- Sunucu `src/` · `scripts/` · `tools/` · `docs/`: `DOWNTREND` yalnız üretici (`uret-mission-korpusu.ts`), panel datalist'i ve kanıt JSON'larında; `content-translation.seed.ts` (ITEM_TR · GAME_TR) içinde trend eşlemesi yok.
 - iOS `Localizable.strings` (tr): trend anahtarı yok; `SinyalBolumleri.swift` `marketTrend`i ham basıyor.
-- iOS `Doctrine/METIN-ONAYI-1.3.1.md`: trend satırı yok.
-⇒ Kurala göre **dokunulmadı.** P8 adayları (Reader onayı için, koda girmedi): `UPTREND → Yükseliş` · `DOWNTREND → Düşüş` · `SIDEWAYS → Yatay`. Onay gelirse uygulama yeri hazır: `periyot-etiketi.ts` deseninde bir yerel haritası, `mission.service` üç gönderici (`signal_created/updated/executed`).
+- iOS `Doctrine/METIN-ONAYI-1.3.1.md`: trend satırı yok — aday P8 #9'da duruyor (yukarıda).
+⇒ Kurala göre **dokunulmadı** (yeni oyuncu metni Reader onayı ister). **Bu kol yeni aday ÖNERMEZ;** P8 #9 onaylanınca
+sunucu bildirimi (`Eğilim: {{…}}`) aynı onaylı kelimeleri kullanır — uygulama yeri: `periyot-etiketi.ts` deseninde
+bir yerel haritası, `mission.service` üç gönderici (`signal_created/updated/executed`). ⚠ P8 #9 satırı istemcinin
+Piyasa okuması yüzeyi için yazıldı; sunucu bildiriminde aynı kelimelerin geçmesi o onayın kapsamına girer mi —
+onay paketinde tek cümleyle sorulur, ayrı aday seti olarak değil.
 
 ---
 
@@ -113,7 +124,7 @@ Mevcut Türkçe karşılık **yok** — ölçüm (yokluk iddiası kapsamıyla):
 
 ## 5. Kapsam dışı — görülen ama dokunulmayan (BACKLOG adayı)
 
-1. **marketTrend TR karşılığı** — P8 (§2.4).
+1. **marketTrend TR karşılığı** — iOS TASARIM-YONU §5 **P8 #9** adaylarına bağlı (§2.4); bu kol ayrı aday önermez.
 2. **Ödül haberinde tahta adı** — yeni metin ya da şablon değişikliği (canlı yazım) ister.
 3. **Pazar yeri bildirimleri** (`marketplace_order_*`): `{{side}}` ham enum (`BUY/SELL`) Türkçe gövdede; `price` gövdede yok ama yükte ham. Ayrı kol.
 4. **DB'deki eski bildirim satırları** ham kalır (render edilmiş metin saklanıyor); temizlemek canlı veri yazımıdır → Reader onayı (ya da akışla eskimesi kabul edilir).
