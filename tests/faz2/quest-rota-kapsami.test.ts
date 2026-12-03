@@ -10,12 +10,12 @@
  * görev eklenirse oyuncu varışı olmayan bir DAVET görür — ve hiçbir
  * derleyici bunu yakalamaz. Bu test o kilidi kurar.
  *
- * iOS sabiti — dosya OKUNARAK kopyalandı (2026-09-04):
+ * iOS sabiti — dosya OKUNARAK kopyalandı (2026-09-04; TRADE_COMPLETE varışı 2026-12-03'te Terminal oldu):
  *   CryptoHighwayIOS/CryptoHighway/NewComponents/Activity/QuestStripView.swift
  *   private func hedef(_ metric: String) -> (() -> Void)? {
  *       switch metric {
  *       case "OMEGATSU_COMPLETE", "LFA_DROP": return { router.pushLFAPlay() }
- *       case "TRADE_COMPLETE":                return { router.pushTrade() }
+ *       case "TRADE_COMPLETE":                return { router.navigateToTerminal(.item) }
  *       default:                              return nil
  *       }
  *   }
