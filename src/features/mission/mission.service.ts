@@ -345,6 +345,23 @@ const reconcileSignalPositions = async (params: {
   return { results, addedEnergy };
 };
 
+/**
+ * SİNYALİ TAKİP EDEN OYUNCULAR — "yeni sinyal" ve "sinyal güncellendi" bildirimlerinin TEK alıcı listesi.
+ *
+ * Açık oturum tek başına YETMEZ: satış günü basan oyuncunun oturumu kapanır, oysa nakitten çıkış gününü
+ * en çok o bekler. Bu yüzden günü en az bir kez mühürlemiş oyuncu da takipçidir. Süre sınırı yok: nakit
+ * dönemi haftalar sürebilir, pozisyonda kalan oyuncu da süresiz alıcıdır.
+ */
+const sinyalTakipcileri = () =>
+  prisma.user.findMany({
+    where: {
+      OR: [
+        { userMissionSessions: { some: { status: 'OPEN' } } },
+        { missionProgress: { lastSignalSealDate: { not: null } } },
+      ],
+    },
+    select: { id: true },
+  });
 
 export const createSignal = async (data: unknown) => {
   try {
@@ -381,15 +398,10 @@ export const createSignal = async (data: unknown) => {
 
     logger.info('signal.create.success', { signalId: result.id });
 
-    // Find all users who should be notified (example: just fetch active sessions or all users realistically, but here we query latest 1000 for safety to not OOM)
-    const activeSessions = await prisma.userMissionSession.findMany({
-      where: { status: 'OPEN' },
-      select: { userId: true },
-    });
-
-    if (activeSessions.length > 0) {
-      const payloads = activeSessions.map(session => ({
-        userId: session.userId,
+    const takipciler = await sinyalTakipcileri();
+    if (takipciler.length > 0) {
+      const payloads = takipciler.map(oyuncu => ({
+        userId: oyuncu.id,
         topic: NotificationTopic.SIGNAL,
         templateKey: 'signal_created',
         data: {
@@ -502,15 +514,10 @@ export const updateCurrentSignal = async (data: unknown) => {
 
     logger.info('signal.update.success', { signalId: result.id });
 
-    // Broadcast update notification to followers
-    const activeSessions = await prisma.userMissionSession.findMany({
-      where: { status: 'OPEN' },
-      select: { userId: true },
-    });
-
-    if (activeSessions.length > 0) {
-      const payloads = activeSessions.map(session => ({
-        userId: session.userId,
+    const takipciler = await sinyalTakipcileri();
+    if (takipciler.length > 0) {
+      const payloads = takipciler.map(oyuncu => ({
+        userId: oyuncu.id,
         topic: NotificationTopic.SIGNAL,
         templateKey: 'signal_updated',
         data: {
@@ -937,16 +944,19 @@ export const executeSignal = async (userId: string, allocations?: OyuncuDagitimi
         data: { executeCount: { increment: 1 } },
       });
       const muhur = await gunlukSinyalMuhru(userId);
-      // Oyuncu zaten sinyalin dışındaysa bu basış satış değil GÜNÜN MÜHRÜDÜR ("kapatıldı" denmez).
-      const satildi = kapananlar.length > 0 || existingOpenSession !== null;
-      if (satildi || muhur === 'MUHURLENDI') sinyaliSeriyeSay(userId);
+      // Seri GÜNLE sayılır, satışla değil: aynı anda iki basıştan yalnız günü mühürleyen sayar.
+      if (muhur === 'MUHURLENDI') sinyaliSeriyeSay(userId);
+      // BU basış pozisyon kapatmadıysa satış değil GÜNÜN MÜHRÜDÜR ("kapatıldı" denmez). Açık oturum kanıt
+      // değildir: Barbell kapat-aç, likidasyon ya da eşzamanlı basış pozisyonu önceden kapatmış olabilir.
+      const satildi = kapananlar.length > 0;
 
       logger.info('signal.execute.sell', { userId, kapanan: kapananlar.length, satildi, muhur });
       if (!satildi) return muhurCevabi(muhur, { signalStatus: 'APPLIED', results: [], cycleId: cycle.id });
       return {
         applied: true,
         action: 'SOLD_ALL' as const,
-        message: 'Tüm sinyal pozisyonları kapatıldı.',
+        // 1.3 bu cümleyi OLDUĞU GİBİ basar; kendi yedek cümlesiyle aynıdır.
+        message: 'All signal positions have been closed.',
         results: [],
         meta: { cycleId: cycle.id, addedEnergy: '0' },
       };

@@ -151,12 +151,17 @@ export function panelGirdisiniDogrula(girdi: PanelGirdi, kip: 'yeni' | 'guncelle
 
   // ── Boş alan: panel onu `null` yollar, servis şeması `null` metni reddeder (400 "received null").
   //    Yeni sinyalde boş uyarı/gerekçe = alan yok. Boş YÖN yalnız satış sinyalinde meşrudur (coin yok,
-  //    emir açılmaz); alım sinyalinde ret KALIR — yönsüz yayın oyuncunun pozisyonunu kapatıp açamazdı.
+  //    emir açılmaz); alım sinyali yönsüz yayınlanmaz — oyuncunun pozisyonunu kapatıp açamazdı. Satıştan
+  //    sonraki gün "Bağlan" formu yönsüz doldurur: sebep panelde okunur yazılır, "received null" düşmez.
   if (kip === 'yeni') {
     if (temiz.warningLabel === null) delete temiz.warningLabel;
     if (temiz.reasoning === null) delete temiz.reasoning;
   }
-  if (temiz.truePositionLabel === null && satisSinyaliMi(temiz.assets ?? [])) temiz.truePositionLabel = '';
+  const yonGeldi = kip === 'yeni' || girdi.truePositionLabel !== undefined;
+  if (yonGeldi && !temiz.truePositionLabel) {
+    if (Array.isArray(temiz.assets) && satisSinyaliMi(temiz.assets)) temiz.truePositionLabel = '';
+    else hatalar.push('truePositionLabel: yön seçilmedi — LONG ya da SHORT seç (yönsüz yalnız "Hepsini sat" günü yayınlanır)');
+  }
 
   // ── Para etiği: yazılan her metin taranır
   const isabetler = yasakDilTara([

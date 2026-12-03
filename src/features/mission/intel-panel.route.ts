@@ -17,7 +17,7 @@
  *
  * ═══ YAZMA: MEVCUT SERVİS ÇAĞRILIR, İKİNCİ YOL AÇILMAZ ═════════════════
  * `createSignal` / `updateCurrentSignal` yan etkileri taşır (cycle aç/kapa,
- * snapshot, açık oturumlara push bildirimi, redis publish). Panel için ayrı
+ * snapshot, takip eden oyunculara push bildirimi, redis publish). Panel için ayrı
  * bir prisma yazımı açmak İKİ GERÇEK üretirdi. Servisler `ensurePermission`
  * istediği için panel rotası `setSecureContext` ile ADMIN bağlamı kurar —
  * bu bilinçli bir dikiştir, yalnız bu rotada ve testle çivili.

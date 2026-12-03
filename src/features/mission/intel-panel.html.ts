@@ -92,9 +92,9 @@ export const panelHtml = (): string => `<!doctype html>
 
     <section>
       <h2>True Position kartı</h2>
-      <label>Yön <span class="rozet r-kural">ekranda yazmaz · boşsa oyuncu pozisyon açamaz</span></label>
+      <label>Yön <span class="rozet r-kural">ekranda yazmaz · alım sinyalinde zorunlu</span></label>
       <select id="truePositionLabel">
-        <option value="">— seçilmedi (execute kapanır) —</option>
+        <option value="">— yön yok (yalnız "Hepsini sat" günü) —</option>
         <option value="LONG">LONG</option>
         <option value="SHORT">SHORT</option>
       </select>
@@ -198,7 +198,7 @@ export const panelHtml = (): string => `<!doctype html>
         <button id="guncelle" class="ikincil">Mevcut sinyali güncelle</button>
       </div>
       <div class="ipucu"><b>Yeni sinyal:</b> geçmişte yeni kart açılır, uygulama ve tepki sayaçları sıfırdan başlar.
-      <b>Güncelle:</b> sayaçlar korunur, geçmişte kart açılmaz. Her ikisi de açık oturumdaki oyunculara bildirim gönderir.</div>
+      <b>Güncelle:</b> sayaçlar korunur, geçmişte kart açılmaz. Her ikisi de sinyali takip eden oyunculara (nakitte bekleyenler dahil) bildirim gönderir.</div>
       <div id="sonuc" style="margin-top:12px"></div>
     </section>
   </div>
@@ -477,7 +477,7 @@ export const panelHtml = (): string => `<!doctype html>
     yaz('gönderiliyor…');
     istek('/admin/intel', 'POST', govde()).then(function (c) {
       if (!c.ok) return hatalariBas(c);
-      yaz('<span class="tamam">Yeni sinyal yayınlandı.</span> Geçmişte kart açıldı, sayaçlar sıfırdan başladı, açık oturumlara bildirim gitti.');
+      yaz('<span class="tamam">Yeni sinyal yayınlandı.</span> Geçmişte kart açıldı, sayaçlar sıfırdan başladı, takip eden oyunculara bildirim gitti.');
       el('baglan').click();
     });
   });
@@ -485,7 +485,7 @@ export const panelHtml = (): string => `<!doctype html>
     yaz('gönderiliyor…');
     istek('/admin/intel/current', 'PATCH', govde()).then(function (c) {
       if (!c.ok) return hatalariBas(c);
-      yaz('<span class="tamam">Mevcut sinyal güncellendi.</span> Sayaçlar korundu, geçmişte kart açılmadı, açık oturumlara bildirim gitti.');
+      yaz('<span class="tamam">Mevcut sinyal güncellendi.</span> Sayaçlar korundu, geçmişte kart açılmadı, takip eden oyunculara bildirim gitti.');
       el('baglan').click();
     });
   });
