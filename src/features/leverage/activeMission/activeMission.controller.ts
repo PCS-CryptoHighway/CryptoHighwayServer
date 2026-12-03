@@ -7,7 +7,6 @@ import {
   TP_SL_SEMANTICS_HEADER,
   tpSlSemanticsFromHeader,
 } from './activeMission.schema';
-import { computeTpSlBand, toWireBand } from './tp-sl.band';
 import { listItemRequestSchema } from '../../../core/types/schema';
 import { ErrorCode, HttpError } from '../../../core/types/error';
 import { getPositions } from './activeMission.service';
@@ -15,74 +14,9 @@ import { ActiveMissionCloseReason } from '@prisma/client';
 import { validate } from '../../../utils/validate';
 import { DeploymentSource } from '@prisma/client';
 import { harvestOpenProfits, previewHarvestOpenProfits } from './activeMission.service';
-import { withSideFields } from '../sanitize-side';
-
-// Strip internal fields from ActiveMission responses.
-//
-// `closePrice` BU LİSTEDEN ÇIKARILDI. Bu uçların HEPSİ kullanıcı-kapsamlıdır
-// (kendi satırı); oyuncunun KENDİ dolum fiyatını ondan saklamak sessiz
-// problemin ta kendisiydi: iOS'ta `TradesCard` "Entry / Close" satırı ve
-// ENGRAVE panosu alanı okuyor ama alan hiç gelmediği için her kapanmış trade
-// launch'tan beri yalnız "Entry Price" gösteriyordu. TP/SL dolum dürüstlüğü
-// (§f "Filled at … — your level was …") tam olarak bu alana dayanır.
-//
-// `filledPrice` ÖLÜ bir addır (şemada böyle bir kolon yok) — zararsız,
-// listede kalması ileride eklenirse sızmasını engeller.
-const INTERNAL_FIELDS = [
-  'powerMultiplier',
-  'deploymentIndex',
-  'failureThreshold',
-  'filledPrice',
-  // Ham kolon adları dışarı çıkmaz; telde `takeProfitPrice`/`stopLossPrice`.
-  'takeProfit',
-  'stopLoss',
-] as const;
-
-const sanitizeMission = <T extends Record<string, unknown>>(mission: T) => {
-  // ÇIKIŞ SINIRI 2/7 — `side` donuk legacy kelime + additive `direction`.
-  const result = withSideFields(mission);
-  // Map backend fields to iOS-expected field names
-  result.entryPrice = String(result.deploymentIndex ?? '0');
-  result.marginUsd = String(result.baseEnergy ?? '0');
-  result.sizeUsd = String(result.energyP1x ?? result.baseEnergy ?? '0');
-  result.pnlUsd = String(result.craftedP1x ?? '0');
-  result.leverage = result.powerMultiplier;
-  result.signalLocked = result.missionLocked;
-
-  /* TP/SL — saklanan seviyeler + GEÇERLİ BANT.
-   *
-   * Bant her pozisyonla birlikte iner (yeni uç yok, ekstra istek yok): oyuncu
-   * bir şey YAZMADAN ÖNCE sınırları görür, böylece 400 almak istisna olur.
-   * `liquidationPrice` bugüne kadar SABİT `null`'dı — iOS alanı okuyordu, hiç
-   * dolmuyordu; bant hesabı zaten likidasyon fiyatını ürettiği için aynı
-   * hamlede kapanır. Bant fonksiyonları `tp-sl.band.ts`'te durur ve kabul
-   * kuralı DA onları çağırır ⇒ gösterilen sınır ile kabul edilen sınır
-   * ayrışamaz. */
-  result.takeProfitPrice = result.takeProfit == null ? null : String(result.takeProfit);
-  result.stopLossPrice = result.stopLoss == null ? null : String(result.stopLoss);
-  const band = computeTpSlBand({
-    side: mission.side,
-    deploymentIndex: (mission.deploymentIndex ?? 0) as never,
-    powerMultiplier: (mission.powerMultiplier ?? 1) as never,
-  });
-  if (band) {
-    const wire = toWireBand(band);
-    result.tpSlBand = wire;
-    result.liquidationPrice = wire.liquidationPrice;
-  } else {
-    result.tpSlBand = null;
-    result.liquidationPrice = null;
-  }
-
-  // Strip internal fields
-  for (const field of INTERNAL_FIELDS) {
-    delete result[field];
-  }
-  return result;
-};
-
-const sanitizeMissions = <T extends Record<string, unknown>>(missions: T[]) =>
-  missions.map(sanitizeMission);
+// Pozisyon satırının tel şekli TEK yerde (`activeMission.sanitize.ts`) —
+// davranışı değişmeden buradan taşındı; liste ve kapanış cevabı oradan geçer.
+import { sanitizeMission, sanitizeMissions } from './activeMission.sanitize';
 
 export const closePositionHandler = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {

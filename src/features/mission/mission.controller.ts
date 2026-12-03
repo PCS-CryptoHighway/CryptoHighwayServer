@@ -166,7 +166,7 @@ export const getSignalPositionsHandler = async (
     const result = await getSignalPositions(req.user.uid);
     const mapped = (result as Record<string, unknown>[]).map(pos => {
       // ÇIKIŞ SINIRI 3/7 — strip internal fields + donuk legacy `side` +
-      // additive `direction` (mirrors activeMission.controller sanitizeMission;
+      // additive `direction` (mirrors activeMission.sanitize sanitizeMission;
       // signal positions were leaking raw side + internal fields).
       // Sözlük tek kaynak: `features/leverage/sanitize-side.ts`.
       const out: Record<string, unknown> = withSideFields(pos);
