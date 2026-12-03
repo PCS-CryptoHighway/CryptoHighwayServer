@@ -29,6 +29,10 @@ Kurallar → kıran mutasyonlar (her kural ≥2):
   RT6 aynı gün önce bağlanıp SONRA oynayan ödenir (T2: S)              T10 · T13
   RT7 sayım betiği kuralı dist'ten okur, kopyalamaz, alanı seçer (Z4)   J1 · J2 · J3
   RT8 kural tek ödül predikatına bağlı (Z3) + eksik alan bağırır (Z1)  U1 · U4 · U2 · U3
+  RT9 dosya okuyan iki nöbet DALI sınar (yol __dirname'den; --rootDir
+      altında process.cwd() ANA depodur)                              SF1 · SF2 · SK1 · SK2
+  KÖR KANITI (beklenen YEŞİL): nöbet process.cwd()'ye geri döndürülünce
+      aynı mutasyonu GÖRMEZ — onarımın neyi kapattığının ölçüsü        KR1 · KR2
 
 ⚠ DERLENMEYEN MUTASYON KANIT DEĞİLDİR: "Tests:" satırı yoksa, "0 total" ise ya da
 "Test suite failed to run" görülürse sonuç DERLENMEDİ yazılır, KIRMIZI sayılmaz.
@@ -59,6 +63,8 @@ SUIT_T = "tests/scripts/telafi-seri-odulu.test.ts"
 KURAL_DOSYA = "src/features/mission/seri-odulu-gun-kurali.ts"
 SAYIM = "tools/prod-yaz/seri-odulu-kayip-oku.js"
 SUIT_K = "tests/mission/seri-odulu-gun-kurali.test.ts"
+SUIT_F = "tests/mission/streak-reward-facade.test.ts"
+SUIT_KART = "tests/docs/sistem-karti.test.ts"
 
 ESKI_DOSYA = object()  # M3: dosyanın tamamı taban commit'teki hâline döner
 
@@ -209,6 +215,17 @@ MUTASYONLAR = [
     ("U3", KURAL_DOSYA, SUIT_K,
      "  alanVar(kullanici, ['id', 'isBot', 'isGuest', 'linkedAt', 'isVerified'], 'seriGunuUygunlugu');\n", "",
      "RT8 kullanıcının alan denetimi sökülür: eksik isBot sessiz geçer"),
+    # ── RT9 · dosya okuyan nöbetler DALI sınar ───────────────────────────────
+    ("SF1", SERVIS, SUIT_F,
+     "logger.warn('streak.dailyReward.memoryCoreMissing', { userId });\n                dailyP1xReward = '0';",
+     "logger.warn('streak.dailyReward.memoryCoreMissing', { userId });",
+     "RT9 dalda eksik-çekirdek sıfırlaması sökülür (ödenmeyen '+N' der) — fasad nöbeti dalı okur"),
+    ("SF2", SERVIS, SUIT_F, "pool: 'MAIN',", "pool: 'ACTIVITY',",
+     "RT9 dalda ödül başka cebe yazılır — fasad nöbeti dalı okur"),
+    ("SK1", SERVIS, SUIT_KART, "const bugunZincirVardi = ", "const bugunZincirVar = ",
+     "RT9 dalda kartın çapası (#bugunZincirVardi) silinir — kart nöbeti dalı okur"),
+    ("SK2", KURAL_DOSYA, SUIT_KART, "export function ilkZincirAni(", "export function ilkZincirAniV2(",
+     "RT9 dalda kartın çapası (#ilkZincirAni) silinir — kart nöbeti dalı okur"),
 ]
 
 KONTROLLER = [
@@ -220,6 +237,24 @@ KONTROLLER = [
      "// kontrol: yalnız yorum\nexport type SeriGunuSebebi ="),
     ("K4", SAYIM, SUIT_K, "const GUN = 86_400_000;",
      "const GUN = 86_400_000; // kontrol: yalnız yorum"),
+]
+
+# KÖR KANITI — beklenen YEŞİL. Nöbet eski hâline (process.cwd()) döndürülür VE dalda
+# aynı mutasyon yapılır: nöbet ana deponun dosyasını okuduğu için GÖRMEZ. Bu, onarımın
+# kapattığı kör noktanın yeniden üretilmesidir; YEŞİL değilse ölçüm yanlıştır.
+# (ad, süit, [(hedef, eski, yeni), …], açıklama)
+NOBET_KOK = "const KOK = path.join(__dirname, '../..');"
+KOR_KANITLARI = [
+    ("KR1", SUIT_F, [
+        (SUIT_F, NOBET_KOK, "const KOK = process.cwd();"),
+        (SERVIS,
+         "logger.warn('streak.dailyReward.memoryCoreMissing', { userId });\n                dailyP1xReward = '0';",
+         "logger.warn('streak.dailyReward.memoryCoreMissing', { userId });"),
+     ], "fasad nöbeti cwd'den okursa SF1'i görmez"),
+    ("KR2", SUIT_KART, [
+        (SUIT_KART, NOBET_KOK, "const KOK = process.cwd();"),
+        (KURAL_DOSYA, "export function ilkZincirAni(", "export function ilkZincirAniV2("),
+     ], "kart nöbeti cwd'den okursa SK2'yi görmez"),
 ]
 
 
@@ -244,7 +279,7 @@ def uygula(hedef: str, eski, yeni) -> str:
 def main(secili: list[str]) -> int:
     karne: list[str] = [
         "GÜNLÜK SERİ P1X'İ — MUTASYON KARNESİ (2026-12-03, kol S-seri)",
-        f"Süitler: {SUIT} · {SUIT_T} · {SUIT_K}",
+        f"Süitler: {SUIT} · {SUIT_T} · {SUIT_K} · {SUIT_F} · {SUIT_KART}",
         "",
     ]
     kirilan = toplam = 0
@@ -279,7 +314,23 @@ def main(secili: list[str]) -> int:
         satir_metni = f"{'✅' if tamam else '❌'} {ad} · yalnız yorum değişir → {sonuc} · {satir}"
         print(satir_metni, flush=True)
         karne.append(satir_metni)
-    ozet = f"KARNE: {kirilan}/{toplam} mutasyon en az bir iddiayı kırdı · kontrol {'✅' if kontrol_tamam else '❌'}"
+    for ad, suit, duzenlemeler, aciklama in KOR_KANITLARI:
+        if secili and ad not in secili:
+            continue
+        asillar = []
+        try:
+            for hedef, eski, yeni in duzenlemeler:
+                asillar.append((hedef, uygula(hedef, eski, yeni)))
+            sonuc, satir, _ = kos(suit)
+        finally:
+            for hedef, asil in reversed(asillar):
+                (KOK / hedef).write_text(asil, encoding="utf-8")
+        tamam = sonuc == "YEŞİL"
+        kontrol_tamam &= tamam
+        satir_metni = f"{'✅' if tamam else '❌'} {ad} · KÖR KANITI: {aciklama} → {sonuc} (beklenen YEŞİL) · {satir}"
+        print(satir_metni, flush=True)
+        karne.append(satir_metni)
+    ozet = f"KARNE: {kirilan}/{toplam} mutasyon en az bir iddiayı kırdı · kontrol + kör kanıtı {'✅' if kontrol_tamam else '❌'}"
     print(ozet, flush=True)
     karne.append(ozet)
     if not secili:

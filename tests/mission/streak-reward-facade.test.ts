@@ -33,8 +33,14 @@
 import fs from 'fs';
 import path from 'path';
 
-const KAYNAK = path.join(process.cwd(), 'src/features/mission/mission.progress.service.ts');
-const FASAD = path.join(process.cwd(), 'src/features/memoryCore/economy.service.ts');
+// 🔴 YOL TEST DOSYASININ KONUMUNDAN (2026-12-03 · onarım S-seri). `process.cwd()`
+// jest'in koşturulduğu dizindir, sınanan ağaç DEĞİL: paralel çalışma ağacı
+// `npm run test:izole -- … --rootDir <ağaç>` ile koşunca cwd ANA depodur ve
+// nöbet dalın değil ana deponun dosyasını okur — dalda sökülen bir kural yeşil
+// kalır (ölçüldü: CWD_KANIT = ana depo). `__dirname` daima bu dosyanın ağacıdır.
+const KOK = path.join(__dirname, '../..');
+const KAYNAK = path.join(KOK, 'src/features/mission/mission.progress.service.ts');
+const FASAD = path.join(KOK, 'src/features/memoryCore/economy.service.ts');
 
 function koduAyikla(src: string): string {
   return src

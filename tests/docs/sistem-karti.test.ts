@@ -9,7 +9,10 @@
 import fs from 'fs';
 import path from 'path';
 
-const KOK = process.cwd();
+// 🔴 KÖK TEST DOSYASININ KONUMUNDAN (2026-12-03 · onarım S-seri). `process.cwd()`
+// jest'in koşturulduğu dizindir: `--rootDir <çalışma ağacı>` ile ana depodan
+// koşunca kart ve çapalar ANA DEPODAN okunuyordu — dalın kartı hiç sınanmıyordu.
+const KOK = path.join(__dirname, '../..');
 const KART = path.join(KOK, 'docs/SISTEM-KARTI-GUNLUK-SINYAL-STREAK.md');
 const metin = fs.readFileSync(KART, 'utf-8');
 const capalar = Array.from(metin.matchAll(/`(src\/[^`#\s]+\.ts)#([A-Za-z_][A-Za-z0-9_]*)`/g)).map(m => ({
