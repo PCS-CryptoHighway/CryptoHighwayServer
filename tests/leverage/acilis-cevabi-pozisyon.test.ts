@@ -23,6 +23,10 @@
  *
  * Kapsam itirafı: iOS'un satırı gerçekten listeye eklediği BU depoda ölçülmez
  * (istemci işi, TH-4 a); burası yalnız sözleşmeyi çiviler.
+ *
+ * Mutasyon kanıtı: tools/plan/kanit/mutasyon_pozisyon_acilis.py
+ *   (ham çıktı: tools/plan/kanit/pozisyon-acilis-mutasyon-2026-12-03.txt —
+ *    10/10 mutasyon beklenen testte kırmızı, yorum kontrolü yeşil).
  */
 
 // ── Dış dünya: bu suite'in ölçtüğü şey değil (leverage.wallet-flow kalıbı) ──
