@@ -7,6 +7,13 @@
 > Çalışma dizini: bir **git worktree** (`.claude/worktrees/kusak-0`), dal
 > `asc-gonderim-kapisi`.
 >
+> 🟢 **2026-12-03 11:30 · SUNUCU S3 → main (şema göçü YOK) → `scripts/deploy.sh` · BACKLOG KAPANDI.** `fix/push-jeton-sessiz-kayip`:
+> FCM `messaging/invalid-argument` artık oyuncunun cihaz jetonunu SİLMİYOR (yalnız SDK'nın kesin ölü-jeton kodları siler:
+> registration-token-not-registered · invalid-registration-token — firebase-admin 13.6.0 kaynağından doğrulandı); teslim kaydı hata
+> taşır ama SENT kalır (kutudan kaybolmaz), olay `push.invalid_argument` ile sayılır. Nöbet 9/9, mutasyon 11/11. 10:50'deki
+> BACKLOG maddesi ("invalid-argument jeton silme, sessiz kayıp") bu inişle KAPANDI. Kalan aday: biçimi bozuk jetonu
+> `validate_only` ile ayırma (bedeli: her push'ta bir boşa çağrı; oyuncu bir şey kaybetmiyor).
+>
 > 🟢 **2026-12-03 10:50 · SUNUCU S2 → main (şema göçü YOK) → `scripts/deploy.sh`.** `fix/push-sablon-anahtari`: push yükü her
 > bildirimde `templateKey` taşır (anahtar en sonda — ezilemez), limit dolumu (`trade_order_filled`) `orderId` taşır → iOS TH-6
 > süzgeci ("tek an, tek geri bildirim", e0b) uyanır. Şablon METNİ değişmedi, kutu kaydı aynı. Nöbet 10/10, mutasyon 13/13.

@@ -217,8 +217,11 @@ kutusu, `.env*` kopyalanmadı). Yedek göreli YOL adıyla; her turdan sonra SHA 
 
 Deploy Reader onayıyla (bu dal deploy ETMEDİ). Telefon görevi YOK — bakılacak her şey sunucuda.
 
-1. **Sayaç:** sunucu günlüğünde `push.invalid_argument` satırları; `templateKey` başına sayı → sıfır değilse o
-   şablonun yükü bozuk (düzeltilecek yer orası; jeton artık kaybolmuyor).
+1. **Sayaç:** sunucu günlüğünde `push.invalid_argument` satırları; `templateKey` başına sayı. ⚠ Sıfır değilse
+   bu TEK BAŞINA "o şablonun yükü bozuk" demez (şef düzeltmesi 11:30, inceleme bulgusu): bozuk biçimli bir JETON da
+   INVALID_ARGUMENT döndürür ve artık silinmediği için o oyuncuya giden HER şablonda satır yazar — günlük satırı
+   yalnız {templateKey, kod} taşıdığından "1 jeton × N şablon" ile "1 şablon × N oyuncu" günlükten ayrılamaz.
+   Ayrım aşağıdaki SQL'in `count(DISTINCT "userId")` ve `errorMessage` sütunlarıyla yapılır. Jeton artık kaybolmuyor.
 2. **Kayıt dağılımı** (salt-okur SQL — canlıya YAZMA yok):
 
 ```sql
