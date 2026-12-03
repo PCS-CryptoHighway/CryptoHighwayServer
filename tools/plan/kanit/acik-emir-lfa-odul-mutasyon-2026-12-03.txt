@@ -1,0 +1,30 @@
+M0 tests/leverage/acik-emir-ios-sozlesmesi.test.ts    fail=0 total=7
+M0 tests/reward/lfa-odul-onizlemesi.test.ts           fail=0 total=6
+E1 teminat gönderilmez                         fail=5 total=7  → KIRMIZI ✓
+    ✕ 🔴 E1 — bekleyen limit emri uygulamanın kendi modeliyle ÇÖZÜLÜR
+    ✕ 🔴 E2 — sayılar sunucunun hesabı: kilitli P1X · teminat × kaldıraç · yazılan limit
+    ✕ 🔴 E3 — emir dolunca açılan pozisyon, listede yazanın AYNISI
+    ✕ 🔴 E4 — listedeki kimlikle iptal: kilit tam `marginUsd` kadar açılır
+    ✕ 🔴 E5 — limit fiyatı YALNIZ kendi BEKLEYEN limit emrinde
+E2 kaldıraç metin gider                        fail=4 total=7  → KIRMIZI ✓
+    ✕ 🔴 E1 — bekleyen limit emri uygulamanın kendi modeliyle ÇÖZÜLÜR
+    ✕ 🔴 E2 — sayılar sunucunun hesabı: kilitli P1X · teminat × kaldıraç · yazılan limit
+    ✕ 🔴 E3 — emir dolunca açılan pozisyon, listede yazanın AYNISI
+    ✕ 🔴 E5 — limit fiyatı YALNIZ kendi BEKLEYEN limit emrinde
+E3 boyut kaldıraçsız                           fail=2 total=7  → KIRMIZI ✓
+    ✕ 🔴 E2 — sayılar sunucunun hesabı: kilitli P1X · teminat × kaldıraç · yazılan limit
+    ✕ 🔴 E3 — emir dolunca açılan pozisyon, listede yazanın AYNISI
+E4 fiyat iptal emirde de görünür               fail=1 total=7  → KIRMIZI ✓
+    ✕ 🔴 E5 — limit fiyatı YALNIZ kendi BEKLEYEN limit emrinde
+E5 alanlar açılış yanıtına sızar               fail=1 total=7  → KIRMIZI ✓
+    ✕ 🔒 E6 — açılış · düzenleme · iptal yanıtları eskisiyle aynı
+L1 önizleme ödenmeyen ayarı okur (eski hâl)    fail=2 total=6  → KIRMIZI ✓
+    ✕ 🔴 L1 — her sıranın ALDIĞI, önizlemenin o sıra için SÖYLEDİĞİDİR
+    ✕ 🔴 L4 — kademe adları uygulamanın iki dilinde de hazır ve AYNI
+L2 ödenmeyen dönem vaat edilir                 fail=1 total=6  → KIRMIZI ✓
+    ✕ 🔴 L2 — yalnız işçinin gerçekten ödediği dönemler vaat edilir
+L3 önizleme KOPYA tutar, ödeme değişir         fail=1 total=6  → KIRMIZI ✓
+    ✕ 🔴 L1 — her sıranın ALDIĞI, önizlemenin o sıra için SÖYLEDİĞİDİR
+KONTROL ödeme değişir, önizleme izler          fail=0 total=6  → YEŞİL ✓
+KONTROL yalnız yorum değişir                   fail=0 total=7  → YEŞİL ✓
+SONUÇ: 8/8 MUTASYON BEKLENEN YERDE KIRMIZI · KONTROLLER YEŞİL
