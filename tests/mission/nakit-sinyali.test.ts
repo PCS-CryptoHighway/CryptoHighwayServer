@@ -13,11 +13,14 @@
  *     canlıdaki açık tur kopmaz.
  *  S  Satış günü: pozisyon kapanır · gün mühürlenir · seri sayılır · 1.3'ün
  *     gördüğü mesaj aynı · ikinci basış "zaten uyguladın" · besleme karanlıkken
- *     "kapatıldı" DENMEZ · basış başına boş tur AÇILMAZ.
+ *     ve kapanan pozisyon yokken "kapatıldı" DENMEZ · basış başına boş tur AÇILMAZ ·
+ *     aynı anda iki basış bir satıştır.
+ *  B  Satış günü basan oyuncu "yeni sinyal" bildirim listesinde KALIR (nakitten
+ *     çıkış gününü en çok o bekler).
  *  K  Karma sepet (BTC 50 + USDT 50): nakde emir yok; BTC hedefi düzeltmeden
  *     öncekiyle AYNI (4.500 / 7.200) — kalan coin 100'e büyütülmez.
  *  P  Panelin yazdığı sembol = sunucunun tanıdığı sembol; satış günü boş yönle
- *     de yayınlanır.
+ *     de yayınlanır, yönsüz ALIM okunur bir sebeple reddedilir.
  *
  * GERÇEK yol: panel rotası → DB → `executeSignal` → gerçek emir/kapanış/fiyat
  * okuyucu. Sahte olan yalnız dış dünya: redis ve kuyruklar.
@@ -97,7 +100,9 @@ import { panelHtml } from '../../src/features/mission/intel-panel.html';
 import intelPanelRouter from '../../src/features/mission/intel-panel.route';
 import { ensureSignalCycleForSignal, signalHashOf } from '../../src/features/mission/mission.cycle.service';
 import { canExecute, executeSignal } from '../../src/features/mission/mission.service';
+import { setStrategyMode } from '../../src/features/memoryCore/memoryCore.service';
 import { aciklamaCeliskileri } from '../../src/features/mission/sinyal-aciklama-tutarlilik';
+import { sendNotificationEventBulk } from '../../src/features/notification/notification.queue';
 import { resetDatabase } from '../utils/resetDatabase';
 
 type Varlik = { symbol: string; percentage: number };
@@ -111,13 +116,16 @@ type Cevap = {
 
 const ANAHTAR = 'nakit-test-anahtari';
 const GUN = 86_400_000;
-const SATIS_MESAJI = 'Tüm sinyal pozisyonları kapatıldı.';
+/** 1.3 bu metni OLDUĞU GİBİ basar (`showExecuteToast`) — uygulamanın kendi yedek cümlesiyle aynı. */
+const SATIS_MESAJI = 'All signal positions have been closed.';
 const ZATEN_MESAJI = "You already applied today's signal. Come back tomorrow.";
 
 /** "Hepsini sat" düğmesinin yazdığı sembol — elle kopyalanmaz, sayfanın KENDİSİNDEN okunur. */
 const SATIS_SEMBOLU =
   panelHtml().match(/el\('hepsiniSat'\)\.addEventListener[\s\S]{0,200}?varlikSatiri\('([^']+)', 100\)/)?.[1] ?? '';
 const HEPSINI_SAT: Varlik[] = [{ symbol: SATIS_SEMBOLU, percentage: 100 }];
+const BTC: Varlik[] = [{ symbol: 'BTC', percentage: 100 }];
+const ETH: Varlik[] = [{ symbol: 'ETH', percentage: 100 }];
 const KARMA: Varlik[] = [
   { symbol: 'BTC', percentage: 50 },
   { symbol: SATIS_SEMBOLU, percentage: 50 },
@@ -157,6 +165,19 @@ const panelden = (assets: Varlik[], fazla: Record<string, unknown> = {}) =>
 const yayinla = async (assets: Varlik[], fazla: Record<string, unknown> = {}) => {
   const r = await panelden(assets, fazla);
   expect({ durum: r.status, mesaj: r.body.message }).toEqual({ durum: 201, mesaj: undefined });
+};
+
+/** Panelin ikinci düğmesi: "Mevcut sinyali güncelle". */
+const guncelle = (govde: Record<string, unknown>) =>
+  request(uygulama).patch('/admin/intel/current').set('X-Admin-Secret', ANAHTAR).send(govde);
+
+/** Bir yayında kuyruğa konan bildirimler — dönen okuyucu tek oyuncunun duyduğunu verir. */
+const yayinHaberi = async (yayin: () => PromiseLike<unknown>) => {
+  const kuyruk = sendNotificationEventBulk as jest.Mock;
+  kuyruk.mockClear();
+  await yayin();
+  const giden = kuyruk.mock.calls.flatMap(([yuk]) => yuk as { userId: string; templateKey: string }[]);
+  return (u: string) => giden.filter(b => b.userId === u).map(b => b.templateKey);
 };
 
 let sira = 0;
@@ -275,11 +296,11 @@ describe('S — "Hepsini sat" günü (panel → oyuncu basışı)', () => {
   let turSayisi = 0;
 
   it('VAKUM: dün BTC sinyali uygulandı, 9.000 teminatlı pozisyon AÇIK', async () => {
-    await yayinla([{ symbol: 'BTC', percentage: 100 }]);
+    await yayinla(BTC);
     takipci = await oyuncu();
     ayniGun = await oyuncu();
     for (const u of [takipci, ayniGun]) {
-      expect((await bas(u, [{ symbol: 'BTC', percentage: 100 }])).action).toBe('APPLIED_FIRST_TIME');
+      expect((await bas(u, BTC)).action).toBe('APPLIED_FIRST_TIME');
       expect((await acik(u)).map(p => `${p.symbol}:${p.baseEnergy}`)).toEqual(['BTCUSD:9000']);
     }
     await ertesiGun(takipci); // `ayniGun` bugün zaten mühürlü kalır
@@ -342,9 +363,9 @@ describe('S — "Hepsini sat" günü (panel → oyuncu basışı)', () => {
   }, 60000);
 
   it('🔴 besleme karanlık: pozisyon kapanamaz → "kapatıldı" DENMEZ, gün mühürlenmez; dönünce satar', async () => {
-    await yayinla([{ symbol: 'ETH', percentage: 100 }]);
+    await yayinla(ETH);
     const u = await oyuncu();
-    await bas(u, [{ symbol: 'ETH', percentage: 100 }]);
+    await bas(u, ETH);
     await ertesiGun(u);
     await yayinla(HEPSINI_SAT);
 
@@ -356,6 +377,75 @@ describe('S — "Hepsini sat" günü (panel → oyuncu basışı)', () => {
     mockFiyat = '100';
     expect((await bas(u, HEPSINI_SAT)).action).toBe('SOLD_ALL');
     expect(await acik(u)).toEqual([]);
+  }, 60000);
+
+  it('🔴 pozisyonu ÖNCEDEN kapanmış oyuncuya (Barbell kapat-aç, oturumu açık) "kapatıldı" DENMEZ', async () => {
+    await yayinla(BTC);
+    const u = await oyuncu();
+    await bas(u, BTC);
+    for (const mod of ['MISSION_FOLLOW', 'BARBELL'] as const) await olarak(u, () => setStrategyMode(u, mod));
+    expect(await acik(u)).toEqual([]);
+    await ertesiGun(u);
+    await yayinla(HEPSINI_SAT);
+    expect((await bas(u, HEPSINI_SAT)).action).toBe('DAILY_SEALED');
+  }, 60000);
+
+  it('🔴 aynı anda iki basış: "kapatıldı" bir kez denir · para bir kez döner · XP bir kez yazılır', async () => {
+    await yayinla(BTC);
+    const u = await oyuncu();
+    await bas(u, BTC);
+    const basisXp = (await ilerleme(u)).signalXp;
+    await ertesiGun(u);
+    await yayinla(HEPSINI_SAT);
+
+    // Yarış zamanlamaya bırakılmaz: ikinci basış, birincisi pozisyonu kapatır kapatmaz araya girer.
+    const asilSayim = prisma.activeMission.count.bind(prisma.activeMission);
+    let ikinci: Cevap | undefined;
+    const casus = jest.spyOn(prisma.activeMission, 'count').mockImplementationOnce((async (sorgu: never) => {
+      ikinci = await bas(u, HEPSINI_SAT);
+      return asilSayim(sorgu);
+    }) as never);
+    const birinci = await bas(u, HEPSINI_SAT);
+    casus.mockRestore();
+
+    expect([birinci.action, ikinci?.action]).toEqual(['SOLD_ALL', 'DAILY_SEALED']);
+    expect(await bakiye(u)).toBe(10_000);
+    expect((await ilerleme(u)).signalXp).toBe(basisXp * 2);
+  }, 60000);
+});
+
+describe('B — satış günü basan oyuncu "yeni sinyal" bildirim listesinden düşmez', () => {
+  it('🔴 her gün basan oyuncu (BTC · sat · sat · sat · ETH · BTC) ilk günden sonraki 5 yayının 5\'ini duyar', async () => {
+    await yayinla(BTC);
+    const u = await oyuncu();
+    await bas(u, BTC);
+    const gunler: string[][] = [];
+    for (const sepet of [HEPSINI_SAT, HEPSINI_SAT, HEPSINI_SAT, ETH, BTC]) {
+      await ertesiGun(u);
+      gunler.push((await yayinHaberi(() => yayinla(sepet)))(u));
+      await bas(u, sepet);
+    }
+    expect(gunler).toEqual(Array(5).fill(['signal_created']));
+  }, 60000);
+
+  it('🔴 iki düğmenin kitlesi aynı: 40 gündür nakitte bekleyen ✓ · mühürden önceki açık oturum ✓ · hiç basmamış ✗', async () => {
+    const [nakitte, eskiOturum, hicBasmamis] = [await oyuncu(), await oyuncu(), await oyuncu()];
+    await yayinla(BTC);
+    await bas(eskiOturum, BTC);
+    await yayinla(HEPSINI_SAT);
+    await bas(nakitte, HEPSINI_SAT);
+    const muhur = (userId: string, lastSignalSealDate: Date | null) =>
+      prisma.userMissionProgress.update({ where: { userId }, data: { lastSignalSealDate } });
+    await muhur(nakitte, new Date(bugun() - 40 * GUN));
+    await muhur(eskiOturum, null); // mühür alanı doğmadan (2026-12-02) basmış, pozisyonu duran oyuncu
+
+    for (const [yayin, haber] of [
+      [() => yayinla(ETH), 'signal_created'],
+      [() => guncelle({ assets: BTC }), 'signal_updated'],
+    ] as const) {
+      const duyan = await yayinHaberi(yayin);
+      expect([nakitte, eskiOturum, hicBasmamis].map(duyan)).toEqual([[haber], [haber], []]);
+    }
   }, 60000);
 });
 
@@ -409,7 +499,7 @@ describe('K — karma sepet BTC 50 + nakit 50', () => {
   }, 60000);
 
   it('KONTROL: sinyalde nakit yoksa dağılımdaki nakit satırı hâlâ reddedilir', async () => {
-    await yayinla([{ symbol: 'BTC', percentage: 100 }]);
+    await yayinla(BTC);
     expect(await basKodu(await oyuncu(), KARMA)).toBe('ALLOCATION_SYMBOL_UNKNOWN');
   }, 60000);
 });
@@ -419,15 +509,23 @@ describe('P — panel, site kartı ve açıklama denetimi aynı nakdi okur', () 
     const bos = { truePositionLabel: null, warningLabel: null, reasoning: null };
     const r = await panelden(HEPSINI_SAT, bos);
     expect([r.status, r.body.message]).toEqual([201, undefined]);
-    // KONTROL: alım sinyali yönsüz YAYINLANMAZ (oyuncu pozisyonu kapanıp açılamazdı).
-    expect((await panelden([{ symbol: 'BTC', percentage: 100 }], bos)).status).toBe(400);
     // İkinci düğme ("Mevcut sinyali güncelle") dünkü yönü gerçekten SİLER.
-    await yayinla([{ symbol: 'BTC', percentage: 100 }]);
-    const g = await request(uygulama)
-      .patch('/admin/intel/current')
-      .set('X-Admin-Secret', ANAHTAR)
-      .send({ ...bos, assets: HEPSINI_SAT });
+    await yayinla(BTC);
+    const g = await guncelle({ ...bos, assets: HEPSINI_SAT });
     expect([g.status, g.body.data?.truePositionLabel, g.body.message]).toEqual([200, '', undefined]);
+  }, 60000);
+
+  it('🔴 satıştan sonraki gün yön seçilmeden ALIM: iki düğme de sebebi Türkçe söyler, hiçbir şey yazılmaz', async () => {
+    await yayinla(HEPSINI_SAT, { truePositionLabel: null }); // "Bağlan" formu artık yönsüz doldurur
+    const once = await prisma.mission.findMany({ include: { assets: true } });
+    for (const r of [await panelden(BTC, { truePositionLabel: null }), await guncelle({ truePositionLabel: null, assets: BTC })]) {
+      expect({ durum: r.status, kod: r.body.code, hatalar: r.body.hatalar }).toEqual({
+        durum: 400,
+        kod: 'PANEL_VALIDATION',
+        hatalar: [expect.stringContaining('LONG ya da SHORT seç')],
+      });
+    }
+    expect(await prisma.mission.findMany({ include: { assets: true } })).toEqual(once);
   }, 60000);
 
   it('panele "CASH" yazılırsa 1.3\'ün "CASH" çizdiği sembolle saklanır', async () => {
