@@ -7,7 +7,7 @@
 > Çalışma dizini: bir **git worktree** (`.claude/worktrees/kusak-0`), dal
 > `asc-gonderim-kapisi`.
 >
-> 🟢 **2026-12-03 20:20 · SUNUCU S4 → main (şema göçü YOK) → `scripts/deploy.sh`.** İki incelenmiş dal: (1) `fix/lfa-faz-bayragi`:
+> 🟢 **2026-12-03 21:09 · SUNUCU S4 CANLIDA (`21210e3`, şema göçü YOK · /health: yalnız bilinen premium sezon notu).** İki incelenmiş dal: (1) `fix/lfa-faz-bayragi`:
 > boss fazı sürerken telefona "faz kapalı" gitmiyor (FireMaster takılı oyuncuda faz başına 26–33 aç-kapa → 1) · kırık serinin zincir sayısı
 > önce sinyal gelince de biter · Türkçe sinyal üreticisi yüzdeyi oyunun biçimiyle yazar. (2) `fix/acik-emir-lfa-odul`: Açık Emirler satırı
 > uygulamanın `Order` modelini doldurur (canlıda bekleyen limit emri 0) · LFA tahtası ödeyen tablonun kendisini vaat eder (Primal/Ancient/Paragon…).
