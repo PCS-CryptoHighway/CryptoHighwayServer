@@ -62,6 +62,13 @@ devri advisory lock ile tek açık tur garantili.
    ile bakiyeden teminata geçer (`SCALED_WITH_NEW_BALANCE`). Teminat net servette sayılır:
    `src/features/p1xelScore/p1xelScore.service.ts#calculateCurrentNetWorth`.
 
+**Satış günü ve nakit (2026-12-03):** panel nakdi `USDT` yazar (1.3 ekranı yalnız bunu "CASH" çizer). Nakit HAM
+sembolden, tek yerden tanınır: `src/features/mission/sinyal-nakit.ts#nakitMi`. Sepette coin yoksa (panel "Hepsini
+sat") oyuncunun Uygula basışı sinyal pozisyonlarını kapatır (`SOLD_ALL`), günü mühürler, seriye sayar; kapanacak
+bir şey yoksa basış günün mührüdür (`src/features/mission/mission.service.ts#muhurCevabi`). Fiyat beslemesi
+karanlıkken pozisyon kapanmaz → 503, gün mühürlenmez. Karma sepette (BTC 50 + USDT 50) nakde emir açılmaz, payı
+bakiyede kalır.
+
 **iOS 1.3:** `action` serbest metin; tanımadığı eylemi (DAILY_SEALED) sunucu mesajıyla sade kutuda
 gösterir. Mesajlar Reader onaylı: "Today's signal applied. Your positions already follow it — day
 sealed." · "You already applied today's signal. Come back tomorrow."
@@ -138,6 +145,10 @@ tören onayı `src/features/mission/mission.progress.service.ts#ackStreakCeremon
    `src/features/mission/seri-odulu-gun-kurali.ts#seriGunuUygunlugu` — misafirlik o günün ilk zincir
    anına göre (`src/features/mission/seri-odulu-gun-kurali.ts#ilkZincirAni`: sıralama satırının doğuşu
    ile en iyi zincirin anından küçüğü). Kesin sayı, bu kuralla deploy sonrası kuru koşudan gelir.
+
+10. **Karma sepette nakit payı — Reader kararı.** Bugün pay bakiyede kalır (BTC 50 + USDT 50 → kullanılabilirin
+   yarısı BTC). Kalan coinlere dağıtılsın denirse oyuncu iki kat BTC taşır. 2026-12-03 düzeltmesi tutarı
+   DEĞİŞTİRMEDİ (önce 4.500 → sonra 4.500).
 
 ## 5 · KAYNAK HARİTASI (bu kartın dayandıkları)
 
