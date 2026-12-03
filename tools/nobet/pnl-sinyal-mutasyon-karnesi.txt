@@ -1,0 +1,76 @@
+PnL YÜZDESİ + SİNYAL AÇIKLAMASI — MUTASYON KARNESİ (2026-12-03)
+Süitler: tests/p1xelScore/islem-pnl-yuzdesi.test.ts · tests/mission/sinyal-aciklama-sepet.test.ts
+
+✅ P1 · eski servet formülü (taban commit'teki dosya) → KIRMIZI · Tests:       4 failed, 4 total
+      ✕ 🔴 hibe + satın alma sonrası 24s/7g değer ve yüzde DEĞİŞMEZ (
+      ✕ 🔴 hiç işlem yoksa hibe +%100 ya da +%N DEĞİL, 0 gösterir (9 
+      ✕ 🔴 24s kârı ve 7g net zararı işaretiyle doğru; hasat dahil; d
+      ✕ 🔴 açık uPnL pay'a, teminatı payda'ya; hasat edilmiş kısım ka
+✅ P2 · kapanan pozisyonda hasat (settledP1x) sonuçtan düşer → KIRMIZI · Tests:       1 failed, 3 passed, 4 total
+      ✕ 🔴 24s kârı ve 7g net zararı işaretiyle doğru; hasat dahil; d
+✅ P3 · 24s dönem süzgeci kalkar (7g kapanışları 24s'e sızar) → KIRMIZI · Tests:       1 failed, 3 passed, 4 total
+      ✕ 🔴 24s kârı ve 7g net zararı işaretiyle doğru; hasat dahil; d
+✅ P4 · açık pozisyonun uPnL'i pay dışında → KIRMIZI · Tests:       1 failed, 3 passed, 4 total
+      ✕ 🔴 açık uPnL pay'a, teminatı payda'ya; hasat edilmiş kısım ka
+✅ P5 · açık pozisyonun teminatı payda dışında → KIRMIZI · Tests:       1 failed, 3 passed, 4 total
+      ✕ 🔴 açık uPnL pay'a, teminatı payda'ya; hasat edilmiş kısım ka
+✅ P6 · açık pozisyonun hasat edilmiş kârı kaybolur → KIRMIZI · Tests:       1 failed, 3 passed, 4 total
+      ✕ 🔴 açık uPnL pay'a, teminatı payda'ya; hasat edilmiş kısım ka
+✅ P7 · işaret kaybı (zarar kâr görünür) → KIRMIZI · Tests:       1 failed, 3 passed, 4 total
+      ✕ 🔴 24s kârı ve 7g net zararı işaretiyle doğru; hasat dahil; d
+✅ P8 · 24s payda = servet (hibe yüzdeyi oynatır) → KIRMIZI · Tests:       3 failed, 1 passed, 4 total
+      ✕ 🔴 hibe + satın alma sonrası 24s/7g değer ve yüzde DEĞİŞMEZ (
+      ✕ 🔴 24s kârı ve 7g net zararı işaretiyle doğru; hasat dahil; d
+      ✕ 🔴 açık uPnL pay'a, teminatı payda'ya; hasat edilmiş kısım ka
+✅ P9 · işlemsiz hesap +%100 gösterir (eski 'startValue 0 ⇒ 100') → KIRMIZI · Tests:       1 failed, 3 passed, 4 total
+      ✕ 🔴 hiç işlem yoksa hibe +%100 ya da +%N DEĞİL, 0 gösterir (7 
+✅ S1 · panel POST çelişki kapısı sökülür → KIRMIZI · Tests:       1 failed, 7 passed, 8 total
+      ✕ 🔴 I1 POST: eski metin + yeni sepet ⇒ 400 PANEL_VALIDATION, s
+✅ S2 · panel PATCH çelişki kapısı sökülür → KIRMIZI · Tests:       1 failed, 7 passed, 8 total
+      ✕ 🔴 I2 PATCH (12-02 yolu): sepet/yön değişir metin kalırsa ret
+✅ S3 · çoklu sepet beyanı (BTC/ETH/SOL 50/30/20) görülmez → KIRMIZI · Tests:       5 failed, 3 passed, 8 total
+      ✕ 🔴 U1 2026-12-02 metni BTC %100 / LONG ile 4 çelişki verir (E
+      ✕ 🔴 U4 korpus üretecinin her satırı tutarlı VE denetçiye görün
+      ✕ 🔴 I1 POST: eski metin + yeni sepet ⇒ 400 PANEL_VALIDATION, s
+      ✕ 🔴 I2 PATCH (12-02 yolu): sepet/yön değişir metin kalırsa ret
+      ✕ 🔴 I3a servis (Firebase /intel yolu): yalnız sepet değişimi e
+✅ S4 · yön çelişkisi denetlenmez → KIRMIZI · Tests:       3 failed, 5 passed, 8 total
+      ✕ 🔴 U1 2026-12-02 metni BTC %100 / LONG ile 4 çelişki verir (E
+      ✕ 🔴 U4 korpus üretecinin her satırı tutarlı VE denetçiye görün
+      ✕ 🔴 I1 POST: eski metin + yeni sepet ⇒ 400 PANEL_VALIDATION, s
+✅ S5 · BTCUSD/BTCUSDT → BTC normalleşmesi kalkar → KIRMIZI · Tests:       3 failed, 5 passed, 8 total
+      ✕ 🔴 U1 2026-12-02 metni BTC %100 / LONG ile 4 çelişki verir (E
+      ✕ 🔴 U2 tutarlı korpus metni (tekli · çoklu · USD ekli sembol) 
+      ✕ 🔴 U4 korpus üretecinin her satırı tutarlı VE denetçiye görün
+✅ S6 · sepet eşitliği hep 'farklı' der (yanlış alarm) → KIRMIZI · Tests:       4 failed, 4 passed, 8 total
+      ✕ 🔴 U2 tutarlı korpus metni (tekli · çoklu · USD ekli sembol) 
+      ✕ 🔴 U4 korpus üretecinin her satırı tutarlı VE denetçiye görün
+      ✕ 🔴 I2 PATCH (12-02 yolu): sepet/yön değişir metin kalırsa ret
+      ✕ 🔴 I3a servis (Firebase /intel yolu): yalnız sepet değişimi e
+✅ S7 · TR tekli beyan gevşer (serbest 'X üzerinde' cümlesi iddia sayılır) → KIRMIZI · Tests:       1 failed, 7 passed, 8 total
+      ✕ 🔴 U3 serbest metin yanlış alarm üretmez (1 ms)
+✅ S8 · TR tekli beyan görülmez → KIRMIZI · Tests:       2 failed, 6 passed, 8 total
+      ✕ 🔴 U1 2026-12-02 metni BTC %100 / LONG ile 4 çelişki verir (E
+      ✕ 🔴 U4 korpus üretecinin her satırı tutarlı VE denetçiye görün
+✅ S9 · EN tekli beyan görülmez → KIRMIZI · Tests:       1 failed, 7 passed, 8 total
+      ✕ 🔴 U4 korpus üretecinin her satırı tutarlı VE denetçiye görün
+✅ S10 · EN yön beyanı gevşer ('short-term' iddia sayılır) → KIRMIZI · Tests:       3 failed, 5 passed, 8 total
+      ✕ 🔴 U1 2026-12-02 metni BTC %100 / LONG ile 4 çelişki verir (E
+      ✕ 🔴 U4 korpus üretecinin her satırı tutarlı VE denetçiye görün
+      ✕ 🔴 U3 serbest metin yanlış alarm üretmez (1 ms)
+✅ S11 · PATCH'te kayıtlı TR metni denetlenmez → KIRMIZI · Tests:       1 failed, 7 passed, 8 total
+      ✕ 🔴 I2 PATCH (12-02 yolu): sepet/yön değişir metin kalırsa ret
+✅ S12 · PATCH'te yayındaki EN metni denetlenmez → KIRMIZI · Tests:       1 failed, 7 passed, 8 total
+      ✕ 🔴 I2 PATCH (12-02 yolu): sepet/yön değişir metin kalırsa ret
+✅ S13 · servis güncelleme kapısı sökülür (Firebase /intel yolu) → KIRMIZI · Tests:       1 failed, 7 passed, 8 total
+      ✕ 🔴 I3a servis (Firebase /intel yolu): yalnız sepet değişimi e
+✅ S14 · servis yayındaki EN metne bakmaz → KIRMIZI · Tests:       1 failed, 7 passed, 8 total
+      ✕ 🔴 I3a servis (Firebase /intel yolu): yalnız sepet değişimi e
+✅ S15 · tek başına kilit değişimi de denetlenir (acil kilit bayat metne takılır) → KIRMIZI · Tests:       1 failed, 7 passed, 8 total
+      ✕ 🔴 I3b servis: tek başına kilit değişimi bayat metin yüzünden
+✅ S16 · kapı tetikleyicisi ters (sepet değişimi atlanır, kilit denetlenir) → KIRMIZI · Tests:       2 failed, 6 passed, 8 total
+      ✕ 🔴 I3a servis (Firebase /intel yolu): yalnız sepet değişimi e
+      ✕ 🔴 I3b servis: tek başına kilit değişimi bayat metin yüzünden
+✅ K-PNL · yalnız yorum değişir → YEŞİL · Tests:       4 passed, 4 total
+✅ K-SINYAL · yalnız yorum değişir → YEŞİL · Tests:       8 passed, 8 total
+KARNE: 25/25 mutasyon en az bir iddiayı kırdı · kontrol ✅

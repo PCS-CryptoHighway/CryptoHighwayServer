@@ -24,6 +24,12 @@
  *    Reader'ın yazdığı gibi kalır (ezilmez).
  * I3 Servis kapısı (Firebase `/intel` yolu): sepet değişimi eski metinle ret;
  *    tek başına kilit (`executeAllowed`) değişimi eski metin yüzünden ENGELLENMEZ.
+ *
+ * ═══ MUTASYON KANITI — tools/nobet/pnl_sinyal_mutasyon.py (S1–S16) ═════
+ * Karne: tools/nobet/pnl-sinyal-mutasyon-karnesi.txt. Her test ≥2 mutasyonla
+ * kırmızı. İlk turda S12 (PATCH yayındaki EN'e bakmaz) YEŞİL kaldı: iddia
+ * `toContain('description: …')` idi ve "tr.description: …" satırı o alt-dizeyi
+ * içeriyordu — iddialar SATIR BAŞINA çevrildi, S12 artık kırmızı.
  */
 import request from 'supertest';
 import prisma from '../../src/core/config/db';

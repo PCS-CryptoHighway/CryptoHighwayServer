@@ -18,17 +18,10 @@
  * Yanıtın ŞEKLİ (iOS `GetPnlStatsResponse` / `GetPnlAnalysisResponse`)
  * aynı kalır — her senaryoda alan kümesi sorulur.
  *
- * ═══ MUTASYON KANITI (2026-12-03, izole DB, hepsi DERLENDİ — 4 test koştu) ═
- *   M1 eski servet formülü (main'deki dosya)   → 4/4 kırmızı
- *   M2 kapanışta settledP1x düşer             → (b)
- *   M3 24s dönem süzgeci yok                  → (b)
- *   M4 açık uPnL pay dışı                     → (c)
- *   M5 açık teminat payda dışı                → (c)
- *   M6 açık pozisyonun hasadı kaybolur        → (c)
- *   M7 işaret kaybı (Math.abs)                → (b)
- *   M8 24s payda = servet                     → (a-hibe) (b) (c)
- *   M9 işlemsiz yüzde 100'e döner             → (a-işlemsiz)
- * Her iddia ≥2 mutasyonla kırmızıya döner. Koşturucu betik rapor commit'inde.
+ * ═══ MUTASYON KANITI — tools/nobet/pnl_sinyal_mutasyon.py (P1–P9) ═══════
+ * Karne: tools/nobet/pnl-sinyal-mutasyon-karnesi.txt. Her iddia ≥2 mutasyonla
+ * kırmızıya döner: (a-hibe) P1·P8 · (a-işlemsiz) P1·P9 · (b) P1·P2·P3·P7·P8 ·
+ * (c) P1·P4·P5·P6·P8. Hepsi DERLENİR (derlenmeyen mutasyon kanıt değil).
  */
 jest.mock('bullmq', () => ({
   Queue: class {
