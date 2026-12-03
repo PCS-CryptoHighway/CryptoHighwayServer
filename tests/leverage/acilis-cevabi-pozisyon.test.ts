@@ -10,8 +10,8 @@
  *       katmanı (`getActiveMissionsWithPnl`). Fiyat dolumdan sonra 100→110
  *       oynatılır: PnL katmanı atlanırsa `pnlUsd` "0" kalır ve kırmızı yanar.
  *   P2  Emrin alanları DEĞİŞMEZ: `data` − `position` ≡ `/processing-queue`
- *       listesindeki aynı emir (`sanitizeDeployment`); tek yeni anahtar
- *       `position`.
+ *       listesindeki aynı emrin `sanitizeDeployment` alanları (liste ayrıca
+ *       dört alan taşır — bkz. `YALNIZ_LISTEDE`); tek yeni anahtar `position`.
  *   P3  Dolmamış emir (LIMIT ⇒ PENDING): `position` anahtarı HİÇ yok (null da
  *       değil) ve cevap eskisiyle birebir.
  *   P4  Pozisyon okuması düşerse emir YİNE 201 döner; alan atlanır. Para
@@ -210,7 +210,19 @@ const ac = (userId: string, govde: Record<string, unknown>) =>
 const pozisyonListesi = (userId: string) =>
   sur(getPositionsHandler, { user: { uid: userId }, query: {} });
 
-const emirListesi = (userId: string) => sur(getOrdersHandler, { user: { uid: userId }, query: {} });
+/**
+ * Listedeki emir, AÇILIŞ CEVABIYLA ORTAK alanlarıyla. Liste (2026-12-03) uygulamanın
+ * `Order` modeli için dört alan daha taşır; açılış cevabı onları TAŞIMAZ — taşırsa
+ * aşağıdaki eşitlikler kırmızı yanar. Dört alanın nöbeti: `acik-emir-ios-sozlesmesi`.
+ */
+const YALNIZ_LISTEDE = ['marginUsd', 'sizeUsd', 'leverage', 'price'];
+const emirListesi = async (userId: string) => {
+  const y = await sur(getOrdersHandler, { user: { uid: userId }, query: {} });
+  y.govde.data = y.govde.data.map((emir: Record<string, unknown>) =>
+    Object.fromEntries(Object.entries(emir).filter(([alan]) => !YALNIZ_LISTEDE.includes(alan))),
+  );
+  return y;
+};
 
 beforeEach(() => {
   fiyat = 100;

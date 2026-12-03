@@ -2,7 +2,7 @@ import { NextFunction, Response } from 'express';
 import { AuthRequest } from '../../../core/types/request';
 import { ErrorCode, HttpError } from '../../../core/types/error';
 import { createOrderRequestSchema } from './deployment.schema';
-import { DeploymentSource } from '@prisma/client';
+import { Deployment, DeploymentSource, DeploymentStatus, DeploymentType } from '@prisma/client';
 import { createOrder, getOrders, closeOrder, editOrder } from './deployment.service';
 import { listItemRequestSchema } from '../../../core/types/schema';
 import {
@@ -36,8 +36,28 @@ const sanitizeDeployment = <T extends Record<string, unknown>>(order: T) => {
   return result;
 };
 
-const sanitizeDeployments = <T extends Record<string, unknown>>(orders: T[]) =>
-  orders.map(sanitizeDeployment);
+/**
+ * Açık emirler LİSTESİNİN satırı: `sanitizeDeployment` + uygulamanın `Order` modelinin
+ * (iOS `Model/Order.swift`) okuduğu alanlar.
+ *
+ * Model `marginUsd` ve `sizeUsd`yi ZORUNLU ister; gelmeyince tek bekleyen emir bile listeyi
+ * düşürüyordu ("Deftere şu an ulaşılamıyor"). İptal düğmesi o listede olduğu için ayrılan P1X
+ * emir dolana dek kilitliydi. Adlar pozisyon satırıyla aynı (`sanitizeMission`). `leverage`
+ * Int'tir: metin gönderilirse uygulama yine tüm listeyi reddeder.
+ *
+ * `price` yalnız BEKLEYEN limit emrinde — oyuncunun kendi yazdığı fiyat. Açılış, düzenleme ve
+ * iptal yanıtları bu alanları TAŞIMAZ. Nöbet: `tests/leverage/acik-emir-ios-sozlesmesi.test.ts`.
+ */
+const emirSatiri = (order: Deployment) => {
+  const satir = sanitizeDeployment(order);
+  satir.marginUsd = String(order.baseEnergy);
+  satir.sizeUsd = String(order.energyP1x);
+  satir.leverage = order.powerMultiplier;
+  const bekleyenLimit =
+    order.status === DeploymentStatus.PENDING && order.type === DeploymentType.LIMIT;
+  if (bekleyenLimit && order.price) satir.price = String(order.price);
+  return satir;
+};
 
 export const createOrderHandler = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
@@ -88,7 +108,7 @@ export const getOrdersHandler = async (req: AuthRequest, res: Response, next: Ne
     const orders = await getOrders(query, userId);
     res.status(200).json({
       ...orders,
-      data: sanitizeDeployments(orders.data),
+      data: orders.data.map(emirSatiri),
     });
   } catch (error) {
     next(error);
