@@ -49,7 +49,8 @@ interface RewardTier {
     consumableOnly: boolean;
 }
 
-const REWARD_TABLE: RewardTier[] = [
+/** Ödeyen tablo. Oyuncunun gördüğü ödül önizlemesi de BUNU okur (`getRewardPreviewHandler`). */
+export const REWARD_TABLE: RewardTier[] = [
     { rankStart: 1,  rankEnd: 1,   tierName: "Primal",  level: 11010, consumableOnly: false },
     { rankStart: 2,  rankEnd: 3,   tierName: "Ancient",  level: 1010,  consumableOnly: false },
     { rankStart: 4,  rankEnd: 10,  tierName: "Paragon",  level: 10,    consumableOnly: false },

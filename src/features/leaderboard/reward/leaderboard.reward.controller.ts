@@ -17,6 +17,10 @@ import {
 } from './leaderboard.reward.service';
 import { LeaderboardPeriodType } from '@prisma/client';
 import { odulOzeti, odulItemKodlari } from './odul-ozeti';
+import { REWARD_TABLE as LFA_ODUL_TABLOSU } from '../../../workers/lfa-leaderboard-reward.worker';
+
+/** Gece işçisinin LFA'ya ödül dağıttığı dönemler (`startLFALeaderboardRewardWorker`). */
+const LFA_ODUL_DONEMLERI = ['DAILY', 'WEEKLY', 'MONTHLY'];
 
 /**
  * Creates a new reward configuration for a leaderboard and period.
@@ -183,6 +187,28 @@ export async function getRewardPreviewHandler(req: AuthRequest, res: Response, n
 
     if (!leaderboardId || !periodType) {
       return res.status(400).json({ error: 'leaderboardId and periodType are required' });
+    }
+
+    // LFA'yı `LeaderboardRewardConfig` ÖDEMEZ: `scheduler.ts` o tahtayı atlar, ödülü gece
+    // işçisi kendi tablosundan verir. Önizleme konfigürasyonu okuduğu için 1. sıraya
+    // "APS Master" vaat ediyordu; ödenen Primal eşyaydı. Artık ödeyen tablonun KENDİSİ
+    // okunur (kopya yok). Kademe adları uygulamanın iki dilinde de aynı yazılır.
+    if (leaderboardId === 'lfa') {
+      const odenir = LFA_ODUL_DONEMLERI.includes(periodType);
+      return res.status(200).json({
+        data: {
+          leaderboardId,
+          periodType,
+          active: odenir,
+          tiers: (odenir ? LFA_ODUL_TABLOSU : []).map(kademe => ({
+            minRank: kademe.rankStart,
+            maxRank: kademe.rankEnd,
+            summary: kademe.tierName,
+            // Hangi eşya olduğu dağıtım anında seçilir; önceden bilinen: bir adet eşya.
+            rewards: [{ type: 'ITEM', amount: 1 }],
+          })),
+        },
+      });
     }
 
     const config = await getRewardConfig(leaderboardId, periodType as LeaderboardPeriodType);
