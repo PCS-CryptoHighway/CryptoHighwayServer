@@ -24,9 +24,10 @@
  *               açılışta zincir kırıksa DURDU. P2c/P2d: bitmiş sezona (ENDED ya da
  *               bitişi geçmiş) bağlanmaz (onarım #4).
  *  O1           açılış: penceresi kesişen başka açık sezon varsa DURDU.
- *  O2–O4        açılış doğrulaması `getActiveSeason`ten (/health status'e bakar, açılışı
+ *  O2–O5        açılış doğrulaması `getActiveSeason`ten (/health status'e bakar, açılışı
  *               ayırt etmez); geciken açılışın karanlıkta geçen süresi ⚠ ile basılır,
- *               pencere değişmez (onarım #5).
+ *               pencere değişmez; "≤1 dk sonra görünür" yalnız devir bekleyen sezonda
+ *               (onarım #5).
  *  A8           `ALLOW_WRITE=1` (S3 alışkanlığı) tek başına KURU koşar ve bunu iki
  *               betik de sonucun üstünde SÖYLER (onarım #8).
  *
@@ -558,7 +559,7 @@ describe('O1 · açılış — çakışma', () => {
   });
 });
 
-describe('O2–O4 · açılış doğrulaması — /health değil getActiveSeason (onarım #5)', () => {
+describe('O2–O5 · açılış doğrulaması — /health değil getActiveSeason (onarım #5)', () => {
   it('O2 · seed + devir tiki, açılış YOK → "HENÜZ GÖRÜNMEZ — active=false" (eski /health doğrulaması burada GEÇERDİ)', async () => {
     // Devir işi sezonu ACTIVE yapar ama `active`e dokunmaz; /health'in sezon bloğu
     // yalnız status'e baktığı için "ŞU AN AKTİF SEZON YOK" satırı zaten kalkmış olur.
@@ -601,6 +602,18 @@ describe('O2–O4 · açılış doğrulaması — /health değil getActiveSeason
     const tekrar = await sezon4Ac({ uygula: false, simdi: new Date(SIMDI.getTime() + 3 * GUN) });
     expect(tekrar.durum).toBe('ZATEN_ACIK');
     expect(tekrar.satirlar.join('\n')).not.toContain('KARANLIKTA GEÇEN');
+  });
+
+  it('O5 · pencere BİTMİŞ açık sezon: "pencere bitti" der, "≤1 dk sonra görünür" sözü VERMEZ', async () => {
+    await kurVeAc();
+    const bitisSonrasi = new Date(SIMDI.getTime() + (SEZON_4_GUN + 1) * GUN);
+    await processSeasonRollover(bitisSonrasi); // status ENDED
+    const r = await sezon4Ac({ uygula: false, simdi: bitisSonrasi });
+    expect(r.durum).toBe('ZATEN_ACIK');
+    const metin = r.satirlar.join('\n');
+    expect(metin).toContain('görünürlük: HENÜZ GÖRÜNMEZ — pencere bitti');
+    expect(metin).not.toContain('devir işi (her dakika) ACTIVE yapınca görünür');
+    expect(metin).not.toContain('Doğrulama: ≤1 dk sonra');
   });
 
   it('O4b · KONTROL: zincirli komut (seed && açılış, aynı dakika) uyarı basmaz', async () => {

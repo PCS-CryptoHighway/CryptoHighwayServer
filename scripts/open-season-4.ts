@@ -193,15 +193,24 @@ async function gorunurlukSatiri(db: PrismaClient, simdi: Date, yaz: (m: string) 
     yaz(`  görünürlük: OYUNCUYA GÖRÜNÜR — getActiveSeason → ${SEZON_4_KODU}`);
     return;
   }
+  // Sıra bilinçli: önce karar (active), sonra takvim (pencere), en son devir (status).
+  // Bitmiş sezon "status=ENDED → devir işi ACTIVE yapınca görünür" DEMEZ — hiç görünmeyecek.
   const sebep = !sezon.active
     ? 'active=false (açılış koşmadı)'
-    : sezon.status !== 'ACTIVE'
-      ? `status=${sezon.status} → devir işi (her dakika) ACTIVE yapınca görünür`
-      : sezon.startsAt > simdi || sezon.endsAt <= simdi
-        ? `pencere dışında (${tarih(sezon.startsAt)} → ${tarih(sezon.endsAt)})`
-        : `getActiveSeason başka sezonu seçiyor: ${gorunen ?? 'yok'}`;
+    : sezon.endsAt <= simdi
+      ? `pencere bitti (${tarih(sezon.endsAt)})`
+      : sezon.startsAt > simdi
+        ? `pencere henüz açılmadı (${tarih(sezon.startsAt)})`
+        : sezon.status === 'SCHEDULED'
+          ? 'status=SCHEDULED → devir işi (her dakika) ACTIVE yapınca görünür'
+          : sezon.status !== 'ACTIVE'
+            ? `status=${sezon.status}`
+            : `getActiveSeason başka sezonu seçiyor: ${gorunen ?? 'yok'}`;
   yaz(`  görünürlük: HENÜZ GÖRÜNMEZ — ${sebep}`);
-  if (sezon.active) {
+  // "≤1 dk sonra görünür" sözü YALNIZ eksik kapı devir tikiyse verilir — tutulamayacak söz basılmaz.
+  const devirBekleniyor =
+    sezon.active && sezon.status === 'SCHEDULED' && sezon.startsAt <= simdi && sezon.endsAt > simdi;
+  if (devirBekleniyor) {
     yaz('  Doğrulama: ≤1 dk sonra aynı komut --uygula\'sız → "görünürlük: OYUNCUYA GÖRÜNÜR" yazmalı.');
   }
 }

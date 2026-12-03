@@ -8,7 +8,7 @@
 #
 # ONARIM (2026-12-03, şüpheci inceleme — `Doctrine/RAPOR-S-SEZON-…` §11): her
 # kapatılan bulgu ≥2 mutasyonla: #1 N1–N3·N5–N7 (+N4 kontrol) · #2 B1–B2 · #3 S6b–S6c ·
-# #4 S11–S12 · #5 V1–V2·W1–W2 · #6 L1–L2 · #7 E1–E3 · #8 Y1–Y3. K1/K4/C1 yeni koda taşındı.
+# #4 S11–S12 · #5 V1–V4·W1–W2 · #6 L1–L2 · #7 E1–E3 · #8 Y1–Y3. K1/K4/C1 yeni koda taşındı.
 #
 # HEDEFLER (yalnız bu çalışma ağacı; her mutasyondan sonra KOŞULSUZ geri yükleme,
 # sonda `git diff --quiet` ile doğrulama):
@@ -274,6 +274,14 @@ kos "W1" "KIRMIZI" "geciken açılışın karanlıkta yediği gün sessiz kalır
 ESKI='  if (!sezon.active && karanliktaGecenMs > KARANLIK_UYARI_MS) {'
 YENI='  if (karanliktaGecenMs > KARANLIK_UYARI_MS) {'
 kos "W2" "KIRMIZI" "açılmış (oyuncunun gördüğü) sezonda da 'karanlık' uyarısı basılır — gürültü sinyali boğar" "$OPEN"
+
+ESKI=$'  const devirBekleniyor =\n    sezon.active && sezon.status === \'SCHEDULED\' && sezon.startsAt <= simdi && sezon.endsAt > simdi;'
+YENI=$'  const devirBekleniyor =\n    sezon.active;'
+kos "V3" "KIRMIZI" "bitmiş sezona da '≤1 dk sonra görünür' sözü verilir — tutulamayacak doğrulama" "$OPEN"
+
+ESKI=$'    : sezon.endsAt <= simdi\n      ? `pencere bitti'
+YENI=$'    : false\n      ? `pencere bitti'
+kos "V4" "KIRMIZI" "pencere kontrolü devirden sonraya düşerse bitmiş sezon 'devir işi ACTIVE yapınca görünür' der" "$OPEN"
 
 # ── ONARIM #8 (inceleme, düşük — yarısı): ALLOW_WRITE=1 tek başına kuru koşar ve SÖYLER ──
 ESKI="  if (uygula || env.ALLOW_WRITE !== '1') return null;"
