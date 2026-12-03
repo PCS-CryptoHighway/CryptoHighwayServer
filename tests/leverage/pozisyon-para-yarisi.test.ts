@@ -6,6 +6,8 @@
  * ödüyordu. Üstelik hasat "pozisyon → cüzdan", kapanış "cüzdan → pozisyon" sırasıyla kilitliyordu: iki işlem
  * birbirini bekliyor, veritabanı birini düşürüyor, oyuncu 500 görüyordu. 250'şer denemede ölçülen taban:
  *   hasat × TP 36 yanlış bakiye + 87 adet 500 · × elle 38 + 96 · × likidasyon 107 + 38 · × hepsini-kapat 73 + 0.
+ * Sinyal pozisyonunu büyütme de satırı kilitsiz okuyup yalnız `id` ile yazıyordu: kapanmış pozisyona eklenen ya da
+ * ikinci basışın ezdiği 1.000 P1X yanıyordu (× toplu kapanış 67 + 97 · × TP 145 · büyütme × büyütme 124).
  *
  * ═══ ÇİVİLENEN SÖZLEŞME ═════════════════════════════════════════════════
  * Her senaryoda oyuncu 10.000 P1X + 1.000 teminatla başlar, pozisyonda 500 kâr vardır. Hangi işlem önce gelirse
@@ -78,6 +80,7 @@ import prisma from '../../src/core/config/db';
 import { resetDatabase } from '../utils/resetDatabase';
 import { getQuotedPrice } from '../../src/features/leverage/data-provider/grid-feed.service';
 import { depositFunds } from '../../src/features/memoryCore/memoryCore.service';
+import { increaseMissionEnergy } from '../../src/features/mission/mission.service';
 import {
   closeActiveMission,
   closeAllActiveMissions,
@@ -100,13 +103,17 @@ async function kur(source: DeploymentSource) {
   });
   const core = await prisma.memoryCore.create({ data: { userId: id, p1xBalance: 10_000, strategyMode: 'BARBELL' } });
   await prisma.memoryCorePoolBalance.create({ data: { memoryCoreId: core.id, pool: 'MAIN', p1xBalance: 10_000, p1xReserved: 0 } });
+  const cycle = await prisma.missionCycle.create({ data: { signalHash: `h-${id}`, startSignalId: `s-${id}`, startedAt: new Date() } });
+  const session = await prisma.userMissionSession.create({
+    data: { userId: id, cycleId: cycle.id, playerEntryAt: new Date(), officialEntryAt: new Date(), lastSeenSignalId: `s-${id}` },
+  });
   const position = await prisma.activeMission.create({
     data: {
       userId: id, symbol: 'BTCUSD', side: 'REINFORCE', powerMultiplier: 1, deploymentIndex: new Decimal(40_000),
       baseEnergy: new Decimal(1_000), energyP1x: new Decimal(1_000), source,
     },
   });
-  return { userId: id, position };
+  return { userId: id, position, sessionId: session.id };
 }
 type Kurulum = Awaited<ReturnType<typeof kur>>;
 
@@ -116,6 +123,7 @@ const elleKapat = (k: Kurulum) =>
   closeActiveMission({ positionId: k.position.id, userId: k.userId, closeReason: 'MANUAL' });
 const hepsiniKapat = (k: Kurulum) => closeAllActiveMissions(k.userId, undefined, k.position.source);
 const hasat = (k: Kurulum) => harvestOpenProfits(k.userId);
+const buyut = (k: Kurulum) => increaseMissionEnergy({ ...k, addEnergy: new Decimal(1_000) });
 
 /** Toplam ve havuz ayrı satırlardır; ikisi de aynı sayıyı söylemelidir. */
 async function bakiye(userId: string) {
@@ -142,6 +150,10 @@ const YARISLAR: [string, DeploymentSource, (k: Kurulum) => Promise<unknown>, (k:
   ['hasat × likidasyon', 'MARKETPLACE', hasat, kapat('LIQUIDATION')],
   ['hasat × hepsini kapat', 'MARKETPLACE', hasat, hepsiniKapat],
   ['TP kapanışı × hepsini kapat', 'MARKETPLACE', kapat('TAKE_PROFIT'), hepsiniKapat],
+  ['büyütme × sinyalin toplu kapanışı', 'MISSION', buyut, hepsiniKapat],
+  ['büyütme × TP kapanışı', 'MISSION', buyut, kapat('TAKE_PROFIT')],
+  ['büyütme × büyütme (çift basış)', 'MISSION', buyut, buyut],
+  ['büyütme × hasat', 'MISSION', buyut, hasat],
 ];
 
 describe('iki işlem aynı anda', () => {
@@ -166,6 +178,41 @@ describe('iki işlem aynı anda', () => {
     },
     600_000,
   );
+});
+
+describe('sinyal pozisyonunu büyütme (rastlantısız)', () => {
+  it('🔴 kapanışı bekler; pozisyon kapandıysa 409 ve para yerinde', async () => {
+    const k = await kur('MISSION');
+    let birak = () => undefined as void;
+    const bariyer = new Promise<void>(r => (birak = r));
+    let tutuldu = () => undefined as void;
+    const satirTutuldu = new Promise<void>(r => (tutuldu = r));
+
+    const kapanisIslemi = prisma.$transaction(async tx => {
+      await tx.activeMission.update({ where: { id: k.position.id }, data: { status: 'CLOSED' } });
+      tutuldu();
+      await bariyer;
+    });
+    await satirTutuldu;
+    const buyutme = buyut(k);
+    await bekle(150);
+    birak();
+    await kapanisIslemi;
+
+    await expect(buyutme).rejects.toMatchObject({ statusCode: 409, code: 'MISSION_STATE_CHANGED' });
+    expect(await bakiye(k.userId)).toEqual([10_000, 10_000]);
+    const satir = await prisma.activeMission.findUniqueOrThrow({ where: { id: k.position.id } });
+    expect(Number(satir.baseEnergy)).toBe(1_000); // kapanan pozisyona para eklenmez
+  }, 60000);
+
+  it('🔴 hedefe ilk basış ulaştırdıysa ikincisi para çekmez', async () => {
+    const k = await kur('MISSION');
+    expect(Number(await buyut(k))).toBe(1_000);
+    expect(Number(await buyut(k))).toBe(0); // ikisi de 1.000 → 2.000 istemişti
+    expect(await bakiye(k.userId)).toEqual([9_000, 9_000]);
+    const satir = await prisma.activeMission.findUniqueOrThrow({ where: { id: k.position.id } });
+    expect(Number(satir.baseEnergy)).toBe(2_000);
+  }, 60000);
 });
 
 describe('hasat, kapanışın tam ortasında biter (rastlantısız)', () => {

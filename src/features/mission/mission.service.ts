@@ -24,7 +24,11 @@ import {
   NotificationTopic, MemoryCoreTransactionType } from '@prisma/client';
 import { createOrder } from '../leverage/deployment/deployment.service';
 import { getQuotedPrice } from '../leverage/data-provider/grid-feed.service';
-import { closeAllActiveMissions, publishPositionUpdated } from '../leverage/activeMission/activeMission.service';
+import {
+  acikPozisyonlariKilitle,
+  closeAllActiveMissions,
+  publishPositionUpdated,
+} from '../leverage/activeMission/activeMission.service';
 import { withDrawFunds } from '../memoryCore/memoryCore.service';
 import { sendRewardEvent } from '../reward/reward.queue';
 import { sendNotificationEventBulk } from '../notification/notification.queue';
@@ -160,6 +164,13 @@ const openSignalOrder = async (params: {
  * `FALLBACK` künyesinde para HAREKET ETMEZ ve eylem diğer para yollarıyla
  * AYNI kodla düşer: 503 `PRICE_FEED_UNAVAILABLE` (iOS `ErrorMapper` bu kodu
  * zaten cümleye çeviriyor).
+ *
+ * 🔴 YARIŞTA PARA YANIYORDU (2026-12-03): satır kilitsiz okunup yalnız `id` ile yazılıyordu. Arada kapanan pozisyona
+ * ekleme 250 denemenin 67–145'inde oyuncunun 1.000 P1X'ini yaktı; aynı anda iki basış 124'ünde bir eklemeyi ezdi.
+ * Artık satır kilit altında okunur: kapanmışsa 409 ve para yerinde. `addEnergy`, çağıranın gördüğü teminattan HEDEFE
+ * olan farktır; hedefe başka bir basış ulaştırdıysa para çekilmez.
+ *
+ * @returns bu çağrının gerçekten eklediği teminat (0 = hedefte zaten).
  */
 export const increaseMissionEnergy = async (params: {
   userId: string;
@@ -181,25 +192,22 @@ export const increaseMissionEnergy = async (params: {
     throw new HttpError(503, 'Price feed unavailable', { symbol: params.position.symbol }, 'PRICE_FEED_UNAVAILABLE');
   }
 
-  const guncel = await prisma.$transaction(async tx => {
-    const current = await tx.activeMission.findFirst({
-      where: {
-        id: params.position.id,
-        userId: params.userId,
-        status: ActiveMissionStatus.OPEN,
-        source: DeploymentSource.MISSION,
-      },
-    });
+  const hedef = params.position.baseEnergy.plus(params.addEnergy);
+  const durumDegisti = () =>
+    new HttpError(409, 'Position state changed; cannot scale', undefined, 'MISSION_STATE_CHANGED');
 
-    if (!current) {
-      throw new HttpError(409, 'Position state changed; cannot scale', undefined, 'MISSION_STATE_CHANGED');
-    }
+  const sonuc = await prisma.$transaction(async tx => {
+    const [current] = await acikPozisyonlariKilitle(tx, params.userId, [params.position.id]);
+    if (current?.source !== DeploymentSource.MISSION) throw durumDegisti();
+
+    const eklenen = hedef.minus(current.baseEnergy);
+    if (eklenen.lte(0)) return null;
 
     await withDrawFunds(
       tx,
       {
         userId: params.userId,
-        amount: params.addEnergy,
+        amount: eklenen,
         source: 'BALANCE',
         pool: 'MAIN',
       },
@@ -212,27 +220,29 @@ export const increaseMissionEnergy = async (params: {
 
     const leverage = new Decimal(current.powerMultiplier);
     const oldQty = current.baseEnergy.mul(leverage).div(current.deploymentIndex);
-    const addQty = params.addEnergy.mul(leverage).div(marketPrice);
+    const addQty = eklenen.mul(leverage).div(marketPrice);
     const newQty = oldQty.plus(addQty);
 
     const newEntryPrice = newQty.gt(0)
       ? current.deploymentIndex.mul(oldQty).plus(marketPrice.mul(addQty)).div(newQty)
       : current.deploymentIndex;
 
-    const newEnergy = current.baseEnergy.plus(params.addEnergy);
-
-    return tx.activeMission.update({
-      where: { id: current.id },
+    const [guncel] = await tx.activeMission.updateManyAndReturn({
+      where: { id: current.id, status: ActiveMissionStatus.OPEN },
       data: {
         missionSessionId: params.sessionId,
-        baseEnergy: newEnergy,
-        energyP1x: newEnergy.mul(leverage),
+        baseEnergy: hedef,
+        energyP1x: hedef.mul(leverage),
         deploymentIndex: newEntryPrice,
       },
     });
+    if (!guncel) throw durumDegisti(); // para da geri döner
+    return { guncel, eklenen };
   });
+  if (!sonuc) return new Decimal(0);
   // Girişi ve teminatı değişen pozisyonu izleyiciler BELLEKTE tutuyor: duyurulmazsa canlı kâr eski girişle akar.
-  publishPositionUpdated(guncel);
+  publishPositionUpdated(sonuc.guncel);
+  return sonuc.eklenen;
 };
 
 const reconcileSignalPositions = async (params: {
@@ -307,7 +317,7 @@ const reconcileSignalPositions = async (params: {
 
       const delta = new Decimal(targetEnergy).minus(existing.baseEnergy);
       if (delta.gt(0)) {
-        await increaseMissionEnergy({
+        const eklenen = await increaseMissionEnergy({
           userId: params.userId,
           position: existing,
           addEnergy: delta,
@@ -320,12 +330,14 @@ const reconcileSignalPositions = async (params: {
             data: { missionLocked: true },
           });
         }
-        addedEnergy = addedEnergy.plus(delta);
+        // Aynı anda gelen ikinci basış: hedefe birincisi ulaştırdı, bu istekte para hareket etmedi.
+        if (eklenen.lte(0)) continue;
+        addedEnergy = addedEnergy.plus(eklenen);
         results.push({
           symbol,
           status: 'SCALED',
           positionId: existing.id,
-          amountP1x: delta.toFixed(0, Decimal.ROUND_DOWN),
+          amountP1x: eklenen.toFixed(0, Decimal.ROUND_DOWN),
         });
       }
     } catch (error) {
