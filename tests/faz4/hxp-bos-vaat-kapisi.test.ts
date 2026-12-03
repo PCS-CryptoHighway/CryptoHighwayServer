@@ -23,12 +23,13 @@
  * ORTASINDA biterse etkinlik sezon bittikten sonra da LIVE NOW kalıyordu ve
  * `tickSeasonXp` 0 yazıyordu (Sezon 4 "--uygula anı + 30 gün" → 2-3 Ocak 2027'de
  * biter; 1-3 Ocak bir "2X" hafta sonu). Yeni yasalar:
+ *  Y4c SINIR           → sezon TAM etkinlik başlarken biterse gizli (yarı-açık).
  *  Y7  ŞİMDİ = ÖDEME   → ŞİMDİ rafı (ve iOS PulseLedger'ın CANLI noktası) yalnız
  *                        `tickSeasonXp` ŞU AN 2× yazıyorsa "2X" taşır.
  *  Y8  ORTADA BAŞLAYAN → sezon etkinliğin ortasında başlıyorsa başlayana kadar yok.
  *  Y9  GECİKMİŞ DEVİR  → hâlâ SCHEDULED görünen "2X"te KALAN pencere ölçülür.
  *
- * Mutasyon kanıtı: tools/nobet/sezon-4-mutasyon.sh (K1–K4 · N1–N4 bu dosyayı kırar).
+ * Mutasyon kanıtı: tools/nobet/sezon-4-mutasyon.sh (K1–K4 · N1–N3 · N5 · B1–B2 bu dosyayı kırar).
  * Koşum: npm run test:izole -- tests/faz4/hxp-bos-vaat-kapisi.test.ts
  */
 import prisma from '../../src/core/config/db';
@@ -209,7 +210,16 @@ describe('boş vaat kapısı — HXP çarpan etkinliği', () => {
     expect(r.soon).not.toContain('double_yield_weekend--2026-12-04');
   });
 
+  it('Y4c · SINIR: sezon TAM etkinliğin başladığı anda biterse → gizli (pencereler yarı-açık)', async () => {
+    // `getActiveSeason` `endsAt > now` der: bitiş anında sezon YOKTUR, o an 2× ödenmez.
+    await sezon('season_4', { endsAt: DY_BASLA });
+    const r = await raflar();
+    expect(r.soon).not.toContain('double_yield_weekend--2026-12-04');
+    expect(r.soon).toHaveLength(2);
+  });
+
   it('Y4b · açık sezon var ama etkinlik bittikten SONRA başlıyor → gizli', async () => {
+    // SINIR (Y4c'nin karşı ucu): sezon TAM etkinliğin bittiği anda başlıyor.
     await sezon('season_4', {
       status: 'SCHEDULED',
       startsAt: new Date('2026-12-06T22:00:00Z'),

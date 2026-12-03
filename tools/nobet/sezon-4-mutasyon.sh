@@ -129,6 +129,15 @@ ESKI=$'    default:\n      return hxpPenceresiyleKesisir(etkinlik, baglam.pencer
 YENI=$'    default:\n      return baglam.suAnIsliyor;'
 kos "N5" "KIRMIZI" "GEÇMİŞ rafı 'şimdi'ye bakarsa gerçekten ödemiş geçmiş '2X' RECENT'ten silinir" "$SEASON"
 
+# ── ONARIM #2 (inceleme, düşük): kesişimin İKİ sınırı da çivili (yarı-açık pencere) ──
+ESKI='return sezonPencereleri.some(s => s.startsAt < etkinlik.endsAt && s.endsAt > etkinlik.startsAt);'
+YENI='return sezonPencereleri.some(s => s.startsAt < etkinlik.endsAt && s.endsAt >= etkinlik.startsAt);'
+kos "B1" "KIRMIZI" "sezon TAM etkinlik başlarken biterse yine vaat edilir (bitiş anında sezon yok)" "$SEASON"
+
+ESKI='return sezonPencereleri.some(s => s.startsAt < etkinlik.endsAt && s.endsAt > etkinlik.startsAt);'
+YENI='return sezonPencereleri.some(s => s.startsAt <= etkinlik.endsAt && s.endsAt > etkinlik.startsAt);'
+kos "B2" "KIRMIZI" "sezon TAM etkinlik biterken başlarsa yine vaat edilir (karşı sınır)" "$SEASON"
+
 # ════ SEED-SEASON-4 ═══════════════════════════════════════════════════════
 ESKI=$'  if (!s.uygula) {\n    yaz(\'KURU KOŞU bitti'
 YENI=$'  if (false) {\n    yaz(\'KURU KOŞU bitti'
