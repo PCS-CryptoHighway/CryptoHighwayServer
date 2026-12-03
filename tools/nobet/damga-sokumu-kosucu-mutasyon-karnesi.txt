@@ -1,0 +1,20 @@
+# Damga koşucusu — kendi mutasyon karnesi (ham çıktı, 2026-12-03)
+# Koşum: python3 -I tools/nobet/damga_sokumu_kosucu_mutasyon.py · mutasyonlar GEÇİCİ kopyada
+✅ M0 (mutasyonsuz kopya) → çıkış 0 · SONUÇ: GEÇTİ
+✅ RM1 hüküm rc'den → çıkış 1 (beklenen çıkış ≠0 · ✗ H2)
+    ✗ H2 npm yanlış klasörde düştü (rc=1, Tests: yok) → KIRMIZI DEĞİL
+    ✗ H3 npm betiği yok (rc=1) → KIRMIZI DEĞİL
+    ✗ H4 BAŞKA test düştü → KIRMIZI DEĞİL
+    ✗ H5 derlenmeyen süit (0 total) → DERLENMEDI
+✅ RM2 ✕ adı denetlenmez → çıkış 1 (beklenen çıkış ≠0 · ✗ H4)
+    ✗ H4 BAŞKA test düştü → KIRMIZI DEĞİL
+✅ RM3 kök tahmini (üç klasör yukarısı) → çıkış 1 (beklenen çıkış ≠0 · ✗ G1)
+    ✗ G1 ANA depodaki koşucu → (ana, ana)
+✅ RM4 .env.test denetimi sökülür → çıkış 1 (beklenen çıkış ≠0 · ✗ K3)
+    ✗ K3 .env.test hiçbir yerde yok → AÇIK HATA
+✅ RM5 geri alma git checkout → çıkış 1 (beklenen çıkış ≠0 · ✗ D2)
+    ✗ D2 geri alma kaydedilmemiş işi KORUR (git checkout değil) (SystemExit: 🔴 geri alma doğrulanamadı: a.txt)
+✅ RM6 kirli ağaç denetimi sökülür → çıkış 1 (beklenen çıkış ≠0 · ✗ D1)
+    ✗ D1 kirli hedefte koşu BAŞLAMAZ
+✅ KONTROL yorum değişir → çıkış 0 (beklenen çıkış 0 · hepsi ✓)
+SONUÇ: GEÇTİ · depodaki koşucu dosyası bire bir: True

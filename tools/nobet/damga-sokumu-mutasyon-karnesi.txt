@@ -1,24 +1,28 @@
 # Damga sökümü nöbeti — mutasyon karnesi (ham çıktı, 2026-12-03)
-# M0 (mutasyonsuz): 1 süit · 24/24 yeşil. Her mutasyon kendi testini kırdı; ağaç geri alındı.
-== M1 src/seed/notification-templates.data.ts rc=1
-FAIL .claude/worktrees/damga-sokumu/tests/notification/oyuncu-metni-damga-yok.test.ts
-    ✕ hiçbir varyantın başlığı ya da gövdesi damga taşımaz (1 ms)
-Test Suites: 1 failed, 1 total
-Tests:       1 failed, 23 passed, 24 total
-== M2 src/features/leverage/activeMission/tp-sl.band.ts rc=1
-FAIL .claude/worktrees/damga-sokumu/tests/notification/oyuncu-metni-damga-yok.test.ts
-    ✕ hiçbir cümle damga taşımaz (1 ms)
-Test Suites: 1 failed, 1 total
-Tests:       1 failed, 23 passed, 24 total
-== M3 src/features/app/disclaimer.config.ts rc=1
-FAIL .claude/worktrees/damga-sokumu/tests/notification/oyuncu-metni-damga-yok.test.ts
-    ✕ EN ilk açılış gövdesi: no real money / no real trades / no deposits or withdrawals (1 ms)
-Test Suites: 1 failed, 1 total
-Tests:       1 failed, 23 passed, 24 total
-== M4 src/seed/content-translation.seed.ts rc=1
-FAIL .claude/worktrees/damga-sokumu/tests/notification/oyuncu-metni-damga-yok.test.ts
-    ✕ content-translation.seed.ts: GAME_TR + ITEM_TR değerlerinde damga yok (1 ms)
-Test Suites: 1 failed, 1 total
-Tests:       1 failed, 23 passed, 24 total
-?? tests/notification/oyuncu-metni-damga-yok.test.ts
-
+# Koşucu: tools/nobet/damga_sokumu_mutasyon.py · hüküm jest çıktısından:
+# KIRMIZI = beklenen testin ✕ satırı; DERLENMEDİ / YANLIŞ kanıt DEĞİLDİR.
+# kök: damga-sokumu · koşu: ana depo + --rootDir <ağaç>
+== M0 (mutasyonsuz) → YESIL · Tests:       28 passed, 28 total
+✅ M1 src/seed/notification-templates.data.ts → KIRMIZI (beklenen KIRMIZI: ✕ hiçbir varyantın başlığı ya da gövdesi damga taşımaz) · Tests:       1 failed, 27 passed, 28 total
+    ✕ hiçbir varyantın başlığı ya da gövdesi damga taşımaz
+✅ M2 src/features/leverage/activeMission/tp-sl.band.ts → KIRMIZI (beklenen KIRMIZI: ✕ hiçbir cümle damga taşımaz) · Tests:       1 failed, 27 passed, 28 total
+    ✕ hiçbir cümle damga taşımaz
+✅ M3 src/features/app/disclaimer.config.ts → KIRMIZI (beklenen KIRMIZI: ✕ EN ilk açılış gövdesi) · Tests:       1 failed, 27 passed, 28 total
+    ✕ EN ilk açılış gövdesi: no real money / no real trades / no deposits or withdrawals
+✅ M4 src/seed/content-translation.seed.ts → KIRMIZI (beklenen KIRMIZI: ✕ GAME_TR + ITEM_TR değerlerinde damga yok) · Tests:       1 failed, 27 passed, 28 total
+    ✕ content-translation.seed.ts: GAME_TR + ITEM_TR değerlerinde damga yok
+✅ M5 scripts/uret-mission-korpusu.ts → KIRMIZI (beklenen KIRMIZI: ✕ hiçbir satırın hiçbir metin alanı (EN + TR) damga taşımaz) · Tests:       3 failed, 25 passed, 28 total
+    ✕ hiçbir satırın hiçbir metin alanı (EN + TR) damga taşımaz
+    ✕ yalnız damga cümlesi düştü: açıklama mercek cümlesiyle BİTER (EN + TR) — yerine yeni cümle yok
+    ✕ üretecin kendi kapısı canlı: damgalı satır `yasakTara`dan geçemez (main → çıkış 5, YAZMAZ)
+✅ M6 scripts/uret-mission-korpusu.ts → KIRMIZI (beklenen KIRMIZI: ✕ hiçbir satırın hiçbir metin alanı (EN + TR) damga taşımaz) · Tests:       3 failed, 25 passed, 28 total
+    ✕ hiçbir satırın hiçbir metin alanı (EN + TR) damga taşımaz
+    ✕ yalnız damga cümlesi düştü: açıklama mercek cümlesiyle BİTER (EN + TR) — yerine yeni cümle yok
+    ✕ üretecin kendi kapısı canlı: damgalı satır `yasakTara`dan geçemez (main → çıkış 5, YAZMAZ)
+✅ M7 scripts/uret-mission-korpusu.ts → KIRMIZI (beklenen KIRMIZI: ✕ üretecin kendi kapısı canlı) · Tests:       1 failed, 27 passed, 28 total
+    ✕ üretecin kendi kapısı canlı: damgalı satır `yasakTara`dan geçemez (main → çıkış 5, YAZMAZ)
+✅ M8 scripts/uret-mission-korpusu.ts → KIRMIZI (beklenen KIRMIZI: ✕ üretecin kendi kapısı canlı) · Tests:       1 failed, 27 passed, 28 total
+    ✕ üretecin kendi kapısı canlı: damgalı satır `yasakTara`dan geçemez (main → çıkış 5, YAZMAZ)
+✅ KONTROL scripts/uret-mission-korpusu.ts → YESIL (beklenen YEŞİL) · Tests:       28 passed, 28 total
+GERİ → hedef dosyalar temiz: evet
+SONUÇ: GEÇTİ
