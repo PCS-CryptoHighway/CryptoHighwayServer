@@ -1,0 +1,38 @@
+kod: 8b2a24a · nöbet: tests/notification/push-sablon-anahtari.test.ts
+M0 (temiz)                                   rc=0 fail=0 pass=10 total=10
+M1 cihazlı dal anahtarsız                    tsc=ok rc=1 fail=7 pass=3 total=10  → KIRMIZI ✓ (beklenen testler)
+    ✕ 🔴 ① cihazlı dal — tohumdaki HER şablonun HER cihaz satırı (88 ms)
+    ✕ 🔴 ② teslim yolu — FCM mesajının data`sı HER şablonda templateKey taşır (metin) (115 ms)
+    ✕ 🔴 ③ ezilemez — veri ve şablonun data sütunu templateKey taşısa bile (8 ms)
+    ✕ 🔴 ④ eski alanlar aynı — dataJson = eski formül + templateKey · FCM data = o + deepLink · metin aynı (4 ms)
+    ✕ 🔴 ④ eski alanlar aynı — iki çapa: kapanış ve dolum, harfiyen (10 ms)
+    ✕ 🔴 ⑤ kutu kaydı aynı — her sütun eski değerinde, kutu ucu dataJson döndürmez (13 ms)
+    ✕ 🔴 ⑥ limit dolumu uçtan uca — gerçek dolum → kuyruk yükü → gerçek bildirim işçisi → FCM data (30 ms)
+M2 cihazsız dal anahtarsız                   tsc=HATA rc=-1 fail=0 pass=0 total=0  → KÖR ✗ (tsc: derlenmedi)
+src/features/notification/push/push.service.ts(1,20): error TS2307: Cannot find module '../config/logger' or its corresponding type declarations.
+src/features/notification/push/push.service.ts(2,19): error TS2307: Cannot find module '../../core/config/firebase' or its corresponding type declarations.
+src/workers/run-worker.ts(14,10): error TS2305: Module '"../features/notification/push/push.service"' has no exported member 'processPushBatch'.
+
+M3 anahtar başta (veri ezer)                 tsc=HATA rc=-1 fail=0 pass=0 total=0  → KÖR ✗ (tsc: derlenmedi)
+src/features/notification/push/push.service.ts(1,20): error TS2307: Cannot find module '../config/logger' or its corresponding type declarations.
+src/features/notification/push/push.service.ts(2,19): error TS2307: Cannot find module '../../core/config/firebase' or its corresponding type declarations.
+src/workers/run-worker.ts(14,10): error TS2305: Module '"../features/notification/push/push.service"' has no exported member 'processPushBatch'.
+
+M4 dolum kimliksiz                           tsc=HATA rc=-1 fail=0 pass=0 total=0  → KÖR ✗ (tsc: derlenmedi)
+src/features/notification/push/push.service.ts(1,20): error TS2307: Cannot find module '../config/logger' or its corresponding type declarations.
+src/features/notification/push/push.service.ts(2,19): error TS2307: Cannot find module '../../core/config/firebase' or its corresponding type declarations.
+src/workers/run-worker.ts(14,10): error TS2305: Module '"../features/notification/push/push.service"' has no exported member 'processPushBatch'.
+
+M5 dolum yanlış kimlik                       tsc=HATA rc=-1 fail=0 pass=0 total=0  → KÖR ✗ (tsc: derlenmedi)
+src/features/notification/push/push.service.ts(1,20): error TS2307: Cannot find module '../config/logger' or its corresponding type declarations.
+src/features/notification/push/push.service.ts(2,19): error TS2307: Cannot find module '../../core/config/firebase' or its corresponding type declarations.
+src/workers/run-worker.ts(14,10): error TS2305: Module '"../features/notification/push/push.service"' has no exported member 'processPushBatch'.
+
+Traceback (most recent call last):
+  File "/Users/ustareader/Documents/CryptoH1/CryptoHighwayServer/.claude/worktrees/push-sablon/tools/plan/kanit/mutasyon_push_sablon.py", line 266, in <module>
+    sys.exit(main())
+  File "/Users/ustareader/Documents/CryptoH1/CryptoHighwayServer/.claude/worktrees/push-sablon/tools/plan/kanit/mutasyon_push_sablon.py", line 224, in main
+    dosya.write_text(uygula(s, degisiklikler, ad), encoding="utf-8")
+  File "/Users/ustareader/Documents/CryptoH1/CryptoHighwayServer/.claude/worktrees/push-sablon/tools/plan/kanit/mutasyon_push_sablon.py", line 180, in uygula
+    assert n == 1, f"çıpa tekil değil ({n}): {ad} · {eski[:60]!r}"
+AssertionError: çıpa tekil değil (0): M6 teslim yolu kaydın verisini düşürür · '          ...((d.dataJson as { [key: string]: string }) ?? {'
