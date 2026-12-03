@@ -7,6 +7,12 @@
 > Çalışma dizini: bir **git worktree** (`.claude/worktrees/kusak-0`), dal
 > `asc-gonderim-kapisi`.
 >
+> 🟢 **2026-12-03 21:28 · SUNUCU S5 CANLIDA (şema göçü YOK) — panelin "Hepsini sat (USDT %100)" sinyali GERÇEKTEN satar.** Nakit ham sembolden tek
+> yardımcıdan tanınır (`src/features/mission/sinyal-nakit.ts`); satış günü pozisyonlar kapanır, gün mühürlenir, seri sayılır; karma sepette nakit payına emir
+> açılmaz; satış günü kalan eski yön kayda geçmez. Canlıda nakit sinyali hiç yayınlanmamıştı (44 sinyal, 0). Aynı turda test hattı: izole koşular ortak
+> Prisma istemcisini bozmaz · supertest yalnız 127.0.0.1'de açar (sahte kırmızı bitti). **BİLİNEN DÜŞÜK:** satış günü fiyat akışı yokken basıp o gün bir daha
+> basmayan oyuncunun serisi sayılmaz. **SÜREN:** `fix/buyutme-yayini` (pozisyon para yarışları).
+>
 > 🟢 **2026-12-03 21:09 · SUNUCU S4 CANLIDA (`21210e3`, şema göçü YOK · /health: yalnız bilinen premium sezon notu).** İki incelenmiş dal: (1) `fix/lfa-faz-bayragi`:
 > boss fazı sürerken telefona "faz kapalı" gitmiyor (FireMaster takılı oyuncuda faz başına 26–33 aç-kapa → 1) · kırık serinin zincir sayısı
 > önce sinyal gelince de biter · Türkçe sinyal üreticisi yüzdeyi oyunun biçimiyle yazar. (2) `fix/acik-emir-lfa-odul`: Açık Emirler satırı
