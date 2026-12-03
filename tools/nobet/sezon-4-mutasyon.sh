@@ -220,6 +220,15 @@ ESKI='    return { hata: `bilinmeyen argüman: ${a}` };'
 YENI='    continue;'
 kos "S10" "KIRMIZI" "yanlış yazılmış bayrak sessizce yutulur (ör. --uyguIa → fark ettirmeden kuru koşu)" "$SEED"
 
+# ── ONARIM #6 (inceleme, düşük): etiket kaynaktan kopyalanmaz, Gold + eşyadan türetilir ──
+ESKI='      label: kademeEtiketi(k.track, k.deltaGold, odulleri(k.itemsJson)),'
+YENI='      label: k.label,'
+kos "L1" "KIRMIZI" "etiket yine kopyalanırsa S3'ün bayat 28 etiketi S4'e taşınır (eşya veren kademe 'yalnız Gold' der)" "$SEED"
+
+ESKI='  if (oduller.length === 0) return bas;'
+YENI='  if (oduller.length >= 0) return bas;'
+kos "L2" "KIRMIZI" "türetme eşyayı düşürürse kalıp S3 kalıbından sapar (tutarlı 72 etiket bozulur)" "$SEED"
+
 # ════ OPEN-SEASON-4 ═══════════════════════════════════════════════════════
 ESKI=$'      ad: \'premium\',\n      gecti: true,'
 YENI=$'      ad: \'premium\',\n      gecti: false,'

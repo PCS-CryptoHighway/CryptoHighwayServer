@@ -29,8 +29,10 @@
  *      canlı S3'ün PREMIUM şeridi sonradan `enrich-season-tier-items` ile 6 → 34
  *      itemli kademeye büyütüldü (ölçüm 2026-12-03, 11-27 yedeğiyle birebir).
  *      Seed fonksiyonunu kopyalamak "S3 ile aynı yapı" değil, S3'ün DOĞUM hâli
- *      olurdu. Etiketler de birebir kopyalanır (yeni metin yazılmaz; istemci
- *      etiketi yalnız Gold'u 0 olan kademede basar, burada yok).
+ *      olurdu. Gold ve eşya birebir kopyalanır; ETİKET kopyalanMAZ, Gold + eşyadan
+ *      TÜRETİLİR (`kademeEtiketi`, onarım #6): canlı S3'ün 28 etiketi bayat (eşya
+ *      eklendi, etiket güncellenmedi). Kalıp S3 seed'inin kendi kalıbıdır — yeni
+ *      metin değil; istemci etiketi yalnız Gold'u 0 olan kademede basar, burada yok.
  *  4 · Yeniden koşuda kademeleri yeniden yazan `upsert`. VAR OLAN sezona dokunulmaz
  *      (ikinci koşu no-op); tek istisna: anahtarı henüz olmayan AÇIK sezona
  *      (ENDED değil VE bitişi gelmemiş — onarım #4) satılabilir premium zinciri
@@ -178,6 +180,25 @@ export async function premiumZinciri(
     satilabilir: true,
     detay: `${pack.key} → ${sku.appleProductId} ${sku.status} $${sku.defaultPrice} ${sku.productType}`,
   };
+}
+
+/**
+ * Kademe etiketi — Gold + eşyadan TÜRETİLİR, kaynaktan kopyalanmaz (onarım S-sezon #6).
+ *
+ * Canlı S3'ün etiketleri BAYAT: `enrich-season-tier-items` 28 PREMIUM kademeye eşya
+ * ekledi ama etiketi güncellemedi (ör. tier 2 PREMIUM "Premium · +250 Gold" der,
+ * ITM_001 verir). Kopyalamak bu borcu S4'e taşırdı.
+ *
+ * ⚠ KALIP YENİ DEĞİL: `seed-season-3.ts › etiket` ve `enrich-season-2-items.ts ›
+ *   etiket` ile birebir ("Premium · +600 Gold · 2× REFINEMENT_BOOST_SCROLL"). Canlı
+ *   S3'te tutarlı olan 72 etiketin 72'sini harfi harfine üretir; yalnız bayat 28'i
+ *   düzeltir (test çiviler). Bugün oyuncuya GÖRÜNMEZ: iOS etiketi yalnız Gold'u ≤ 0
+ *   kademede basar ve 100 kademenin hepsi > 0.
+ */
+export function kademeEtiketi(track: string, gold: number, oduller: Odul[]): string {
+  const bas = `${track === 'PREMIUM' ? 'Premium' : 'Free'} · +${gold} Gold`;
+  if (oduller.length === 0) return bas;
+  return `${bas} · ${oduller.map(o => `${o.quantity}× ${o.itemCode}`).join(' + ')}`;
 }
 
 function odulleri(json: Prisma.JsonValue | null): Odul[] {
@@ -341,6 +362,10 @@ async function planlaVeYaz(tx: Tx, s: Sezon4Secenek, yaz: (m: string) => void): 
   yaz(`PREMIUM şerit : ${seritOzeti('PREMIUM')}${premiumPackKey ? '' : ' — GİZLİ (premiumPackKey yok)'}`);
   yaz(`premium       : ${premiumPackKey ?? 'YOK → yalnız ücretsiz şerit; premiumPurchasable=false'}`);
   yaz(`item kodları  : ${kodlar.length} kod katalogda doğrulandı (${kodlar.join(' · ')})`);
+  const duzelenEtiket = kademeler.filter(
+    k => k.label !== kademeEtiketi(k.track, k.deltaGold, odulleri(k.itemsJson)),
+  ).length;
+  yaz(`etiket        : ${kademeler.length} kademe Gold + eşyadan türetilir · kaynaktan farklı ${duzelenEtiket} (kaynakta bayat)`);
   if (!s.uygula) {
     yaz('KURU KOŞU bitti — hiçbir şey yazılmadı. Yazmak için aynı komuta --uygula eklenir.');
     return 'PLAN';
@@ -367,7 +392,7 @@ async function planlaVeYaz(tx: Tx, s: Sezon4Secenek, yaz: (m: string) => void): 
       track: k.track,
       deltaGold: k.deltaGold,
       itemsJson: odulleri(k.itemsJson) as unknown as Prisma.InputJsonValue,
-      label: k.label,
+      label: kademeEtiketi(k.track, k.deltaGold, odulleri(k.itemsJson)),
     })),
   });
   yaz(`✓ YAZILDI: ${sezon.code} (SCHEDULED, active=false) + ${yazilan.count} kademe.`);

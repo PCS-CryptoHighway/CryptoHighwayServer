@@ -9,7 +9,9 @@
  *  S1 KURU      varsayılan koşu hiçbir şey yazmaz (Postgres READ ONLY işlem).
  *  S2 PENCERE   başlangıç = koşu anı, 30 gün; S3'ün `startsAt = önceki.endsAt`
  *               kuralı KOPYALANMADI (S3 bitişi 2026-10-18 → doğmadan biterdi).
- *  S3 YAPI      100 kademe = canlı S3 (Gold · item · etiket) · xpPerTier tek kaynak.
+ *  S3 YAPI      100 kademe = canlı S3 (Gold · item) · etiket Gold + eşyadan TÜRETİLİR
+ *               (S3 kalıbı; canlı S3'ün bayat 28 etiketi taşınmaz — onarım #6) ·
+ *               xpPerTier tek kaynak.
  *  S4 FREE      anahtar verilmezse premiumPackKey YOK → getSeasonHome yalnız FREE,
  *               hasPremium/premiumPurchasable false; açılış Free-only'yi KABUL eder.
  *  S5 OYUNCU    açılıştan sonra getSeasonHome available, tickSeasonXp sezon 4'e yazar.
@@ -42,6 +44,7 @@ import { SEASON_MAX_TIER, SEASON_XP_PER_TIER } from '../../src/features/season/s
 import {
   argumanlariCoz,
   baslik,
+  kademeEtiketi,
   KAYNAK_SEZON_KODU,
   sezon4Kur,
   Sezon4Secenek,
@@ -250,6 +253,7 @@ describe('S1 · kuru koşu', () => {
     expect(metin).toContain('KURU KOŞU');
     expect(metin).toContain('FREE şerit    : 50 kademe · 7800 Gold · 3 itemli kademe');
     expect(metin).toContain('PREMIUM şerit : 50 kademe · 17400 Gold · 34 itemli kademe — GİZLİ');
+    expect(metin).toContain('etiket        : 100 kademe Gold + eşyadan türetilir · kaynaktan farklı 28 (kaynakta bayat)');
     expect(metin).toContain(`pencere       : ${SIMDI.toISOString()} → ${new Date(SIMDI.getTime() + 30 * GUN).toISOString()}`);
   });
 });
@@ -270,7 +274,7 @@ describe('S2–S6 · yazım, açılış, oyuncu yüzeyi, tekrar', () => {
     expect(s!.title).toBe('HIGHWAY PASS — SEASON 4');
   });
 
-  it('S3 · 100 kademe Gold/item/etiket canlı S3 ile birebir; xpPerTier tek kaynaktan', async () => {
+  it('S3 · 100 kademe Gold/item canlı S3 ile birebir; etiket Gold + eşyadan TÜRETİLİR; xpPerTier tek kaynaktan', async () => {
     await sezon4Kur(secenek({ uygula: true }));
     const s = await s4();
     expect(s!.xpPerTier).toBe(SEASON_XP_PER_TIER);
@@ -281,9 +285,32 @@ describe('S2–S6 · yazım, açılış, oyuncu yüzeyi, tekrar', () => {
     });
     expect(yazilan).toHaveLength(100);
     const beklenen = [...S3.kademeler].sort((a, b) => a.tier - b.tier || a.track.localeCompare(b.track));
-    expect(yazilan.map(k => [k.tier, k.track, k.deltaGold, k.itemsJson, k.label])).toEqual(
-      beklenen.map(k => [k.tier, k.track, k.deltaGold, k.itemsJson, k.label]),
+    expect(yazilan.map(k => [k.tier, k.track, k.deltaGold, k.itemsJson])).toEqual(
+      beklenen.map(k => [k.tier, k.track, k.deltaGold, k.itemsJson]),
     );
+    // Onarım #6 — etiket kaynağın bayat etiketi değil, verdiği şeyin kendisi:
+    for (const k of yazilan) {
+      expect(k.label).toBe(kademeEtiketi(k.track, k.deltaGold, k.itemsJson as never));
+    }
+    const etiket = (tier: number, track: string) => yazilan.find(k => k.tier === tier && k.track === track)!.label;
+    expect(etiket(2, 'PREMIUM')).toBe('Premium · +250 Gold · 1× ITM_001'); // S3'te "Premium · +250 Gold" (bayat)
+    expect(etiket(45, 'PREMIUM')).toBe('Premium · +600 Gold · 1× ITM_001'); // S3'te "Premium · +600 Gold" (bayat)
+  });
+
+  it('S3b · etiket kalıbı YENİ METİN DEĞİL: canlı S3\'ün tutarlı 72 etiketini harfi harfine üretir, yalnız bayat 28\'i düzeltir', () => {
+    const uyan = S3.kademeler.filter(k => k.label === kademeEtiketi(k.track, k.deltaGold, k.itemsJson as never));
+    const bayat = S3.kademeler.filter(k => k.label !== kademeEtiketi(k.track, k.deltaGold, k.itemsJson as never));
+    expect(uyan).toHaveLength(72);
+    expect(bayat).toHaveLength(28);
+    // Bayat olanların HEPSİ aynı şekilde bayat: eşya eklenmiş, etiket eşyasız kalmış.
+    for (const k of bayat) {
+      expect(k.itemsJson.length).toBeGreaterThan(0);
+      expect(k.label).toBe(kademeEtiketi(k.track, k.deltaGold, []));
+    }
+    // İki eşyalı kalıp (S3 tier 50 PREMIUM) kaynakla birebir — ayraçlar dahil.
+    const t50 = S3.kademeler.find(k => k.tier === 50 && k.track === 'PREMIUM')!;
+    expect(kademeEtiketi(t50.track, t50.deltaGold, t50.itemsJson as never)).toBe(t50.label);
+    expect(t50.label).toBe('Premium · +2000 Gold · 1× ITM_001 + 3× REFINEMENT_BOOST_SCROLL');
   });
 
   it('S4 · Free-first: açılış anahtarsız sezonu KABUL eder; ön kontrol yazmaz', async () => {
