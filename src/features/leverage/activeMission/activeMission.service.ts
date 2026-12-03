@@ -41,6 +41,7 @@ import {
 } from './tp-sl.band';
 import { decideTpSl } from './tp-sl.decision';
 import { sendNotificationEvent, sendNotificationEventBulk } from '../../notification/notification.queue';
+import { fiyatYerel, sembolKisa } from '../../notification/bildirim-bicimi';
 import { consumeUserItemByCode } from '../../user/item/user.item.service';
 import { BulkJobOptions } from 'bullmq';
 import { getPoolByDeploymentSource } from '../../memoryCore/memoryCore.pool-map';
@@ -541,13 +542,15 @@ export const closeActiveMission = async (data: unknown) => {
             err,
           }),
         );
+        // C-notifications-2 (2026-12-03): ham `ETHUSD` + `1646.74` yerine
+        // `ETH` + cihaz dilinde tam rakam (`bildirim-bicimi.ts`).
         void sendNotificationEvent({
           userId: position.userId,
           topic: NotificationTopic.TRADE,
           templateKey: 'trade_position_closed',
           data: {
-            symbol: position.symbol,
-            price: currentPrice!.toFixed(2),
+            symbol: sembolKisa(position.symbol),
+            price: fiyatYerel(currentPrice!),
           },
         });
       }
@@ -563,7 +566,7 @@ export const closeActiveMission = async (data: unknown) => {
           userId: position.userId,
           topic: NotificationTopic.TRADE,
           templateKey: 'mission_failed',
-          data: { symbol: position.symbol, path: 'market' },
+          data: { symbol: sembolKisa(position.symbol), path: 'market' },
         });
       }
 
@@ -583,9 +586,9 @@ export const closeActiveMission = async (data: unknown) => {
           topic: NotificationTopic.TRADE,
           templateKey: isTp ? 'trade_tp_hit' : 'trade_sl_hit',
           data: {
-            symbol: position.symbol,
-            price: currentPrice!.toFixed(2),
-            level: level ? new Decimal(level).toFixed(2) : currentPrice!.toFixed(2),
+            symbol: sembolKisa(position.symbol),
+            price: fiyatYerel(currentPrice!),
+            level: fiyatYerel(level ? new Decimal(level) : currentPrice!),
           },
         });
       }
@@ -1028,8 +1031,8 @@ export const processBulkClose = async (userId: string, positions: ActiveMission[
     topic: NotificationTopic.TRADE,
     templateKey: 'trade_position_closed',
     data: {
-      symbol: item.original.symbol,
-      price: item.updates.closePrice.toFixed(2),
+      symbol: sembolKisa(item.original.symbol),
+      price: fiyatYerel(item.updates.closePrice),
     },
   }));
   void sendNotificationEventBulk(notificationPayloads);

@@ -175,7 +175,9 @@ describe('likidasyon push — kazanan yol fark etmez', () => {
     expect(failedPushesFor(u)).toHaveLength(1);
     expect(failedPushesFor(u)[0][0]).toMatchObject({
       topic: 'TRADE',
-      data: { symbol: 'BTCUSDT', path: 'market' },
+      // C-notifications-2 (2026-12-03): gövdeye ham çift kodu ('BTCUSDT') değil
+      // taban sembol gider ("BTC ağındaki operasyon başarısız oldu").
+      data: { symbol: 'BTC', path: 'market' },
     });
   });
 

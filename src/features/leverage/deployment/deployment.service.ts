@@ -19,6 +19,7 @@ import { ListItemRequest } from '../../../core/types/schema';
 import { ORDER_CURSOR_DEFAULTS, ORDER_SORT_CFG } from './deployment.config';
 import { NotificationTopic, DeploymentSource, DeploymentStatus, MissionMode, MemoryCoreTransactionType } from '@prisma/client';
 import { sendNotificationEvent } from '../../notification/notification.queue';
+import { sembolKisa } from '../../notification/bildirim-bicimi';
 import { Decimal } from '@prisma/client/runtime/library';
 import { addUserItemByCode, consumeUserItemByCode } from '../../user/item/user.item.service';
 import { getPoolByDeploymentSource } from '../../memoryCore/memoryCore.pool-map';
@@ -303,7 +304,8 @@ export const createOrder = async (data: unknown) => {
         topic: NotificationTopic.TRADE,
         templateKey: 'trade_position_opened',
         data: {
-          symbol: position.symbol,
+          // C-notifications-2: `ETHUSD` değil `ETH` (`bildirim-bicimi.ts`).
+          symbol: sembolKisa(position.symbol),
           side: yonKelimesi ?? '',
           powerMultiplier: String(position.powerMultiplier),
         },

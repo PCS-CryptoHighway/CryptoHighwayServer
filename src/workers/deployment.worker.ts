@@ -3,6 +3,7 @@ import { Decimal } from '@prisma/client/runtime/library';
 import { NotificationTopic, Deployment } from '@prisma/client';
 import { PubSubEvent } from '../core/config/redis';
 import { sendNotificationEvent } from '../features/notification/notification.queue';
+import { fiyatYerel, sembolKisa } from '../features/notification/bildirim-bicimi';
 // Bkz. deployment.service.ts — korumasız `getCurrentPrice` bu dosyadan da çıktı.
 import { getQuotedPrice } from '../features/leverage/data-provider/grid-feed.service';
 import {
@@ -355,14 +356,16 @@ export class DeploymentWorker {
         topic: NotificationTopic.TRADE,
         templateKey: 'trade_order_filled',
         data: {
-          symbol: ord.symbol,
+          // C-notifications-2: `ETHUSD` değil `ETH`; fiyat cihaz dilinde tam
+          // rakam (`bildirim-bicimi.ts`) — eskiden `filled.toFixed(2)`.
+          symbol: sembolKisa(ord.symbol),
           // ÇIKIŞ SINIRI 6/7 — bildirim metni. 20.16 (2026-09-06): burada
           // LEGACY kelime basılıyordu (ATTACK → "Long") ve sahadaki kart
           // AYNI emir için "Short" yazıyordu. Gerekçe "kartla tutarlı olmak"tı
           // ama iOS 2026-04-28'den beri kartı `direction`dan yazıyor ⇒ mühür
           // kendi amacının tersini üretiyordu. Tek kaynak: sanitize-side.ts.
           side: yonKelimesi ?? '',
-          price: filled.toFixed(2),
+          price: fiyatYerel(filled),
           path: 'market',
         },
       });

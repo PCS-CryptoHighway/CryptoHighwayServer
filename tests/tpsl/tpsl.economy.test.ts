@@ -241,7 +241,14 @@ describe('T24 — TP/SL kapanışının yan etkileri: itibar YOK, liderlik VAR, 
       expect.objectContaining({
         userId: u,
         templateKey: 'trade_sl_hit',
-        data: expect.objectContaining({ symbol: 'BTCUSDT', price: '95.00', level: '95.00' }),
+        // C-notifications-2 (2026-12-03): eski beklenti ham değerleri çiviliyordu
+        // ('BTCUSDT' · '95.00'). Sembol taban kodu, fiyat cihaz dilinde tam rakam
+        // (yerel haritası; teslimde `renderString` seçer) — `bildirim-bicimi.ts`.
+        data: expect.objectContaining({
+          symbol: 'BTC',
+          price: { 'tr-TR': '95,00', 'en-US': '95.00' },
+          level: { 'tr-TR': '95,00', 'en-US': '95.00' },
+        }),
       }),
     );
   });
