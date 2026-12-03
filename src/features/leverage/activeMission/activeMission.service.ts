@@ -8,7 +8,7 @@ import {
 } from './activeMission.schema';
 import prisma, { TxOnly } from '../../../core/config/db';
 import { validate } from '../../../utils/validate';
-import { depositFunds, withDrawFunds } from '../../memoryCore/memoryCore.service';
+import { cuzdaniKilitle, depositFunds, withDrawFunds } from '../../memoryCore/memoryCore.service';
 import logger from '../../../core/config/logger';
 import { recordActivity } from '../../mission/mission.progress.service';
 import { publisher } from '../../../core/config/redis';
@@ -138,9 +138,13 @@ const kapanisHesabi = (pos: ActiveMission, fiyat: Decimal, sebep: ActiveMissionC
  *
  * KİLİT SIRASI SABİTTİR: pozisyonlar (kimlik sırasıyla) → cüzdan. Hasat bu sırayı, kapanış tersini kullanıyordu;
  * aynı 250 denemenin 87'si veritabanı kilitlenmesiyle oyuncuya 500 döndü.
+ *
+ * Cüzdan da BURADA, satıra yazmadan önce kilitlenir. Sonra kilitlenirse: toplu kapanış satırı CLOSED yazıp cüzdanı
+ * bekler; o an aynı sinyali açan emir cüzdanı tutar ve tek-açık-pozisyon indeksinde bu satırı bekler.
  */
 export const acikPozisyonlariKilitle = async (tx: TxOnly, userId: string, ids: string[]) => {
   await tx.$queryRaw`SELECT 1 FROM "ActiveMission" WHERE "id" IN (${Prisma.join(ids)}) AND "userId" = ${userId} ORDER BY "id" FOR UPDATE`;
+  await cuzdaniKilitle(tx, userId);
   return tx.activeMission.findMany({ where: { id: { in: ids }, userId, status: ActiveMissionStatus.OPEN } });
 };
 

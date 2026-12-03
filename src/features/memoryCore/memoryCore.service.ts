@@ -134,8 +134,12 @@ function p1xIadeTutari(amount: Decimal, baglam: Record<string, unknown>): Decima
   return yuvarlanan;
 }
 
+/** Oyuncunun cüzdanını kilitler: para kararı bu kilitten SONRA okunan satırlardan verilir. */
+export const cuzdaniKilitle = (db: TxOnly, userId: string) =>
+  db.$queryRawUnsafe(`SELECT 1 FROM "MemoryCore" WHERE "userId" = $1 FOR UPDATE`, userId);
+
 async function lockMemoryCoreByUserId(db: TxOnly, userId: string): Promise<MemoryCore> {
-  await db.$queryRawUnsafe(`SELECT 1 FROM "MemoryCore" WHERE "userId" = $1 FOR UPDATE`, userId);
+  await cuzdaniKilitle(db, userId);
   const memoryCore = await db.memoryCore.findUnique({ where: { userId } });
   if (!memoryCore) throw new HttpError(404, `MemoryCore for user: ${userId} is not found`);
   return memoryCore;
