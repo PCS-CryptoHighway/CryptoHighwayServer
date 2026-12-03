@@ -117,7 +117,7 @@ kos "M0" "YESIL" "mutasyonsuz taban: iki süit yeşil" "-"
 # koşamaz, boş vaat süiti koşar; eski karne bunu "TUTTU" sayardı.
 ESKI='const tarih = (d: Date) => d.toISOString();'
 YENI='const tarih = (d: Date): number => d.toISOString();'
-kos "D0" "DERLENMEZ" "KONTROL (dedektör): bir süiti derlenmez kılan mutasyon DERLENMEDİ olarak görülmeli, TUTTU sayılmamalı" "scripts/open-season-4.ts"
+kos "D0" "DERLENMEZ" "KONTROL (dedektör): bir süiti derlenmez kılan mutasyon yarım derleme olarak görülmeli — kanıt sayılmamalı" "$OPEN"
 
 # ════ BOŞ VAAT KAPISI (events.service · season.service) ═══════════════════
 ESKI='e => e.type !== HXP_CARPAN_ETKINLIK_TIPI || hxpEtkinligiDuyurulur(e, hxpBaglami, now),'
@@ -328,10 +328,14 @@ geri_yukle
 trap - EXIT
 echo "─────────────────────────────────────────────────────────────────────" >> "$KARNE"
 {
-  echo "TUTTU     : $(grep -c 'TUTTU' "$KARNE")"
-  echo "KACIRDI   : $(grep -c 'KACIRDI' "$KARNE")"
-  echo "ESLESMEDI : $(grep -c 'ESLESMEDI' "$KARNE")"
-  echo "DERLENMEDI: $(grep -c 'DERLENMEDI' "$KARNE")"
+  # Yalnız SONUÇ satırları sayılır (`bekle=` taşıyanlar): kural metni bir hüküm
+  # kelimesi içerirse (ör. D0'ınki) sayaç şişmesin.
+  sonuclar=$(grep 'bekle=' "$KARNE")
+  echo "TUTTU     : $(printf '%s\n' "$sonuclar" | grep -c 'TUTTU')"
+  echo "KACIRDI   : $(printf '%s\n' "$sonuclar" | grep -c 'KACIRDI')"
+  echo "ESLESMEDI : $(printf '%s\n' "$sonuclar" | grep -c 'ESLESMEDI')"
+  echo "DERLENMEDI: $(printf '%s\n' "$sonuclar" | grep -c 'DERLENMEDI')"
+  echo "SONUÇ SATIRI: $(printf '%s\n' "$sonuclar" | grep -c .)"
   if git -C "$KOK" diff --quiet -- "${HEDEFLER[@]}"; then
     echo "GERİ YÜKLEME: hedef dosyalar commit'le birebir (git diff boş)"
   else
