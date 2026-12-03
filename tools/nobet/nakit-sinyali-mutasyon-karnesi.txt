@@ -1,60 +1,86 @@
 NAKİT SİNYALİ — MUTASYON KARNESİ (2026-12-03)
 Süit: tests/mission/nakit-sinyali.test.ts
 
-✅ M1 · ESKİ KUSUR: nakit, ticaret çevirisinden SONRA aranır → KIRMIZI · Tests:       5 failed, 18 passed, 23 total
+✅ M1 · ESKİ KUSUR: nakit, ticaret çevirisinden SONRA aranır → KIRMIZI · Tests:       6 failed, 22 passed, 28 total
       ✕ 🔴 ilk basış: pozisyon kapanır · para döner · gün mühürlenir · seri sayılır · 1.3
       ✕ 🔴 nakde EMİR/TUR açılmadı: `USDTUSD` hiçbir tabloda yok (2 ms)
       ✕ 🔴 bugün BTC uygulamış oyuncu (gün zaten mühürlü) SATINCA "zaten uyguladın" duyma
       ✕ 🔴 besleme karanlık: pozisyon kapanamaz → "kapatıldı" DENMEZ, gün mühürlenmez; dö
-      ✕ 🔴 gövdesiz istek ve oyuncunun kendi dağılımı (80/20) de öncekiyle aynı (28 ms)
-✅ M2 · nakit payı ölçeklemeye girmez → BTC 100'e büyür → KIRMIZI · Tests:       6 failed, 17 passed, 23 total
+      ✕ 🔴 aynı anda iki basış: "kapatıldı" bir kez denir · para bir kez döner · XP bir k
+      ✕ 🔴 gövdesiz istek ve oyuncunun kendi dağılımı (80/20) de öncekiyle aynı (23 ms)
+✅ M2 · nakit payı ölçeklemeye girmez → BTC 100'e büyür → KIRMIZI · Tests:       6 failed, 22 passed, 28 total
       ✕ 🔴 1.3 gövdesi: yalnız BTC açılır, hedef ÖNCEKİYLE AYNI (4.500) — nakit satırına 
-      ✕ 🔴 ikinci basış oyuncuyu "sapmış" saymaz (6 ms)
-      ✕ 🔴 gövdesiz istek ve oyuncunun kendi dağılımı (80/20) de öncekiyle aynı (21 ms)
+      ✕ 🔴 ikinci basış oyuncuyu "sapmış" saymaz (3 ms)
+      ✕ 🔴 gövdesiz istek ve oyuncunun kendi dağılımı (80/20) de öncekiyle aynı (15 ms)
       ✕ oyuncu her şeyi nakde çekerse "yetersiz bakiye" DENMEZ; emir açılmaz, gün mühürl
-      ✕ 🔴 nakdin öbür yazılışı (CASH, panel dışı yazım) aynı kuraldır (7 ms)
+      ✕ 🔴 nakdin öbür yazılışı (CASH, panel dışı yazım) aynı kuraldır (4 ms)
+      ✕ 🔴 nakdin öbür yazılışı (P1X, panel dışı yazım) aynı kuraldır (4 ms)
+✅ M3 · oyuncu dağılımında nakdin CASH/P1X yazılışı tanınmaz → KIRMIZI · Tests:       2 failed, 26 passed, 28 total
+      ✕ 🔴 nakdin öbür yazılışı (CASH, panel dışı yazım) aynı kuraldır (5 ms)
       ✕ 🔴 nakdin öbür yazılışı (P1X, panel dışı yazım) aynı kuraldır (5 ms)
-✅ M3 · oyuncu dağılımında nakdin CASH/P1X yazılışı tanınmaz → KIRMIZI · Tests:       2 failed, 21 passed, 23 total
-      ✕ 🔴 nakdin öbür yazılışı (CASH, panel dışı yazım) aynı kuraldır (7 ms)
-      ✕ 🔴 nakdin öbür yazılışı (P1X, panel dışı yazım) aynı kuraldır (8 ms)
-✅ M4 · nakit hedefi emir listesinde kalır → KIRMIZI · Tests:       6 failed, 17 passed, 23 total
+✅ M4 · nakit hedefi emir listesinde kalır → KIRMIZI · Tests:       6 failed, 22 passed, 28 total
       ✕ 🔴 1.3 gövdesi: yalnız BTC açılır, hedef ÖNCEKİYLE AYNI (4.500) — nakit satırına 
-      ✕ 🔴 ikinci basış oyuncuyu "sapmış" saymaz (11 ms)
+      ✕ 🔴 ikinci basış oyuncuyu "sapmış" saymaz (16 ms)
+      ✕ 🔴 gövdesiz istek ve oyuncunun kendi dağılımı (80/20) de öncekiyle aynı (28 ms)
+      ✕ oyuncu her şeyi nakde çekerse "yetersiz bakiye" DENMEZ; emir açılmaz, gün mühürl
+      ✕ 🔴 nakdin öbür yazılışı (CASH, panel dışı yazım) aynı kuraldır (23 ms)
+      ✕ 🔴 nakdin öbür yazılışı (P1X, panel dışı yazım) aynı kuraldır (37 ms)
+✅ M5 · besleme karanlıkken 'kapatıldı' denir → KIRMIZI · Tests:       1 failed, 27 passed, 28 total
+      ✕ 🔴 besleme karanlık: pozisyon kapanamaz → "kapatıldı" DENMEZ, gün mühürlenmez; dö
+✅ M6 · boş basışa da 'kapatıldı' denir → KIRMIZI · Tests:       5 failed, 23 passed, 28 total
+      ✕ 🔴 ikinci basış: "zaten uyguladın" — seri/XP artmaz (5 ms)
+      ✕ 🔴 bugün BTC uygulamış oyuncu (gün zaten mühürlü) SATINCA "zaten uyguladın" duyma
+      ✕ 🔴 kapanacak pozisyon yoksa "kapatıldı" DENMEZ, gün mühürlenir (yeni oyuncu · ert
+      ✕ 🔴 pozisyonu ÖNCEDEN kapanmış oyuncuya (Barbell kapat-aç, oturumu açık) "kapatıld
+      ✕ 🔴 aynı anda iki basış: "kapatıldı" bir kez denir · para bir kez döner · XP bir k
+✅ M7 · her basış herkesin turunu kapatır (basış başına boş tur) → KIRMIZI · Tests:       1 failed, 27 passed, 28 total
+      ✕ 🔴 basış başına boş tur AÇILMAZ: yayından beri tur sayısı aynı, tek açık tur (1 m
+✅ M8 · satış günü seriye sayılmaz → KIRMIZI · Tests:       3 failed, 25 passed, 28 total
+      ✕ 🔴 ilk basış: pozisyon kapanır · para döner · gün mühürlenir · seri sayılır · 1.3
+      ✕ 🔴 kapanacak pozisyon yoksa "kapatıldı" DENMEZ, gün mühürlenir (yeni oyuncu · ert
+      ✕ 🔴 aynı anda iki basış: "kapatıldı" bir kez denir · para bir kez döner · XP bir k
+✅ M9 · panelin sembolü listeden düşer (eski liste) → KIRMIZI · Tests:       14 failed, 14 passed, 28 total
+      ✕ 🔴 ilk basış: pozisyon kapanır · para döner · gün mühürlenir · seri sayılır · 1.3
+      ✕ 🔴 nakde EMİR/TUR açılmadı: `USDTUSD` hiçbir tabloda yok (2 ms)
+      ✕ 🔴 bugün BTC uygulamış oyuncu (gün zaten mühürlü) SATINCA "zaten uyguladın" duyma
+      ✕ 🔴 besleme karanlık: pozisyon kapanamaz → "kapatıldı" DENMEZ, gün mühürlenmez; dö
+      ✕ 🔴 aynı anda iki basış: "kapatıldı" bir kez denir · para bir kez döner · XP bir k
+      ✕ 🔴 1.3 gövdesi: yalnız BTC açılır, hedef ÖNCEKİYLE AYNI (4.500) — nakit satırına 
+      ✕ 🔴 ikinci basış oyuncuyu "sapmış" saymaz (9 ms)
       ✕ 🔴 gövdesiz istek ve oyuncunun kendi dağılımı (80/20) de öncekiyle aynı (20 ms)
       ✕ oyuncu her şeyi nakde çekerse "yetersiz bakiye" DENMEZ; emir açılmaz, gün mühürl
-      ✕ 🔴 nakdin öbür yazılışı (CASH, panel dışı yazım) aynı kuraldır (74 ms)
-      ✕ 🔴 nakdin öbür yazılışı (P1X, panel dışı yazım) aynı kuraldır (68 ms)
-✅ M5 · besleme karanlıkken 'kapatıldı' denir → KIRMIZI · Tests:       1 failed, 22 passed, 23 total
-      ✕ 🔴 besleme karanlık: pozisyon kapanamaz → "kapatıldı" DENMEZ, gün mühürlenmez; dö
-✅ M6 · boş basışa da 'kapatıldı' denir → KIRMIZI · Tests:       3 failed, 20 passed, 23 total
-      ✕ 🔴 ikinci basış: "zaten uyguladın" — seri/XP artmaz (9 ms)
-      ✕ 🔴 bugün BTC uygulamış oyuncu (gün zaten mühürlü) SATINCA "zaten uyguladın" duyma
-      ✕ 🔴 kapanacak pozisyon yoksa "kapatıldı" DENMEZ, gün mühürlenir (yeni oyuncu · ert
-✅ M7 · her basış herkesin turunu kapatır (basış başına boş tur) → KIRMIZI · Tests:       1 failed, 22 passed, 23 total
-      ✕ 🔴 basış başına boş tur AÇILMAZ: yayından beri tur sayısı aynı, tek açık tur (1 m
-✅ M8 · satış günü seriye sayılmaz → KIRMIZI · Tests:       2 failed, 21 passed, 23 total
-      ✕ 🔴 ilk basış: pozisyon kapanır · para döner · gün mühürlenir · seri sayılır · 1.3
-      ✕ 🔴 kapanacak pozisyon yoksa "kapatıldı" DENMEZ, gün mühürlenir (yeni oyuncu · ert
-✅ M9 · panelin sembolü listeden düşer (eski liste) → KIRMIZI · Tests:       12 failed, 11 passed, 23 total
-      ✕ 🔴 ilk basış: pozisyon kapanır · para döner · gün mühürlenir · seri sayılır · 1.3
-      ✕ 🔴 nakde EMİR/TUR açılmadı: `USDTUSD` hiçbir tabloda yok (1 ms)
-      ✕ 🔴 bugün BTC uygulamış oyuncu (gün zaten mühürlü) SATINCA "zaten uyguladın" duyma
-      ✕ 🔴 besleme karanlık: pozisyon kapanamaz → "kapatıldı" DENMEZ, gün mühürlenmez; dö
-      ✕ 🔴 1.3 gövdesi: yalnız BTC açılır, hedef ÖNCEKİYLE AYNI (4.500) — nakit satırına 
-      ✕ 🔴 ikinci basış oyuncuyu "sapmış" saymaz (11 ms)
-      ✕ 🔴 gövdesiz istek ve oyuncunun kendi dağılımı (80/20) de öncekiyle aynı (25 ms)
-      ✕ oyuncu her şeyi nakde çekerse "yetersiz bakiye" DENMEZ; emir açılmaz, gün mühürl
-      ✕ 🔴 nakdin öbür yazılışı (CASH, panel dışı yazım) aynı kuraldır (13 ms)
-      ✕ 🔴 nakdin öbür yazılışı (P1X, panel dışı yazım) aynı kuraldır (8 ms)
+      ✕ 🔴 nakdin öbür yazılışı (CASH, panel dışı yazım) aynı kuraldır (8 ms)
+      ✕ 🔴 nakdin öbür yazılışı (P1X, panel dışı yazım) aynı kuraldır (5 ms)
       ✕ 🔴 satış günü boş yön/uyarı/gerekçe ile yayınlanır (panel boş alanı null yollar) 
+      ✕ 🔴 satıştan sonraki gün yön seçilmeden ALIM: iki düğme de sebebi Türkçe söyler, h
       ✕ 🔴 site kartı: satış günü "100% CASH", formda kalan eski yön basılmaz; karma sepe
-✅ M10 · tur kimliği değişir → canlıdaki açık tur kopar → KIRMIZI · Tests:       4 failed, 19 passed, 23 total
+✅ M10 · tur kimliği değişir → canlıdaki açık tur kopar → KIRMIZI · Tests:       4 failed, 24 passed, 28 total
       ✕ 🔴 LONG · sepet [{"symbol":"BTC","percentage":100}] → kimlik sabit (3 ms)
-      ✕ 🔴 SHORT · sepet [{"symbol":"BTCUSD","percentage":100}] → kimlik sabit
+      ✕ 🔴 SHORT · sepet [{"symbol":"BTCUSD","percentage":100}] → kimlik sabit (1 ms)
       ✕ 🔴 SHORT · sepet [{"symbol":"BTC","percentage":50},{"symbol":"ETH","percentage":3
       ✕ 🔴 canlıdaki gibi AÇIK duran tur kopmaz: aynı sinyal aynı turu bulur, yeni tur aç
-✅ M11 · satış günü boş yönle yayınlanamaz → KIRMIZI · Tests:       1 failed, 22 passed, 23 total
+✅ M11 · satış günü boş yönle yayınlanamaz → KIRMIZI · Tests:       2 failed, 26 passed, 28 total
       ✕ 🔴 satış günü boş yön/uyarı/gerekçe ile yayınlanır (panel boş alanı null yollar) 
-✅ M12 · site '100% CASH'in üstüne dünkü yönü basar → KIRMIZI · Tests:       1 failed, 22 passed, 23 total
+      ✕ 🔴 satıştan sonraki gün yön seçilmeden ALIM: iki düğme de sebebi Türkçe söyler, h
+✅ M12 · site '100% CASH'in üstüne dünkü yönü basar → KIRMIZI · Tests:       1 failed, 27 passed, 28 total
       ✕ 🔴 site kartı: satış günü "100% CASH", formda kalan eski yön basılmaz; karma sepe
-✅ K · yalnız yorum değişir → YEŞİL · Tests:       23 passed, 23 total
+✅ M13 · ESKİ KUSUR: satış günü basan oyuncu 'yeni sinyal' listesinden düşer → KIRMIZI · Tests:       2 failed, 26 passed, 28 total
+      ✕ 🔴 her gün basan oyuncu (BTC · sat · sat · sat · ETH · BTC) ilk günden sonraki 5 
+      ✕ 🔴 iki düğmenin kitlesi aynı: 40 gündür nakitte bekleyen ✓ · mühürden önceki açık
+✅ M14 · bir haftadan uzun nakitte bekleyen listeden düşer → KIRMIZI · Tests:       1 failed, 27 passed, 28 total
+      ✕ 🔴 iki düğmenin kitlesi aynı: 40 gündür nakitte bekleyen ✓ · mühürden önceki açık
+✅ M15 · mühür alanından önce basmış, pozisyonu duran oyuncu listeden düşer → KIRMIZI · Tests:       1 failed, 27 passed, 28 total
+      ✕ 🔴 iki düğmenin kitlesi aynı: 40 gündür nakitte bekleyen ✓ · mühürden önceki açık
+✅ M16 · 'güncelle' düğmesi eski listeye (yalnız açık oturum) döner → KIRMIZI · Tests:       1 failed, 27 passed, 28 total
+      ✕ 🔴 iki düğmenin kitlesi aynı: 40 gündür nakitte bekleyen ✓ · mühürden önceki açık
+✅ M17 · İngilizce oyuncu satış günü Türkçe cümle görür → KIRMIZI · Tests:       2 failed, 26 passed, 28 total
+      ✕ 🔴 ilk basış: pozisyon kapanır · para döner · gün mühürlenir · seri sayılır · 1.3
+      ✕ 🔴 bugün BTC uygulamış oyuncu (gün zaten mühürlü) SATINCA "zaten uyguladın" duyma
+✅ M18 · ESKİ KUSUR: açık oturum tek başına 'kapatıldı' dedirtir → KIRMIZI · Tests:       2 failed, 26 passed, 28 total
+      ✕ 🔴 pozisyonu ÖNCEDEN kapanmış oyuncuya (Barbell kapat-aç, oturumu açık) "kapatıld
+      ✕ 🔴 aynı anda iki basış: "kapatıldı" bir kez denir · para bir kez döner · XP bir k
+✅ M19 · aynı anda iki basışta XP iki kez yazılır → KIRMIZI · Tests:       1 failed, 27 passed, 28 total
+      ✕ 🔴 aynı anda iki basış: "kapatıldı" bir kez denir · para bir kez döner · XP bir k
+✅ M20 · yönsüz alımın sebebi panelde okunmaz ('received null') → KIRMIZI · Tests:       1 failed, 27 passed, 28 total
+      ✕ 🔴 satıştan sonraki gün yön seçilmeden ALIM: iki düğme de sebebi Türkçe söyler, h
+✅ K · yalnız yorum değişir → YEŞİL · Tests:       28 passed, 28 total

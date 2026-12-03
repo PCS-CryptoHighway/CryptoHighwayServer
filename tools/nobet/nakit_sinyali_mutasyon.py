@@ -28,6 +28,14 @@ SERVIS = "src/features/mission/mission.service.ts"
 DOGRULA = "src/features/mission/intel-panel.dogrula.ts"
 SITE = "src/features/app/gunun-sinyali.ts"
 
+# `updateCurrentSignal`in alıcı satırı (aynı satır `createSignal`de de var; çapa şablon adıyla tekilleşir).
+GUNCELLE_ALICILARI = """    const takipciler = await sinyalTakipcileri();
+    if (takipciler.length > 0) {
+      const payloads = takipciler.map(oyuncu => ({
+        userId: oyuncu.id,
+        topic: NotificationTopic.SIGNAL,
+        templateKey: 'signal_updated',"""
+
 # (ad, dosya, eski, yeni, bozulan kural)
 MUTASYONLAR = [
     ("M1", TUR,
@@ -47,12 +55,11 @@ MUTASYONLAR = [
      "nakit hedefi emir listesinde kalır"),
     ("M5", SERVIS, "if (kapanmayan > 0) {", "if (kapanmayan > 1e9) {",
      "besleme karanlıkken 'kapatıldı' denir"),
-    ("M6", SERVIS, "const satildi = kapananlar.length > 0 || existingOpenSession !== null;",
-     "const satildi = kapananlar.length >= 0 || existingOpenSession !== null;",
+    ("M6", SERVIS, "const satildi = kapananlar.length > 0;", "const satildi = kapananlar.length >= 0;",
      "boş basışa da 'kapatıldı' denir"),
     ("M7", SERVIS, "if (cycle.assets.length > 0) await closeCycle(cycle.id);", "await closeCycle(cycle.id);",
      "her basış herkesin turunu kapatır (basış başına boş tur)"),
-    ("M8", SERVIS, "if (satildi || muhur === 'MUHURLENDI') sinyaliSeriyeSay(userId);", "",
+    ("M8", SERVIS, "if (muhur === 'MUHURLENDI') sinyaliSeriyeSay(userId);", "",
      "satış günü seriye sayılmaz"),
     ("M9", NAKIT, "new Set([NAKIT_SEMBOLU, 'CASH', 'P1X'])", "new Set(['CASH', 'P1X'])",
      "panelin sembolü listeden düşer (eski liste)"),
@@ -62,6 +69,29 @@ MUTASYONLAR = [
      "satış günü boş yönle yayınlanamaz"),
     ("M12", SITE, "satisSinyaliMi(s.varliklar) ? null : s.yon", "s.yon",
      "site '100% CASH'in üstüne dünkü yönü basar"),
+    ("M13", SERVIS, "        { missionProgress: { lastSignalSealDate: { not: null } } },\n", "",
+     "ESKİ KUSUR: satış günü basan oyuncu 'yeni sinyal' listesinden düşer"),
+    ("M14", SERVIS, "lastSignalSealDate: { not: null }",
+     "lastSignalSealDate: { gte: new Date(Date.now() - 7 * 86_400_000) }",
+     "bir haftadan uzun nakitte bekleyen listeden düşer"),
+    ("M15", SERVIS, "        { userMissionSessions: { some: { status: 'OPEN' } } },\n", "",
+     "mühür alanından önce basmış, pozisyonu duran oyuncu listeden düşer"),
+    ("M16", SERVIS, GUNCELLE_ALICILARI,
+     GUNCELLE_ALICILARI.replace("await sinyalTakipcileri()", "(await prisma.userMissionSession.findMany({ where: "
+                                "{ status: 'OPEN' }, select: { userId: true } })).map(o => ({ id: o.userId }))"),
+     "'güncelle' düğmesi eski listeye (yalnız açık oturum) döner"),
+    ("M17", SERVIS, "message: 'All signal positions have been closed.',",
+     "message: 'Tüm sinyal pozisyonları kapatıldı.',",
+     "İngilizce oyuncu satış günü Türkçe cümle görür"),
+    ("M18", SERVIS, "const satildi = kapananlar.length > 0;",
+     "const satildi = kapananlar.length > 0 || existingOpenSession !== null;",
+     "ESKİ KUSUR: açık oturum tek başına 'kapatıldı' dedirtir"),
+    ("M19", SERVIS, "if (muhur === 'MUHURLENDI') sinyaliSeriyeSay(userId);",
+     "if (kapananlar.length > 0 || muhur === 'MUHURLENDI') sinyaliSeriyeSay(userId);",
+     "aynı anda iki basışta XP iki kez yazılır"),
+    ("M20", DOGRULA, "else hatalar.push('truePositionLabel: yön seçilmedi",
+     "else void String('truePositionLabel: yön seçilmedi",
+     "yönsüz alımın sebebi panelde okunmaz ('received null')"),
 ]
 KONTROL = ("K", TUR, "const toInteger = (num: number) => Math.floor(num);",
            "const toInteger = (num: number) => Math.floor(num); // kontrol: yalnız yorum", "yalnız yorum değişir")

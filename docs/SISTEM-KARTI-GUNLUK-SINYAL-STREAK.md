@@ -21,8 +21,9 @@
 
 **Yazım (Reader, her gün):** Sinyal Paneli `/admin/intel/panel` → "Yeni sinyal yayınla" →
 `src/features/mission/mission.service.ts#createSignal` (yeni satır, yeni `createdAt`) → tur
-kurulur `src/features/mission/mission.cycle.service.ts#ensureSignalCycleForSignal` → açık
-oturumlara bildirim + `signal:update` yayını. "Mevcut sinyali güncelle" =
+kurulur `src/features/mission/mission.cycle.service.ts#ensureSignalCycleForSignal` → takip eden
+oyunculara bildirim (`src/features/mission/mission.service.ts#sinyalTakipcileri`: açık oturum YA DA en az
+bir günlük mühür — satıp nakitte bekleyen de duyar) + `signal:update` yayını. "Mevcut sinyali güncelle" =
 `src/features/mission/mission.service.ts#updateCurrentSignal` — yayın tarihini DEĞİŞTİRMEZ.
 Panel tazeliği yayın anından okur ve bugün yazılmadıysa uyarır
 (`src/features/mission/intel-panel.html.ts#panelHtml`).
@@ -64,10 +65,11 @@ devri advisory lock ile tek açık tur garantili.
 
 **Satış günü ve nakit (2026-12-03):** panel nakdi `USDT` yazar (1.3 ekranı yalnız bunu "CASH" çizer). Nakit HAM
 sembolden, tek yerden tanınır: `src/features/mission/sinyal-nakit.ts#nakitMi`. Sepette coin yoksa (panel "Hepsini
-sat") oyuncunun Uygula basışı sinyal pozisyonlarını kapatır (`SOLD_ALL`), günü mühürler, seriye sayar; kapanacak
-bir şey yoksa basış günün mührüdür (`src/features/mission/mission.service.ts#muhurCevabi`). Fiyat beslemesi
+sat") oyuncunun Uygula basışı sinyal pozisyonlarını kapatır (`SOLD_ALL`, "All signal positions have been closed."),
+günü mühürler, seriye sayar. O basış pozisyon kapatmadıysa günün mührüdür
+(`src/features/mission/mission.service.ts#muhurCevabi`) — açık oturum tek başına satış sayılmaz. Fiyat beslemesi
 karanlıkken pozisyon kapanmaz → 503, gün mühürlenmez. Karma sepette (BTC 50 + USDT 50) nakde emir açılmaz, payı
-bakiyede kalır.
+bakiyede kalır. Yön yalnız satış günü boş kalabilir; yönsüz alımı panel Türkçe sebeple reddeder.
 
 **iOS 1.3:** `action` serbest metin; tanımadığı eylemi (DAILY_SEALED) sunucu mesajıyla sade kutuda
 gösterir. Mesajlar Reader onaylı: "Today's signal applied. Your positions already follow it — day
@@ -149,6 +151,11 @@ tören onayı `src/features/mission/mission.progress.service.ts#ackStreakCeremon
 10. **Karma sepette nakit payı — Reader kararı.** Bugün pay bakiyede kalır (BTC 50 + USDT 50 → kullanılabilirin
    yarısı BTC). Kalan coinlere dağıtılsın denirse oyuncu iki kat BTC taşır. 2026-12-03 düzeltmesi tutarı
    DEĞİŞTİRMEDİ (önce 4.500 → sonra 4.500).
+11. **Bayat ekrandan basış pozisyonu kapatır, yenisini açamaz** (eski kusur, ayrı kalem; iki sürümde de ölçüldü).
+   1.3 sinyali 24 saat bellekte tutar ve dağılımı ekrandaki sepetle yollar. Sinyal değiştiyse Uygula önce eski
+   pozisyonları kapatır, dağılımı (`src/features/mission/mission.cycle.service.ts#uygulaOyuncuDagitimi`) SONRA
+   denetler → 400 `ALLOCATION_SYMBOL_UNKNOWN`; ekranı yenileyip basan oyuncu "sinyallerin dışında" işareti yer.
+   Çözüm: dağılım, pozisyonlar kapanmadan önce denetlenir.
 
 ## 5 · KAYNAK HARİTASI (bu kartın dayandıkları)
 
