@@ -131,6 +131,11 @@ tören onayı `src/features/mission/mission.progress.service.ts#ackStreakCeremon
    ~1.000 P1X (o gün sinyal pozisyonu ilk zincirden 14 dk ÖNCE açılmış); 2026-08-22 → 12-01 arası uygun
    kayıp 0. Telafi betiği `scripts/telafi-seri-odulu.ts` kuru koşu varsayılan; ödeme prod yazımıdır →
    Reader'ın evet'iyle.
+   ⚠ Bu sayım KESİN DEĞİL (onarım 2026-12-03): "o gün misafirdi"yi gün sınırıyla kesiyordu; aynı gün
+   önce misafirken oynayıp sonra bağlanan oyuncu "uygun" görünüyordu. İki betik artık TEK kuraldan okur:
+   `src/features/mission/seri-odulu-gun-kurali.ts#seriGunuUygunlugu` — misafirlik o günün ilk zincir
+   anına göre (`src/features/mission/seri-odulu-gun-kurali.ts#ilkZincirAni`: sıralama satırının doğuşu
+   ile en iyi zincirin anından küçüğü). Kesin sayı, bu kuralla deploy sonrası kuru koşudan gelir.
 
 ## 5 · KAYNAK HARİTASI (bu kartın dayandıkları)
 

@@ -12,8 +12,11 @@
  *     LFA soketinde sıralama işi ile recordActivity('EXECUTE') aynı (bayraksız) dalda.
  *   · o gün ÖDENMEMİŞ    = `streak-daily:<user>:<gün>` satırı yok
  *   · daha önce TELAFİ EDİLMEMİŞ = `streak-daily-telafi:<user>:<gün>` satırı yok
- *   · o gün UYGUN        = `isDailyStreakRewardEligible` (tek kaynak) + bot değil +
- *     o gün bağlıydı (linkedAt o günden sonra değil) + MemoryCore var
+ *   · o gün UYGUN        = `seriGunuUygunlugu` (TEK kural, sayımla ortak:
+ *     src/features/mission/seri-odulu-gun-kurali.ts) + MemoryCore var. Kural: bot
+ *     değil + ödül predikatı (`isRewardEligible`) + o günün İLK ZİNCİRİNDE bağlıydı
+ *     (zincir anı > linkedAt; gün sınırı DEĞİL — aynı gün önce oynayıp sonra
+ *     bağlanan o gün misafirdi, önce bağlanıp sonra oynayan değildi).
  *   · TUTAR              = o günkü seri × 1000; o günkü seri = currentStreak −
  *     (lastActiveDate − gün), yalnız seri o günden bugüne kırılmadıysa (≥ 1).
  *     Belirsizse ÖDENMEZ — tutar UYDURULMAZ; sayılır ve basılır.
@@ -35,23 +38,17 @@
 import { Prisma } from '@prisma/client';
 import prisma from '../src/core/config/db';
 import { applyMutationTx } from '../src/features/memoryCore/economy.service';
+import { computeDailyStreakP1xReward } from '../src/features/mission/mission.progress.service';
 import {
-  computeDailyStreakP1xReward,
-  isDailyStreakRewardEligible,
-} from '../src/features/mission/mission.progress.service';
+  ilkZincirAni,
+  seriGunuUygunlugu,
+  type SeriGunuSebebi,
+} from '../src/features/mission/seri-odulu-gun-kurali';
 
 const GUN_MS = 86_400_000;
 export const VARSAYILAN_BAS = '2026-12-02';
 
-export type AtlamaSebebi =
-  | 'odenmis'
-  | 'telafi-edilmis'
-  | 'kullanici-yok'
-  | 'bot'
-  | 'uygun-degil'
-  | 'o-gun-misafirdi'
-  | 'memorycore-yok'
-  | 'tutar-belirsiz';
+export type AtlamaSebebi = SeriGunuSebebi | 'odenmis' | 'telafi-edilmis' | 'memorycore-yok' | 'tutar-belirsiz';
 
 export interface TelafiAdayi {
   userId: string;
@@ -89,27 +86,6 @@ export function oGunkuSeri(
   return seri >= 1 ? seri : null;
 }
 
-/** O gün ödüle uygun muydu — `null` = uygun, aksi atlama sebebi. */
-export function oGunUygunlugu(
-  kullanici: { id: string; isBot: boolean; isGuest: boolean; linkedAt: Date | null; isVerified: boolean } | undefined,
-  gun: Date,
-): AtlamaSebebi | null {
-  if (!kullanici) return 'kullanici-yok';
-  if (kullanici.isBot || kullanici.id.startsWith('bot_')) return 'bot';
-  if (
-    !isDailyStreakRewardEligible({
-      isGuest: kullanici.isGuest,
-      linkedAt: kullanici.linkedAt,
-      isVerified: kullanici.isVerified,
-    })
-  ) {
-    return 'uygun-degil';
-  }
-  // Bugün bağlı ama o gün misafirdi: ödeme hattı o gün de ödemezdi.
-  if (kullanici.linkedAt && kullanici.linkedAt.getTime() >= gun.getTime() + GUN_MS) return 'o-gun-misafirdi';
-  return null;
-}
-
 async function dilimle<T, R>(liste: T[], boy: number, is: (dilim: T[]) => Promise<R[]>): Promise<R[]> {
   const sonuc: R[] = [];
   for (let i = 0; i < liste.length; i += boy) sonuc.push(...(await is(liste.slice(i, i + boy))));
@@ -129,7 +105,8 @@ export async function telafiPlaniCikar(opts: { bas: Date; bit: Date }): Promise<
       await tx.$executeRawUnsafe('SET TRANSACTION READ ONLY');
       const zincirliGunler = await tx.lfaLeaderboard.findMany({
         where: { periodType: 'DAILY', periodStart: { gte: bas, lt: bit }, playCount: { gte: 1 } },
-        select: { userId: true, periodStart: true },
+        // createdAt + bestScoredAt: o günün ilk zincir anı (`ilkZincirAni`) bu ikisinden okunur.
+        select: { userId: true, periodStart: true, createdAt: true, bestScoredAt: true },
         orderBy: [{ periodStart: 'asc' }, { userId: 'asc' }],
       });
       const kimlikler = [...new Set(zincirliGunler.map(z => z.userId))];
@@ -174,7 +151,7 @@ export async function telafiPlaniCikar(opts: { bas: Date; bit: Date }): Promise<
     const atla = (sebep: AtlamaSebebi) => atlananlar.push({ userId: z.userId, gun: g, sebep });
     if (mevcutAnahtarlar.has(asilAnahtar(z.userId, g))) { atla('odenmis'); continue; }
     if (mevcutAnahtarlar.has(telafiAnahtari(z.userId, g))) { atla('telafi-edilmis'); continue; }
-    const uygunluk = oGunUygunlugu(kullanicilar.get(z.userId), gun);
+    const uygunluk = seriGunuUygunlugu(kullanicilar.get(z.userId), ilkZincirAni(z));
     if (uygunluk) { atla(uygunluk); continue; }
     if (!cekirdekli.has(z.userId)) { atla('memorycore-yok'); continue; }
     const seri = oGunkuSeri(ilerlemeler.get(z.userId), gun);

@@ -7,6 +7,9 @@ Soru: iki yeni nöbet ısırıyor mu?
      replay ödemez ve "+N" demez)
   · tests/scripts/telafi-seri-odulu.test.ts
     (telafi betiği: kuru koşu varsayılan · aday ölçütü · o günkü seri · idempotent)
+  · tests/mission/seri-odulu-gun-kurali.test.ts   (onarım 2026-12-03)
+    ("o gün ödenir miydi" TEK kuralı: misafirlik ilk zincir anına göre · iki betik
+     aynı kuraldan okur · eksik alan bağırır)
 Her mutasyon bir kuralın BİR parçasını bozar ve en az bir iddiayı KIRMALIDIR.
 KONTROL (yalnız yorum değişir) YEŞİL kalmalıdır.
 
@@ -21,6 +24,11 @@ Kurallar → kıran mutasyonlar (her kural ≥2):
   RT2 o gün uygun olmayana ödenmez (T2)                               T3 · T4
   RT3 tutar O GÜNKÜ seriden; belirsizse ödenmez (T3)                  T5 · T6
   RT4 ödenmiş gün ve telafi edilmiş gün yeniden ödenmez (T2 T5)       T7 · T8
+  ── onarım S-seri (2026-12-03) · tek kural src/features/mission/seri-odulu-gun-kurali.ts ──
+  RT5 aynı gün önce oynayıp SONRA bağlanan o gün misafirdi (T2: M Q E)  T4 · T9 · T11 · T12
+  RT6 aynı gün önce bağlanıp SONRA oynayan ödenir (T2: S)              T10 · T13
+  RT7 sayım betiği kuralı dist'ten okur, kopyalamaz, alanı seçer (Z4)   J1 · J2 · J3
+  RT8 kural tek ödül predikatına bağlı (Z3) + eksik alan bağırır (Z1)  U1 · U4 · U2 · U3
 
 ⚠ DERLENMEYEN MUTASYON KANIT DEĞİLDİR: "Tests:" satırı yoksa, "0 total" ise ya da
 "Test suite failed to run" görülürse sonuç DERLENMEDİ yazılır, KIRMIZI sayılmaz.
@@ -48,6 +56,9 @@ SERVIS = "src/features/mission/mission.progress.service.ts"
 SUIT = "tests/mission/seri-odulu-ilk-yurutme.test.ts"
 TELAFI = "scripts/telafi-seri-odulu.ts"
 SUIT_T = "tests/scripts/telafi-seri-odulu.test.ts"
+KURAL_DOSYA = "src/features/mission/seri-odulu-gun-kurali.ts"
+SAYIM = "tools/prod-yaz/seri-odulu-kayip-oku.js"
+SUIT_K = "tests/mission/seri-odulu-gun-kurali.test.ts"
 
 ESKI_DOSYA = object()  # M3: dosyanın tamamı taban commit'teki hâline döner
 
@@ -130,13 +141,13 @@ MUTASYONLAR = [
      "const uygula = !argv.includes('--kuru');",
      "RT1 kapı ters kurulur: yazmamak için bayrak gerekir"),
     # ── RT2 · telafi: o gün uygun olmayana ödenmez ───────────────────────────
-    ("T3", TELAFI, SUIT_T, "const uygunluk = oGunUygunlugu(kullanicilar.get(z.userId), gun);",
+    ("T3", TELAFI, SUIT_T, "const uygunluk = seriGunuUygunlugu(kullanicilar.get(z.userId), ilkZincirAni(z));",
      "const uygunluk = null as AtlamaSebebi | null;",
      "RT2 uygunluk süzgeci sökülür: misafir/bot/sonradan bağlanan da ödenir"),
-    ("T4", TELAFI, SUIT_T,
-     "if (kullanici.linkedAt && kullanici.linkedAt.getTime() >= gun.getTime() + GUN_MS) return 'o-gun-misafirdi';",
+    ("T4", KURAL_DOSYA, SUIT_T,
+     "if (kullanici.linkedAt && zincirAni.getTime() <= kullanici.linkedAt.getTime()) return 'o-gun-misafirdi';",
      "",
-     "RT2 'o gün misafirdi' sökülür: bağlanmadan önceki günlere de ödenir"),
+     "RT2+RT5 'o gün misafirdi' sökülür: bağlanmadan önceki zincirlere de ödenir"),
     # ── RT3 · telafi: tutar o günkü seriden ──────────────────────────────────
     ("T5", TELAFI, SUIT_T, "const seri = oGunkuSeri(ilerlemeler.get(z.userId), gun);",
      "const seri = ilerlemeler.get(z.userId)?.currentStreak ?? null;",
@@ -151,6 +162,53 @@ MUTASYONLAR = [
      "export const telafiAnahtari = (userId: string, gun: string): string => `streak-daily-telafi:${userId}:${gun}`;",
      "export const telafiAnahtari = (userId: string, gun: string): string => `streak-daily-telafi:${userId}`;",
      "RT4 telafi anahtarı günü kaybeder: ikinci gün replay sayılır, ödenmez"),
+    # ── RT5 · aynı gün önce oynayıp sonra bağlanan o gün misafirdi ───────────
+    ("T9", TELAFI, SUIT_T, "seriGunuUygunlugu(kullanicilar.get(z.userId), ilkZincirAni(z))",
+     "seriGunuUygunlugu(kullanicilar.get(z.userId), new Date(gun.getTime() + GUN_MS))",
+     "RT5 ESKİ KURAL geri gelir: misafirlik gün sonuna göre (aynı gün sonra bağlanan ödenir)"),
+    ("T11", KURAL_DOSYA, SUIT_T,
+     "  return satir.bestScoredAt && satir.bestScoredAt.getTime() < satir.createdAt.getTime()\n"
+     "    ? satir.bestScoredAt\n"
+     "    : satir.createdAt;",
+     "  return satir.createdAt;",
+     "RT5 zincir anı yalnız satırın doğuşu: kuyruk gecikmesinde bağlanan misafir ödenir"),
+    ("T12", KURAL_DOSYA, SUIT_T,
+     "zincirAni.getTime() <= kullanici.linkedAt.getTime()",
+     "zincirAni.getTime() < kullanici.linkedAt.getTime()",
+     "RT5 eşitlik ödenir: belirsiz an 'bağlıydı' sayılır"),
+    # ── RT6 · aynı gün önce bağlanıp sonra oynayan ödenir ────────────────────
+    ("T10", TELAFI, SUIT_T, "seriGunuUygunlugu(kullanicilar.get(z.userId), ilkZincirAni(z))",
+     "seriGunuUygunlugu(kullanicilar.get(z.userId), gun)",
+     "RT6 misafirlik gün BAŞINA göre: aynı gün önce bağlanıp sonra oynayanın hakkı kesilir"),
+    ("T13", KURAL_DOSYA, SUIT_T,
+     "zincirAni.getTime() <= kullanici.linkedAt.getTime()",
+     "zincirAni.getTime() <= kullanici.linkedAt.getTime() + 86_400_000",
+     "RT6 ihtiyat payı bir gün: bağlandığı günün sonraki zinciri de ödenmez"),
+    # ── RT7 · sayım betiği kuralı dist'ten okur, kopyalamaz, alanı seçer ─────
+    ("J1", SAYIM, SUIT_K,
+     "    const sebep = seriGunuUygunlugu(kullanicilar.get(r.userId), zincirAni);",
+     "    const u0 = kullanicilar.get(r.userId);\n"
+     "    const sebep = !u0 ? 'kullanici-yok' : u0.isGuest ? 'misafir' :\n"
+     "      (u0.linkedAt != null && u0.linkedAt.getTime() >= gun.getTime() + GUN) ? 'o-gun-misafirdi' : null;",
+     "RT7 sayım kendi kopyasına döner (eski gün-sonu kuralı)"),
+    ("J2", SAYIM, SUIT_K,
+     "    select: { userId: true, periodStart: true, createdAt: true, bestScoredAt: true },",
+     "    select: { userId: true, periodStart: true, createdAt: true },",
+     "RT7 sayım bestScoredAt'i seçmez: zincir anı sessizce satırın doğuşuna kayar"),
+    ("J3", SAYIM, SUIT_K,
+     "dist/features/mission/seri-odulu-gun-kurali')",
+     "dist/features/mission/seri-odulu-kurali')",
+     "RT7 sayımın require yolu kayar: kaynağı olmayan bir modüle bakar"),
+    # ── RT8 · kural tek ödül predikatına bağlı + eksik alan bağırır ──────────
+    ("U1", KURAL_DOSYA, SUIT_K, "isVerified: kullanici.isVerified,", "isVerified: true,",
+     "RT8 predikata doğrulanmışlık gitmez: bağlı-doğrulanmamış 'uygun' sayılır"),
+    ("U4", KURAL_DOSYA, SUIT_K, "isGuest: kullanici.isGuest,", "isGuest: false,",
+     "RT8 predikata misafirlik gitmez: misafir 'uygun' sayılır"),
+    ("U2", KURAL_DOSYA, SUIT_K, "  alanVar(satir, ['createdAt', 'bestScoredAt'], 'ilkZincirAni');\n", "",
+     "RT8 zincir satırının alan denetimi sökülür: eksik bestScoredAt sessiz geçer"),
+    ("U3", KURAL_DOSYA, SUIT_K,
+     "  alanVar(kullanici, ['id', 'isBot', 'isGuest', 'linkedAt', 'isVerified'], 'seriGunuUygunlugu');\n", "",
+     "RT8 kullanıcının alan denetimi sökülür: eksik isBot sessiz geçer"),
 ]
 
 KONTROLLER = [
@@ -158,6 +216,10 @@ KONTROLLER = [
      "const DAY_MS = 86_400_000; // kontrol: yalnız yorum"),
     ("K2", TELAFI, SUIT_T, "const GUN_MS = 86_400_000;",
      "const GUN_MS = 86_400_000; // kontrol: yalnız yorum"),
+    ("K3", KURAL_DOSYA, SUIT_K, "export type SeriGunuSebebi =",
+     "// kontrol: yalnız yorum\nexport type SeriGunuSebebi ="),
+    ("K4", SAYIM, SUIT_K, "const GUN = 86_400_000;",
+     "const GUN = 86_400_000; // kontrol: yalnız yorum"),
 ]
 
 
@@ -182,7 +244,7 @@ def uygula(hedef: str, eski, yeni) -> str:
 def main(secili: list[str]) -> int:
     karne: list[str] = [
         "GÜNLÜK SERİ P1X'İ — MUTASYON KARNESİ (2026-12-03, kol S-seri)",
-        f"Süitler: {SUIT} · {SUIT_T}",
+        f"Süitler: {SUIT} · {SUIT_T} · {SUIT_K}",
         "",
     ]
     kirilan = toplam = 0

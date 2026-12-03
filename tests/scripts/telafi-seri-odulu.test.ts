@@ -6,6 +6,10 @@
  *  T1 KURU KOŞU varsayılan: `--uygula` yoksa TEK satır yazılmaz, bakiye oynamaz.
  *  T2 Aday ölçütü: o gün zincir var + asıl ödül yok + telafi yok + o gün uygun +
  *     MemoryCore var + tutar belirli. Her atlama SEBEBİYLE sayılır.
+ *     Misafirlik o günün İLK ZİNCİR ANINA göre (onarım 2026-12-03 — eski kural
+ *     gün sınırıydı): aynı gün önce oynayıp sonra bağlanan (M) · kuyruk
+ *     gecikmesi aralığında bağlanan (Q) · zincirle aynı anda bağlanan (E) o gün
+ *     misafirdi → ödenmez; aynı gün önce bağlanıp sonra oynayan (S) ödenir.
  *  T3 Tutar = O GÜNKÜ seri × 1000 (bugünkü seri değil); belirsizse ödenmez.
  *  T4 `--uygula`: aday başına BİR ödeme, `streak-daily-telafi:<user>:<gün>`,
  *     kind STREAK_DAILY_REWARD · source SYSTEM · havuz MAIN.
@@ -29,6 +33,10 @@ const C = kimlik('c'); // D1 + D2 kayıp (seri 1, 2)
 const G = kimlik('g'); // misafir
 const B = kimlik('b'); // bot
 const L = kimlik('l'); // D1'de misafirdi, D2'de bağlandı
+const M = kimlik('m'); // D1 10:00 misafirken zincir, D1 14:00 bağlandı → o gün misafirdi
+const S = kimlik('s'); // D1 08:00 bağlandı, D1 15:00 zincir → uygun (gün sınırı hakkı kesmez)
+const Q = kimlik('q'); // zincir 10:00:00, bağlanma 10:00:30, sıralama satırı 10:01 → o gün misafirdi
+const E = kimlik('e'); // bağlanma anı = zincir anı → belirsiz → ödenmez
 const N = kimlik('n'); // MemoryCore yok
 const K = kimlik('k'); // seri D1'den sonra kırıldı → tutar belirsiz
 const T = kimlik('t'); // D1 zaten telafi edilmiş
@@ -59,9 +67,25 @@ async function oyuncu(
 const ilerleme = (userId: string, currentStreak: number, lastActiveDate: Date) =>
   prisma.userMissionProgress.create({ data: { userId, currentStreak, longestStreak: currentStreak, lastActiveDate } });
 
-const zincirGunu = (userId: string, gun: Date) =>
+const saat = (gun: Date, hhmmss: string) => new Date(`${gun.toISOString().slice(0, 10)}T${hhmmss}Z`);
+
+/**
+ * O günün sıralama satırı — canlıdaki gibi iki izle: `bestScoredAt` (zincirin
+ * soketteki anı) ve `createdAt` (sıralama işinin satırı doğurduğu an, birkaç ms
+ * sonra). Varsayılan: öğlen zinciri.
+ */
+const zincirGunu = (userId: string, gun: Date, iz: { zincir?: string; satir?: string } = {}) =>
   prisma.lfaLeaderboard.create({
-    data: { userId, periodType: 'DAILY', periodStart: gun, bestScore: 10, mr: 1, playCount: 1 },
+    data: {
+      userId,
+      periodType: 'DAILY',
+      periodStart: gun,
+      bestScore: 10,
+      mr: 1,
+      playCount: 1,
+      bestScoredAt: saat(gun, iz.zincir ?? '12:00:00.000'),
+      createdAt: saat(gun, iz.satir ?? '12:00:00.050'),
+    },
   });
 
 const odulSatiri = (userId: string, anahtar: string, tutar: number) =>
@@ -69,7 +93,7 @@ const odulSatiri = (userId: string, anahtar: string, tutar: number) =>
     data: { idempotencyKey: anahtar, userId, kind: 'STREAK_DAILY_REWARD', source: 'GAMEPLAY', deltaP1x: new Prisma.Decimal(tutar) },
   });
 
-const TUM = [A, C, G, B, L, N, K, T];
+const TUM = [A, C, G, B, L, N, K, T, M, S, Q, E];
 const bakiyeler = async (): Promise<Record<string, string>> => {
   const satirlar = await prisma.memoryCore.findMany({ where: { userId: { in: TUM } }, select: { userId: true, p1xBalance: true } });
   return Object.fromEntries(satirlar.map(s => [s.userId, s.p1xBalance.toString()]));
@@ -114,6 +138,23 @@ beforeAll(async () => {
   await ilerleme(T, 1, D1);
   await zincirGunu(T, D1);
   await odulSatiri(T, `streak-daily-telafi:${T}:2031-03-01`, 1000);
+
+  // ── Misafirlik zincir anına göre (gün sınırı değil) ──
+  await oyuncu(M, { linkedAt: saat(D1, '14:00:00.000') });
+  await ilerleme(M, 1, D1);
+  await zincirGunu(M, D1, { zincir: '10:00:00.000', satir: '10:00:00.050' });
+
+  await oyuncu(S, { linkedAt: saat(D1, '08:00:00.000') });
+  await ilerleme(S, 1, D1);
+  await zincirGunu(S, D1, { zincir: '15:00:00.000', satir: '15:00:00.050' });
+
+  await oyuncu(Q, { linkedAt: saat(D1, '10:00:30.000') });
+  await ilerleme(Q, 1, D1);
+  await zincirGunu(Q, D1, { zincir: '10:00:00.000', satir: '10:01:00.000' });
+
+  await oyuncu(E, { linkedAt: saat(D1, '12:00:00.000') });
+  await ilerleme(E, 1, D1);
+  await zincirGunu(E, D1, { zincir: '12:00:00.000', satir: '12:00:00.050' });
 }, 60000);
 
 afterAll(async () => {
@@ -129,15 +170,16 @@ describe('seri ödülü telafisi', () => {
 
     expect(r.uygulandi).toBe(false);
     expect(r.sonuc).toBeUndefined();
-    expect(r.plan.incelenenZincirliGun).toBe(10); // vakum: tohum gerçekten okundu
+    expect(r.plan.incelenenZincirliGun).toBe(14); // vakum: tohum gerçekten okundu
     expect(r.plan.adaylar.map(a => [a.userId, a.gun, a.seri, a.tutar])).toEqual(
       [
         [A, '2031-03-01', 1, '1000'], // bugünkü seri 2 DEĞİL — o günkü seri 1
         [C, '2031-03-01', 1, '1000'],
         [C, '2031-03-02', 2, '2000'],
+        [S, '2031-03-01', 1, '1000'], // aynı gün ÖNCE bağlandı, SONRA oynadı → hakkı
       ].sort((x, y) => `${x[1]}${x[0]}`.localeCompare(`${y[1]}${y[0]}`)),
     );
-    expect(r.plan.toplamP1x).toBe('4000');
+    expect(r.plan.toplamP1x).toBe('5000');
     const sebep = Object.fromEntries(r.plan.atlananlar.map(a => [`${a.userId}|${a.gun}`, a.sebep]));
     expect(sebep).toEqual({
       [`${A}|2031-03-02`]: 'odenmis',
@@ -147,6 +189,9 @@ describe('seri ödülü telafisi', () => {
       [`${N}|2031-03-01`]: 'memorycore-yok',
       [`${K}|2031-03-01`]: 'tutar-belirsiz',
       [`${T}|2031-03-01`]: 'telafi-edilmis',
+      [`${M}|2031-03-01`]: 'o-gun-misafirdi', // aynı gün önce oynadı, SONRA bağlandı
+      [`${Q}|2031-03-01`]: 'o-gun-misafirdi', // satır geç doğdu ama zincir bağlanmadan önceydi
+      [`${E}|2031-03-01`]: 'o-gun-misafirdi', // eşitlik: belirsizse ödenmez
     });
 
     expect(await mutasyonSayisi()).toBe(onceM);
@@ -167,14 +212,15 @@ describe('seri ödülü telafisi', () => {
     const r = await calistir([...PENCERE, '--uygula']);
 
     expect(r.uygulandi).toBe(true);
-    expect(r.sonuc).toEqual({ odenen: 3, replay: 0, dusen: 0, odenenP1x: '4000' });
+    expect(r.sonuc).toEqual({ odenen: 4, replay: 0, dusen: 0, odenenP1x: '5000' });
     const sonraB = await bakiyeler();
     expect(fark(sonraB, onceB, A)).toBe('1000');
     expect(fark(sonraB, onceB, C)).toBe('3000');
-    for (const id of [G, B, L, K, T]) expect(fark(sonraB, onceB, id)).toBe('0');
+    expect(fark(sonraB, onceB, S)).toBe('1000');
+    for (const id of [G, B, L, K, T, M, Q, E]) expect(fark(sonraB, onceB, id)).toBe('0');
 
     const satirlar = await prisma.economyMutation.findMany({
-      where: { idempotencyKey: { startsWith: 'streak-daily-telafi:' }, userId: { in: [A, C] } },
+      where: { idempotencyKey: { startsWith: 'streak-daily-telafi:' }, userId: { in: [A, C, S] } },
       orderBy: { idempotencyKey: 'asc' },
       select: { idempotencyKey: true, kind: true, source: true, deltaP1x: true },
     });
@@ -183,6 +229,7 @@ describe('seri ödülü telafisi', () => {
         [`streak-daily-telafi:${A}:2031-03-01`, 'STREAK_DAILY_REWARD', 'SYSTEM', '1000'],
         [`streak-daily-telafi:${C}:2031-03-01`, 'STREAK_DAILY_REWARD', 'SYSTEM', '1000'],
         [`streak-daily-telafi:${C}:2031-03-02`, 'STREAK_DAILY_REWARD', 'SYSTEM', '2000'],
+        [`streak-daily-telafi:${S}:2031-03-01`, 'STREAK_DAILY_REWARD', 'SYSTEM', '1000'],
       ].sort((x, y) => x[0].localeCompare(y[0])),
     );
     // Havuz MAIN: ödeme ana havuza düştü (asıl ödülle aynı cep).
@@ -196,7 +243,7 @@ describe('seri ödülü telafisi', () => {
     const r = await calistir([...PENCERE, '--uygula']);
     expect(r.plan.adaylar).toHaveLength(0);
     expect(r.sonuc).toEqual({ odenen: 0, replay: 0, dusen: 0, odenenP1x: '0' });
-    expect(r.plan.atlananlar.filter(a => a.sebep === 'telafi-edilmis')).toHaveLength(4); // A·D1, C·D1, C·D2, T·D1
+    expect(r.plan.atlananlar.filter(a => a.sebep === 'telafi-edilmis')).toHaveLength(5); // A·D1, C·D1, C·D2, S·D1, T·D1
 
     // Bayat plan (ilk koşunun adayları) yeniden uygulanırsa: fasad anahtarı tanır.
     const bayat = await telafiPlaniCikar({ bas: D1, bit: D3 });

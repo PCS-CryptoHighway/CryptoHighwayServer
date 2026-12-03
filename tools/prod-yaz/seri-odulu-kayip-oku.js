@@ -6,7 +6,12 @@
 // (seri × 1000) o gün HİÇ ödenmiyordu.
 //
 // Ölçüt (kolun tanımı): o gün EXECUTE var + `streak-daily:<user>:<gün>` ödül satırı YOK
-// + o gün ödüle uygun (misafir değil; bağlıysa doğrulanmış; o gün bağlıydı).
+// + o gün ödüle uygun. "O gün uygun" telafi betiğiyle TEK kuraldır:
+//   src/features/mission/seri-odulu-gun-kurali.ts › seriGunuUygunlugu + ilkZincirAni
+//   (bot değil · ödül predikatı · o günün İLK ZİNCİRİNDE bağlıydı — zincir anı linkedAt'ten
+//   SONRA; gün sınırı DEĞİL). Kural burada YENİDEN YAZILMAZ, dist'ten okunur (2026-12-03
+//   onarımı: iki betik aynı boşluğu ayrı ayrı taşıyordu — aynı gün önce oynayıp sonra
+//   bağlanan misafiri "uygun" sayıyorlardı).
 //   · "o gün EXECUTE var" = LfaLeaderboard DAILY satırı (periodStart = gün, playCount ≥ 1).
 //     LFA soketinde sıralama işi ile recordActivity('EXECUTE') AYNI dalda (bayraksız koşu)
 //     atılır. Vekil olduğu için bugün için `dailyChainCount` ile ÇAPRAZ doğrulanır.
@@ -17,8 +22,11 @@
 //   okunmadı" aynı çıktı olamaz). Okuma kipi işlem içinde ÖLÇÜLÜR (transaction_read_only).
 //
 // Koşum: ssh … 'cd /home/ubuntu/CryptoHighwayServer && node -' < tools/prod-yaz/seri-odulu-kayip-oku.js
+//   ⚠ Kural dist'ten okunduğu için bu sürüm, kuralı taşıyan deploy'dan SONRA koşar; önce
+//   koşulursa `require` BAĞIRIR (Cannot find module) — eski kurala sessiz düşüş yok.
 // Pencere: SERI_BAS (varsayılan 2026-12-02) → şimdi. Bağlam penceresi: BAGLAM_BAS → SERI_BAS.
 const prisma = require('/home/ubuntu/CryptoHighwayServer/dist/core/config/db').default;
+const { seriGunuUygunlugu, ilkZincirAni } = require('/home/ubuntu/CryptoHighwayServer/dist/features/mission/seri-odulu-gun-kurali');
 
 const SERI_BAS = new Date(process.env.SERI_BAS || '2026-12-02T00:00:00.000Z');
 // EconomyMutation STREAK_DAILY_REWARD izi 2026-08-21'de doğdu (fasad); öncesi ölçülemez.
@@ -26,15 +34,6 @@ const BAGLAM_BAS = new Date(process.env.BAGLAM_BAS || '2026-08-22T00:00:00.000Z'
 const GUN = 86_400_000;
 const gunAnahtari = d => d.toISOString().slice(0, 10);
 const utcGece = d => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
-
-function uygunMu(u, gun) {
-  if (!u) return { uygun: false, sebep: 'kullanici-yok' };
-  if (u.id.startsWith('bot_')) return { uygun: false, sebep: 'bot' };
-  if (u.isGuest === true) return { uygun: false, sebep: 'misafir' };
-  if (u.linkedAt != null && u.isVerified !== true) return { uygun: false, sebep: 'bagli-dogrulanmamis' };
-  if (u.linkedAt != null && u.linkedAt.getTime() >= gun.getTime() + GUN) return { uygun: false, sebep: 'o-gun-misafirdi' };
-  return { uygun: true, sebep: null };
-}
 
 function seriTahmini(p, gun) {
   if (!p || !p.lastActiveDate) return null;
@@ -47,7 +46,8 @@ function seriTahmini(p, gun) {
 async function pencereSay(tx, bas, bit, etiket, kisaAyrinti) {
   const lfa = await tx.lfaLeaderboard.findMany({
     where: { periodType: 'DAILY', periodStart: { gte: bas, lt: bit }, playCount: { gte: 1 } },
-    select: { userId: true, periodStart: true, createdAt: true },
+    // createdAt + bestScoredAt: o günün ilk zincir anı (`ilkZincirAni`) bu ikisinden okunur.
+    select: { userId: true, periodStart: true, createdAt: true, bestScoredAt: true },
   });
   const oduller = await tx.economyMutation.findMany({
     where: {
@@ -66,7 +66,7 @@ async function pencereSay(tx, bas, bit, etiket, kisaAyrinti) {
     const dilim = kullaniciIdleri.slice(i, i + 500);
     for (const u of await tx.user.findMany({
       where: { id: { in: dilim } },
-      select: { id: true, isGuest: true, linkedAt: true, isVerified: true },
+      select: { id: true, isBot: true, isGuest: true, linkedAt: true, isVerified: true },
     })) kullanicilar.set(u.id, u);
     for (const p of await tx.userMissionProgress.findMany({
       where: { userId: { in: dilim } },
@@ -84,13 +84,14 @@ async function pencereSay(tx, bas, bit, etiket, kisaAyrinti) {
     const s = gunler.get(g);
     s.zincirli += 1;
     if (odenmis.has(`streak-daily:${r.userId}:${g}`)) { s.odenmis += 1; continue; }
-    const { uygun, sebep } = uygunMu(kullanicilar.get(r.userId), gun);
-    if (!uygun) { s.uygunsuz[sebep] = (s.uygunsuz[sebep] || 0) + 1; continue; }
+    const zincirAni = ilkZincirAni(r);
+    const sebep = seriGunuUygunlugu(kullanicilar.get(r.userId), zincirAni);
+    if (sebep) { s.uygunsuz[sebep] = (s.uygunsuz[sebep] || 0) + 1; continue; }
     if (!cekirdekler.has(r.userId)) { s.cekirdeksiz += 1; continue; }
     s.kayip += 1;
     const seri = seriTahmini(ilerlemeler.get(r.userId), gun);
     if (seri == null) s.belirsiz += 1; else s.tutar += seri * 1000;
-    kayiplar.push({ userId: r.userId, gun, seri, ilkZincir: r.createdAt });
+    kayiplar.push({ userId: r.userId, gun, seri, ilkZincir: zincirAni });
   }
   // Tutarlılık: ödül satırı olup LFA günlük satırı OLMAYAN (vekilin kaçırdığı) gün sayısı.
   const lfaAnahtarlari = new Set(lfa.map(r => `streak-daily:${r.userId}:${gunAnahtari(utcGece(r.periodStart))}`));
@@ -145,8 +146,8 @@ async function pencereSay(tx, bas, bit, etiket, kisaAyrinti) {
     const { kayiplar, ilerlemeler } = await pencereSay(tx, SERI_BAS, yarin, 'ANA PENCERE (kolun sorusu)', true);
 
     // ── SEBEP (ana pencere kayıpları): o gün REACTION üreten eylem ilk zincirden ÖNCE mi? ──
-    // İlk zincir anı = o günün LFA günlük satırının doğduğu an (sıralama işi, saniyeler
-    // mertebesinde gecikmeli). Sinyal Uygula izi = o gün açılan sinyal pozisyonu
+    // İlk zincir anı = `ilkZincirAni` (uygunlukla AYNI an: satırın doğuşu ile en iyi
+    // zincirin anından küçüğü). Sinyal Uygula izi = o gün açılan sinyal pozisyonu
     // (source MISSION, openedAt) · elle kapatma izi = closeReason MANUAL, closedAt.
     // Mühür (pozisyon açmayan basış) zamansızdır: yalnız GÜNÜ bilinir (lastSignalSealDate,
     // sonraki mühür üstüne yazar).
