@@ -178,6 +178,30 @@ const SPECS: Spec[] = [
       },
     ],
   },
+  {
+    // SEZON 4 (2026-12-03) — Reader onayı: "tamam onaylıyorum yapç" ("Premium sezon ürünü" kalemi).
+    // Sezon 4 bugün canlıda AÇIK ama yalnız ücretsiz şeritle (premiumPackKey yok): premium şeridi ürün
+    // oluşup zincir (paket + StoreProduct ACTIVE) satılabilir olunca `seed-season-4.ts --premium-pack-key` ile bağlanır.
+    // Kalıp S3 ile BİREBİR: tip NON_CONSUMABLE (yukarıdaki hpremium.s1 dersi) · ad ve açıklama kardeşleriyle aynı biçimde.
+    productId: 'com.cryptohighway.pack.hpremium.s4',
+    referenceName: 'Highway Pass Premium S4',
+    type: 'NON_CONSUMABLE',
+    priceNote: 'Tier 5 (~$4.99)',
+    localizations: [
+      {
+        locale: 'en-US',
+        name: 'Highway Pass — Premium (Season 4)',
+        description:
+          'Unlocks the Season 4 premium reward track.',
+      },
+      {
+        locale: 'tr',
+        name: 'Highway Pass — Premium (Sezon 4)',
+        description:
+          'Sezon 4 premium ödül şeridini açar.',
+      },
+    ],
+  },
 ];
 
 function token(): string {

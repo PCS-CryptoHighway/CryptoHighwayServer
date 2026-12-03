@@ -70,8 +70,9 @@ async function main() {
   }
   console.log(YAZ ? '== YAZIM MODU ==' : '== ÖN KONTROL (yazmaz) ==');
 
-  const apps = await api('/v1/apps');
-  const appId = apps.json?.data?.[0]?.id;
+  // 2026-12-03: hesapta birden çok uygulama var → İLK uygulama değil, PAKET ADI (ilkini seçince "ASC'de YOK" diyordu).
+  const apps = await api('/v1/apps?limit=200');
+  const appId = (apps.json?.data ?? []).find((a: any) => a.attributes?.bundleId === 'com.pcs.cryptohighway')?.id;
   if (!appId) {
     console.error('🔴 ÖLÇÜLEMEDİ: uygulama listelenemedi.');
     process.exit(1);

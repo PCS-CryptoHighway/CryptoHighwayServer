@@ -57,6 +57,8 @@ const MAP: Record<string, string> = {
   // (Highway Pass premium şeridi). Yeni bir kare çekmek, inceleme için
   // farklı bir şey göstermezdi.
   'com.cryptohighway.pack.hpremium.s3': 'packs-1320.png',
+  // SEZON 4 (2026-12-03) — S3'ün Apple'ca ONAYLI karesi (aynı ürün sınıfı).
+  'com.cryptohighway.pack.hpremium.s4': 'packs-1320.png',
 };
 
 const SHOT_DIR = process.env.SHOT_DIR ?? '';
