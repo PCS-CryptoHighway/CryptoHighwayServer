@@ -8,15 +8,16 @@ AÇILIŞ CEVABINDAKİ POZİSYON (TH-4 b) — mutasyon koşusu (2026-12-03)
   M1  · temizleyici atlanır (ham satır döner)         → P1 Long · P1 Short · P5 görünür
   M2  · canlı PnL katmanı atlanır                     → P1 Long · P1 Short · P4
   M3  · controller pozisyonu eklemez                  → P1 Long · P1 Short · P2
-  M4  · alan yokken `null` yazılır                    → P3 · P4
+  M4  · alan yokken `null` yazılır                    → P3 · P4 · P4b
   M5  · pozisyon emrin alanlarını ezer                → P1 Long · P2
   M6  · OPEN filtresi sökülür                         → P5 kapanmış
   M7  · sahiplik filtresi sökülür                     → P5 başkasının
   M8  · FILLED kapısı sökülür                         → P5 PENDING
-  M9  · sessiz düşüş yerine fırlatır                  → P4
+  M9  · sessiz düşüş yerine fırlatır                  → P4 · P4b
   M10 · sinyal (MISSION) filtresi sökülür             → P5 sinyal
   M11 · `orderId` süzgeci sökülür                     → P6
   M12 · `orderId` yerine "en yeni açık pozisyon"      → P6 (yalnız sıradan bağımsız sonda yakalar)
+  M13 · satır okuması (`findFirst`) try'ın dışına      → P4b (P4 bunu görmez)
   KONTROL · yalnız yorum değişir                      → yeşil
 
 Hüküm `✕` satırlarından okunur: her mutasyonun BEKLENEN testleri kırmızı
@@ -52,6 +53,7 @@ SHORT = "Short (ATTACK)"
 P2 = "data − position"
 P3 = "LIMIT (PENDING)"
 P4 = "canlı PnL katmanı patlar"
+P4B = "veritabanı okuması (findFirst) reddedilir"
 P6 = "ikinci cevap BU emrin pozisyonunu taşır"
 
 # (ad, dosya, [(eski, yeni), ...], beklenen kırmızı testler)
@@ -69,7 +71,7 @@ MUTASYONLAR = [
      [LONG, SHORT, P2]),
     ("M4 alan yokken null yazılır", CTRL,
      [(CEVAP, "    res.status(201).json({ data: { ...data, position: position ?? null } });")],
-     [P3, P4]),
+     [P3, P4, P4B]),
     ("M5 pozisyon emrin alanlarını ezer", CTRL,
      [(CEVAP, "    res.status(201).json({ data: position ? { ...data, ...position, position } : data });")],
      [LONG, P2]),
@@ -85,7 +87,7 @@ MUTASYONLAR = [
     ("M9 sessiz düşüş yerine fırlatır", HELPER,
      [("{ orderId: order.id, error });\n    return undefined;",
        "{ orderId: order.id, error });\n    throw error;")],
-     [P4]),
+     [P4, P4B]),
     ("M10 sinyal filtresi sökülür", HELPER,
      [("        source: { not: DeploymentSource.MISSION },\n", "")],
      ["sinyal (MISSION) satırı"]),
@@ -102,6 +104,13 @@ MUTASYONLAR = [
       ("      },\n    });\n    if (!satir) return undefined;\n",
        "      },\n      orderBy: { openedAt: 'desc' },\n    });\n    if (!satir) return undefined;\n")],
      [P6]),
+    # Onarım (2026-12-03): üretimde try/catch'in fiilen koruduğu tek okuma
+    # satır okumasıdır (fiyat hataları PnL katmanında yutulur). P4 yalnız
+    # PnL katmanını patlatıyordu — okuma try'ın dışına taşınınca süit yeşildi.
+    ("M13 satır okuması try dışına", HELPER,
+     [("  try {\n", ""),
+      ("    if (!satir) return undefined;\n", "    if (!satir) return undefined;\n  try {\n")],
+     [P4B]),
     ("KONTROL yalnız yorum değişir", HELPER,
      [("  // Dolmamış emrin pozisyonu yoktur — DB'ye hiç gidilmez.",
        "  // Dolmamış emrin pozisyonu yoktur — DB'ye hiç gidilmez. (kontrol)")],

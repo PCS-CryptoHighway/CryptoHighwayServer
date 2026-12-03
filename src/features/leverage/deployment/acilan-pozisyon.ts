@@ -27,7 +27,9 @@
  * ═══ NEDEN SESSİZ DÜŞER (ama loglar) ═══════════════════════════════════════
  * Buraya gelindiğinde para hareketi BİTMİŞ ve commit edilmiştir. Cevabın bu
  * ek alanı yüzünden başarılı bir emri 500'e çevirmek, oyuncuya "açılmadı"
- * deyip pozisyonu arkada açık bırakmak olurdu — yeni bir yalan.
+ * deyip pozisyonu arkada açık bırakmak olurdu — yeni bir yalan. try/catch'in
+ * fiilen koruduğu şey bu yüzden SATIR OKUMASIDIR (`findFirst` try'ın İÇİNDE
+ * kalır — nöbet P4b): dışına taşınırsa commit edilmiş emir 500 döner.
  *
  * ═══ HANGİ SATIR ═══════════════════════════════════════════════════════════
  * Elle ticarette aynı anda birden çok açık pozisyon MEŞRUDUR (kademeli giriş —

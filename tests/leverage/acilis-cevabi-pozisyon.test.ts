@@ -17,6 +17,9 @@
  *   P4  Pozisyon okuması düşerse emir YİNE 201 döner; alan atlanır. Para
  *       hareketi commit edilmiş bir emri cevap süsü yüzünden 500'e çevirmek
  *       "açılmadı" deyip pozisyonu açık bırakmaktır.
+ *   P4b Aynısı, düşen şey satırın VERİTABANI okumasıyken (`findFirst`
+ *       reddedilir). try/catch'in üretimde fiilen koruduğu okuma budur;
+ *       okuma try'ın dışına taşınırsa yalnız bu test kırmızı yanar.
  *   P5  `acilanPozisyonSatiri` yalnız listede GÖRÜNECEK satırı döner:
  *       kapanmış · başkasının · sinyal satırı dönmez; dolmamış emirde DB'ye
  *       hiç gidilmez.
@@ -324,6 +327,37 @@ describe('P4 — pozisyon okuması düşerse emir YİNE başarılı', () => {
     const emirler = await emirListesi(u);
     expect(y.govde.data).toEqual(emirler.govde.data[0]);
     // Para hareketi gerçekleşti: pozisyon AÇIK (cevap süsü onu geri almaz).
+    expect(await prisma.activeMission.count({ where: { userId: u, status: 'OPEN' } })).toBe(1);
+  });
+
+  // P4b — try/catch'in ÜRETİMDE fiilen koruduğu tek okuma budur: fiyat
+  // sorunları PnL katmanının İÇİNDE yutulur (P7), satır okuması yutulmaz.
+  // Okuma try'ın dışına taşınırsa commit edilmiş emir 500 döner — P4 bunu
+  // GÖRMEZ (o, okumadan SONRAKİ katmanı patlatır).
+  it('satırın veritabanı okuması (findFirst) reddedilir ⇒ 201, `position` yok, emir alanları aynı, pozisyon açık', async () => {
+    const u = await mkOyuncu('dbdusus');
+    const oku = jest
+      .spyOn(prisma.activeMission, 'findFirst')
+      .mockRejectedValueOnce(new Error('sim: veritabanı okuması düştü'));
+    let y: Yanit;
+    let cagrilar: unknown[][];
+    try {
+      y = await ac(u, { side: 'REINFORCE', type: 'MARKET' });
+      cagrilar = oku.mock.calls.map(c => [...c]);
+    } finally {
+      oku.mockRestore();
+    }
+    expect(y.next).not.toHaveBeenCalled();
+    expect(y.statusKodu).toBe(201);
+    expect(y.govde.data.status).toBe('FILLED');
+    expect('position' in y.govde.data).toBe(false);
+    // vakum: reddedilen okuma GERÇEKTEN açılış cevabının okumasıydı (BU emir).
+    expect(cagrilar).toHaveLength(1);
+    expect((cagrilar[0][0] as { where: { orderId: string } }).where.orderId).toBe(y.govde.data.id);
+
+    const emirler = await emirListesi(u);
+    expect(y.govde.data).toEqual(emirler.govde.data[0]);
+    // Para hareketi gerçekleşti: pozisyon AÇIK.
     expect(await prisma.activeMission.count({ where: { userId: u, status: 'OPEN' } })).toBe(1);
   });
 });
