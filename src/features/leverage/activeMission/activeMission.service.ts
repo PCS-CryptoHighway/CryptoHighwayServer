@@ -166,6 +166,34 @@ export const publishPositionCreated = (position: ActiveMission) => {
     });
 };
 
+/**
+ * `activeMissions:change UPDATED` yayını — COMMIT'TEN SONRA, AÇIK pozisyonun girişi, teminatı, TP/SL'i ya da
+ * ödenmiş kârı değişince çağrılır.
+ *
+ * 🔴 DUYURULMAYAN DEĞİŞİKLİK = YANLIŞ KÂR (2026-12-03, telefonda görüldü). Likidasyon izleyicisi açık pozisyonları
+ * BELLEKTE tutar ve fiyat tikinde DB'ye gitmez. Sinyal pozisyonuna para eklenince (`increaseMissionEnergy`) satır
+ * DB'de değişiyor, yayın yapılmıyordu: oyuncunun canlı kârı (`pnlUpdate`) ve likidasyon eşiği ESKİ giriş ve ESKİ
+ * teminatla hesaplanıyordu, ta ki süreç yeniden başlayana dek.
+ */
+export const publishPositionUpdated = (position: ActiveMission) => {
+  publisher
+    .publish(
+      'activeMissions:change',
+      JSON.stringify({
+        version: 'v1',
+        type: 'UPDATED',
+        payload: remapSideForClient(position),
+        meta: {
+          ts: new Date().toISOString(),
+          source: 'service',
+        },
+      }),
+    )
+    .catch(error => {
+      logger.error('CRITICAL: Failed to publish position updated event', { error });
+    });
+};
+
 export const createActiveMissionWithEvent = async (data: unknown) => {
   try {
     const position = await prisma.$transaction(tx => createPosition(data, tx));
@@ -281,6 +309,14 @@ export const harvestOpenProfits = async (userId: string) => {
         hasatEdilen.push(item);
       }
     });
+
+    // Hasat edilen satırın `settledP1x`i değişti: izleyici bellekteki eski satırla "ödenecek kâr"ı fazla yayınlardı.
+    if (hasatEdilen.length > 0) {
+      const guncel = await prisma.activeMission.findMany({
+        where: { id: { in: hasatEdilen.map(item => item.position.id) }, status: ActiveMissionStatus.OPEN },
+      });
+      guncel.forEach(publishPositionUpdated);
+    }
 
     // Rapor edilen tutar ÖDENEN tutardır — atlananlar sayılmaz.
     const totalUsd = hasatEdilen.reduce((acc, curr) => acc.plus(curr.pnl), new Decimal(0));
@@ -706,22 +742,7 @@ export const addOrder = async (positionId: string, userId: string, data: UpdateT
       }
       return { position: updated[0], band: currentBand };
     });
-    publisher
-      .publish(
-        'activeMissions:change',
-        JSON.stringify({
-          version: 'v1',
-          type: 'UPDATED',
-          payload: remapSideForClient(position),
-          meta: {
-            ts: new Date().toISOString(),
-            source: 'service',
-          },
-        }),
-      )
-      .catch(error => {
-        logger.error('CRITICAL: Failed to publish position updated event', { error });
-      });
+    publishPositionUpdated(position);
     logger.info('addOrder.success', { positionId: position.id });
 
     /* ZATEN GEÇİLMİŞ SEVİYE — reddedilmez ("buradaysa çıkar" meşru bir

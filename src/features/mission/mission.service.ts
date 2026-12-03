@@ -24,7 +24,7 @@ import {
   NotificationTopic, MemoryCoreTransactionType } from '@prisma/client';
 import { createOrder } from '../leverage/deployment/deployment.service';
 import { getQuotedPrice } from '../leverage/data-provider/grid-feed.service';
-import { closeAllActiveMissions } from '../leverage/activeMission/activeMission.service';
+import { closeAllActiveMissions, publishPositionUpdated } from '../leverage/activeMission/activeMission.service';
 import { withDrawFunds } from '../memoryCore/memoryCore.service';
 import { sendRewardEvent } from '../reward/reward.queue';
 import { sendNotificationEventBulk } from '../notification/notification.queue';
@@ -181,7 +181,7 @@ export const increaseMissionEnergy = async (params: {
     throw new HttpError(503, 'Price feed unavailable', { symbol: params.position.symbol }, 'PRICE_FEED_UNAVAILABLE');
   }
 
-  await prisma.$transaction(async tx => {
+  const guncel = await prisma.$transaction(async tx => {
     const current = await tx.activeMission.findFirst({
       where: {
         id: params.position.id,
@@ -221,7 +221,7 @@ export const increaseMissionEnergy = async (params: {
 
     const newEnergy = current.baseEnergy.plus(params.addEnergy);
 
-    await tx.activeMission.update({
+    return tx.activeMission.update({
       where: { id: current.id },
       data: {
         missionSessionId: params.sessionId,
@@ -231,6 +231,8 @@ export const increaseMissionEnergy = async (params: {
       },
     });
   });
+  // Girişi ve teminatı değişen pozisyonu izleyiciler BELLEKTE tutuyor: duyurulmazsa canlı kâr eski girişle akar.
+  publishPositionUpdated(guncel);
 };
 
 const reconcileSignalPositions = async (params: {
