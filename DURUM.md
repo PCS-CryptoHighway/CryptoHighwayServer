@@ -7,6 +7,12 @@
 > Çalışma dizini: bir **git worktree** (`.claude/worktrees/kusak-0`), dal
 > `asc-gonderim-kapisi`.
 >
+> 🟢 **2026-12-03 10:50 · SUNUCU S2 → main (şema göçü YOK) → `scripts/deploy.sh`.** `fix/push-sablon-anahtari`: push yükü her
+> bildirimde `templateKey` taşır (anahtar en sonda — ezilemez), limit dolumu (`trade_order_filled`) `orderId` taşır → iOS TH-6
+> süzgeci ("tek an, tek geri bildirim", e0b) uyanır. Şablon METNİ değişmedi, kutu kaydı aynı. Nöbet 10/10, mutasyon 13/13.
+> **BACKLOG (sessiz kayıp sınıfı, önceden var):** push.service `isDeadToken` listesinde `messaging/invalid-argument` — FCM bunu
+> bozuk/büyük yük için de döndürür → oyuncunun cihaz jetonu silinir, push'tan sessizce kopar. Ayrı kalem (S3).
+>
 > 🟢 **2026-12-03 10:10 · SUNUCU TURU S1 → main (54 commit, şema göçü YOK) → `scripts/deploy.sh`.** Dört dal, her biri
 > düzelt → şüpheci incele → onar → yeniden incele = inebilir: (1) `fix/seri-odulu-ilk-yurutme` — seri P1X ödülü günün ilk
 > zincirinde olay sırasından bağımsız bir kez (sessiz kayıp kapandı) + telafi betiği (kuru koşu varsayılan, `--uygula` Reader
