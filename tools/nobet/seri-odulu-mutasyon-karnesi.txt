@@ -1,55 +1,86 @@
 GÜNLÜK SERİ P1X'İ — MUTASYON KARNESİ (2026-12-03, kol S-seri)
-Süit: tests/mission/seri-odulu-ilk-yurutme.test.ts
+Süitler: tests/mission/seri-odulu-ilk-yurutme.test.ts · tests/scripts/telafi-seri-odulu.test.ts
 
 ✅ M1 · R1 eski kural: 'ilk zincir' lastActiveDate'ten okunur (REACTION günü kapatır) → KIRMIZI · Tests:       4 failed, 5 passed, 9 total
-      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (14 ms)
+      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (13 ms)
+      ✕ 🔴 S1b birden çok REACTION önce gelse de ilk EXECUTE ödenir (sinyal + elle kapatm
+      ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (10 
+      ✕ 🔴 S5 MİSAFİR (rewardEligible=false): REACTION → EXECUTE ödemez, seri ilerler (9 
+✅ M2 · R1 sayaç sökülür: bugüne ait HERHANGİ bir kayıt (REACTION dahil) günü kapatır → KIRMIZI · Tests:       4 failed, 5 passed, 9 total
+      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (15 ms)
       ✕ 🔴 S1b birden çok REACTION önce gelse de ilk EXECUTE ödenir (sinyal + elle kapatm
       ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (10 
       ✕ 🔴 S5 MİSAFİR (rewardEligible=false): REACTION → EXECUTE ödemez, seri ilerler (10
-✅ M2 · R1 sayaç sökülür: bugüne ait HERHANGİ bir kayıt (REACTION dahil) günü kapatır → KIRMIZI · Tests:       4 failed, 5 passed, 9 total
+✅ M3 · R1 eski kod (taban commit): dosyanın tamamı düzeltmeden önceki hâli → KIRMIZI · Tests:       5 failed, 4 passed, 9 total
       ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (11 ms)
       ✕ 🔴 S1b birden çok REACTION önce gelse de ilk EXECUTE ödenir (sinyal + elle kapatm
-      ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (17 
-      ✕ 🔴 S5 MİSAFİR (rewardEligible=false): REACTION → EXECUTE ödemez, seri ilerler (11
-✅ M3 · R1 eski kod (taban commit): dosyanın tamamı düzeltmeden önceki hâli → KIRMIZI · Tests:       5 failed, 4 passed, 9 total
-      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (12 ms)
-      ✕ 🔴 S1b birden çok REACTION önce gelse de ilk EXECUTE ödenir (sinyal + elle kapatm
-      ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (11 
-      ✕ 🔴 S5 MİSAFİR (rewardEligible=false): REACTION → EXECUTE ödemez, seri ilerler (7 
-      ✕ 🔴 S6 idempotencyKey çifte ödemeyi keser — replay cevabı da "0" der (7 ms)
+      ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (9 m
+      ✕ 🔴 S5 MİSAFİR (rewardEligible=false): REACTION → EXECUTE ödemez, seri ilerler (9 
+      ✕ 🔴 S6 idempotencyKey çifte ödemeyi keser — replay cevabı da "0" der (9 ms)
 ✅ M4 · R2 sayaç kapısı sökülür: her EXECUTE 'ilk' sayılır → KIRMIZI · Tests:       3 failed, 6 passed, 9 total
-      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (25 ms)
-      ✕ 🔴 S2 EXECUTE → REACTION → EXECUTE (aynı gün): ödül BİR kez (23 ms)
-      ✕ 🔴 S3 EXECUTE → EXECUTE (aynı gün): ödül BİR kez, ikinci zincir "ilk" değil (14 m
+      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (23 ms)
+      ✕ 🔴 S2 EXECUTE → REACTION → EXECUTE (aynı gün): ödül BİR kez (19 ms)
+      ✕ 🔴 S3 EXECUTE → EXECUTE (aynı gün): ödül BİR kez, ikinci zincir "ilk" değil (15 m
 ✅ M5 · R2 eşik kayar: ikinci zincir de 'ilk' sayılır → KIRMIZI · Tests:       3 failed, 6 passed, 9 total
-      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (22 ms)
+      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (21 ms)
       ✕ 🔴 S2 EXECUTE → REACTION → EXECUTE (aynı gün): ödül BİR kez (19 ms)
       ✕ 🔴 S3 EXECUTE → EXECUTE (aynı gün): ödül BİR kez, ikinci zincir "ilk" değil (14 m
 ✅ M6 · R3 tarih sökülür: dünün sayacı bugünü kapatır → KIRMIZI · Tests:       1 failed, 8 passed, 9 total
-      ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (20 
+      ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (18 
 ✅ M7 · R3 anahtar günü kaybeder: ömürde bir ödül → KIRMIZI · Tests:       5 failed, 4 passed, 9 total
-      ✕ 🔴 VAKUM KORUMASI: sahte saat gerçekten günü belirliyor (57 ms)
-      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (19 ms)
-      ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (20 
-      ✕ 🔴 S6 idempotencyKey çifte ödemeyi keser — replay cevabı da "0" der (12 ms)
+      ✕ 🔴 VAKUM KORUMASI: sahte saat gerçekten günü belirliyor (70 ms)
+      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (24 ms)
+      ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (22 
+      ✕ 🔴 S6 idempotencyKey çifte ödemeyi keser — replay cevabı da "0" der (9 ms)
       ✕ S7 seri sayacı değişmedi: REACTION → EXECUTE aynı gün seriyi BİR kez artırır, zi
 ✅ M8 · R4 uygunluk kapısı sökülür: misafire de ödenir → KIRMIZI · Tests:       1 failed, 8 passed, 9 total
-      ✕ 🔴 S5 MİSAFİR (rewardEligible=false): REACTION → EXECUTE ödemez, seri ilerler (11
+      ✕ 🔴 S5 MİSAFİR (rewardEligible=false): REACTION → EXECUTE ödemez, seri ilerler (13
 ✅ M9 · R4 uygunluk ters: misafire ödenir, bağlı hesaba ödenmez → KIRMIZI · Tests:       8 failed, 1 passed, 9 total
-      ✕ 🔴 VAKUM KORUMASI: sahte saat gerçekten günü belirliyor (42 ms)
-      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (12 ms)
+      ✕ 🔴 VAKUM KORUMASI: sahte saat gerçekten günü belirliyor (47 ms)
+      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (17 ms)
       ✕ 🔴 S1b birden çok REACTION önce gelse de ilk EXECUTE ödenir (sinyal + elle kapatm
-      ✕ 🔴 S2 EXECUTE → REACTION → EXECUTE (aynı gün): ödül BİR kez (12 ms)
+      ✕ 🔴 S2 EXECUTE → REACTION → EXECUTE (aynı gün): ödül BİR kez (8 ms)
       ✕ 🔴 S3 EXECUTE → EXECUTE (aynı gün): ödül BİR kez, ikinci zincir "ilk" değil (9 ms
-      ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (10 
+      ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (8 m
       ✕ 🔴 S5 MİSAFİR (rewardEligible=false): REACTION → EXECUTE ödemez, seri ilerler (21
       ✕ S7 seri sayacı değişmedi: REACTION → EXECUTE aynı gün seriyi BİR kez artırır, zi
 ✅ M10 · R5 replay sıfırlaması sökülür: ödenmeyen para '+N' diye söylenir → KIRMIZI · Tests:       1 failed, 8 passed, 9 total
       ✕ 🔴 S6 idempotencyKey çifte ödemeyi keser — replay cevabı da "0" der (8 ms)
 ✅ M11 · R5 anahtar biçimi kayar: önceki ödeme tanınmaz, ikinci kez ödenir → KIRMIZI · Tests:       4 failed, 5 passed, 9 total
-      ✕ 🔴 VAKUM KORUMASI: sahte saat gerçekten günü belirliyor (31 ms)
-      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (15 ms)
-      ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (26 
+      ✕ 🔴 VAKUM KORUMASI: sahte saat gerçekten günü belirliyor (60 ms)
+      ✕ 🔴 S1 REACTION → EXECUTE (aynı gün): ödül BİR kez, tutar seri × 1000 (23 ms)
+      ✕ 🔴 S4 ERTESİ GÜN yeniden BİR kez — gün EXECUTE ile de REACTION ile de açılsa (30 
       ✕ 🔴 S6 idempotencyKey çifte ödemeyi keser — replay cevabı da "0" der (8 ms)
+✅ T1 · RT1 kuru koşu kapısı sökülür: her koşu yazar → KIRMIZI · Tests:       2 failed, 1 passed, 3 total
+      ✕ 🔴 T1+T2+T3 KURU KOŞU (varsayılan): adaylar ve sebepler doğru, TEK satır yazılmaz
+      ✕ 🔴 T4 --uygula: aday başına BİR ödeme, telafi anahtarıyla, asıl ödülün türü/havuz
+✅ T2 · RT1 kapı ters kurulur: yazmamak için bayrak gerekir → KIRMIZI · Tests:       2 failed, 1 passed, 3 total
+      ✕ 🔴 T1+T2+T3 KURU KOŞU (varsayılan): adaylar ve sebepler doğru, TEK satır yazılmaz
+      ✕ 🔴 T4 --uygula: aday başına BİR ödeme, telafi anahtarıyla, asıl ödülün türü/havuz
+✅ T3 · RT2 uygunluk süzgeci sökülür: misafir/bot/sonradan bağlanan da ödenir → KIRMIZI · Tests:       3 failed, 3 total
+      ✕ 🔴 T1+T2+T3 KURU KOŞU (varsayılan): adaylar ve sebepler doğru, TEK satır yazılmaz
+      ✕ 🔴 T4 --uygula: aday başına BİR ödeme, telafi anahtarıyla, asıl ödülün türü/havuz
+      ✕ 🔴 T5 İKİNCİ KOŞU para oynatmaz — plan "telafi-edilmis" der, bayat plan anahtarda
+✅ T4 · RT2 'o gün misafirdi' sökülür: bağlanmadan önceki günlere de ödenir → KIRMIZI · Tests:       3 failed, 3 total
+      ✕ 🔴 T1+T2+T3 KURU KOŞU (varsayılan): adaylar ve sebepler doğru, TEK satır yazılmaz
+      ✕ 🔴 T4 --uygula: aday başına BİR ödeme, telafi anahtarıyla, asıl ödülün türü/havuz
+      ✕ 🔴 T5 İKİNCİ KOŞU para oynatmaz — plan "telafi-edilmis" der, bayat plan anahtarda
+✅ T5 · RT3 tutar BUGÜNKÜ seriden: geçmiş gün fazla ödenir → KIRMIZI · Tests:       3 failed, 3 total
+      ✕ 🔴 T1+T2+T3 KURU KOŞU (varsayılan): adaylar ve sebepler doğru, TEK satır yazılmaz
+      ✕ 🔴 T4 --uygula: aday başına BİR ödeme, telafi anahtarıyla, asıl ödülün türü/havuz
+      ✕ 🔴 T5 İKİNCİ KOŞU para oynatmaz — plan "telafi-edilmis" der, bayat plan anahtarda
+✅ T6 · RT3 belirsiz tutar 1'e yuvarlanır: kırık serili güne uydurma ödeme → KIRMIZI · Tests:       3 failed, 3 total
+      ✕ 🔴 T1+T2+T3 KURU KOŞU (varsayılan): adaylar ve sebepler doğru, TEK satır yazılmaz
+      ✕ 🔴 T4 --uygula: aday başına BİR ödeme, telafi anahtarıyla, asıl ödülün türü/havuz
+      ✕ 🔴 T5 İKİNCİ KOŞU para oynatmaz — plan "telafi-edilmis" der, bayat plan anahtarda
+✅ T7 · RT4 asıl ödül kontrolü sökülür: zaten ödenmiş gün telafi edilir → KIRMIZI · Tests:       3 failed, 3 total
+      ✕ 🔴 T1+T2+T3 KURU KOŞU (varsayılan): adaylar ve sebepler doğru, TEK satır yazılmaz
+      ✕ 🔴 T4 --uygula: aday başına BİR ödeme, telafi anahtarıyla, asıl ödülün türü/havuz
+      ✕ 🔴 T5 İKİNCİ KOŞU para oynatmaz — plan "telafi-edilmis" der, bayat plan anahtarda
+✅ T8 · RT4 telafi anahtarı günü kaybeder: ikinci gün replay sayılır, ödenmez → KIRMIZI · Tests:       3 failed, 3 total
+      ✕ 🔴 T1+T2+T3 KURU KOŞU (varsayılan): adaylar ve sebepler doğru, TEK satır yazılmaz
+      ✕ 🔴 T4 --uygula: aday başına BİR ödeme, telafi anahtarıyla, asıl ödülün türü/havuz
+      ✕ 🔴 T5 İKİNCİ KOŞU para oynatmaz — plan "telafi-edilmis" der, bayat plan anahtarda
 ✅ K1 · yalnız yorum değişir → YEŞİL · Tests:       9 passed, 9 total
-KARNE: 11/11 mutasyon en az bir iddiayı kırdı · kontrol ✅
+✅ K2 · yalnız yorum değişir → YEŞİL · Tests:       3 passed, 3 total
+KARNE: 19/19 mutasyon en az bir iddiayı kırdı · kontrol ✅

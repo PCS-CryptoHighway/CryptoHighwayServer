@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """GÜNLÜK SERİ P1X'İ — MUTASYON SINAVI (2026-12-03, kol S-seri)
 
-Soru: yeni nöbet ısırıyor mu?
+Soru: iki yeni nöbet ısırıyor mu?
   · tests/mission/seri-odulu-ilk-yurutme.test.ts
     (günün ilk zinciri olay sırasından bağımsız · gün başına BİR ödül · misafir 0 ·
      replay ödemez ve "+N" demez)
+  · tests/scripts/telafi-seri-odulu.test.ts
+    (telafi betiği: kuru koşu varsayılan · aday ölçütü · o günkü seri · idempotent)
 Her mutasyon bir kuralın BİR parçasını bozar ve en az bir iddiayı KIRMALIDIR.
 KONTROL (yalnız yorum değişir) YEŞİL kalmalıdır.
 
@@ -14,6 +16,11 @@ Kurallar → kıran mutasyonlar (her kural ≥2):
   R3 ertesi gün yeniden BİR kez; dünün sayacı bugünü kapatmaz (S4)    M6 · M7
   R4 misafir (rewardEligible=false) ödeme almaz (S5)                  M8 · M9
   R5 anahtar çifte ödemeyi keser; replay cevabı "0" der (S6)          M10 · M11
+  ── telafi betiği (scripts/telafi-seri-odulu.ts) ──
+  RT1 --uygula yoksa TEK satır yazılmaz (T1)                          T1 · T2
+  RT2 o gün uygun olmayana ödenmez (T2)                               T3 · T4
+  RT3 tutar O GÜNKÜ seriden; belirsizse ödenmez (T3)                  T5 · T6
+  RT4 ödenmiş gün ve telafi edilmiş gün yeniden ödenmez (T2 T5)       T7 · T8
 
 ⚠ DERLENMEYEN MUTASYON KANIT DEĞİLDİR: "Tests:" satırı yoksa, "0 total" ise ya da
 "Test suite failed to run" görülürse sonuç DERLENMEDİ yazılır, KIRMIZI sayılmaz.
@@ -39,6 +46,8 @@ KARNE = KOK / "tools/nobet/seri-odulu-mutasyon-karnesi.txt"
 
 SERVIS = "src/features/mission/mission.progress.service.ts"
 SUIT = "tests/mission/seri-odulu-ilk-yurutme.test.ts"
+TELAFI = "scripts/telafi-seri-odulu.ts"
+SUIT_T = "tests/scripts/telafi-seri-odulu.test.ts"
 
 ESKI_DOSYA = object()  # M3: dosyanın tamamı taban commit'teki hâline döner
 
@@ -82,43 +91,73 @@ def kos(suit: str) -> tuple[str, str, list[str]]:
     return ("KIRMIZI" if "failed" in satirlar[-1] else "YEŞİL"), satirlar[-1], dusen
 
 
-# (ad, hedef dosya, eski metin, yeni metin, bozulan kural)
+# (ad, hedef dosya, süit, eski metin, yeni metin, bozulan kural)
 MUTASYONLAR = [
     # ── R1 · REACTION önce gelse de günün ilk EXECUTE'u öder ────────────────
-    ("M1", SERVIS, KURAL,
+    ("M1", SERVIS, SUIT, KURAL,
      "const isFirstChainOfDay = type === 'EXECUTE' && !(lastActive && lastActive.getTime() === today.getTime());",
      "R1 eski kural: 'ilk zincir' lastActiveDate'ten okunur (REACTION günü kapatır)"),
-    ("M2", SERVIS, SAYAC, "const bugunZincirVardi = ayniGun;",
+    ("M2", SERVIS, SUIT, SAYAC, "const bugunZincirVardi = ayniGun;",
      "R1 sayaç sökülür: bugüne ait HERHANGİ bir kayıt (REACTION dahil) günü kapatır"),
-    ("M3", SERVIS, ESKI_DOSYA, None,
+    ("M3", SERVIS, SUIT, ESKI_DOSYA, None,
      "R1 eski kod (taban commit): dosyanın tamamı düzeltmeden önceki hâli"),
     # ── R2 · aynı gün ikinci EXECUTE "ilk" değildir ─────────────────────────
-    ("M4", SERVIS, KURAL, "const isFirstChainOfDay = type === 'EXECUTE';",
+    ("M4", SERVIS, SUIT, KURAL, "const isFirstChainOfDay = type === 'EXECUTE';",
      "R2 sayaç kapısı sökülür: her EXECUTE 'ilk' sayılır"),
-    ("M5", SERVIS, SAYAC, "const bugunZincirVardi = ayniGun && progress.dailyChainCount > 1;",
+    ("M5", SERVIS, SUIT, SAYAC, "const bugunZincirVardi = ayniGun && progress.dailyChainCount > 1;",
      "R2 eşik kayar: ikinci zincir de 'ilk' sayılır"),
     # ── R3 · ertesi gün yeniden BİR kez ─────────────────────────────────────
-    ("M6", SERVIS, SAYAC, "const bugunZincirVardi = progress.dailyChainCount > 0;",
+    ("M6", SERVIS, SUIT, SAYAC, "const bugunZincirVardi = progress.dailyChainCount > 0;",
      "R3 tarih sökülür: dünün sayacı bugünü kapatır"),
-    ("M7", SERVIS, ANAHTAR, "idempotencyKey: `streak-daily:${userId}`,",
+    ("M7", SERVIS, SUIT, ANAHTAR, "idempotencyKey: `streak-daily:${userId}`,",
      "R3 anahtar günü kaybeder: ömürde bir ödül"),
     # ── R4 · misafir ödeme almaz ─────────────────────────────────────────────
-    ("M8", SERVIS, ODEME_KAPISI, "if (isFirstChainOfDay) {",
+    ("M8", SERVIS, SUIT, ODEME_KAPISI, "if (isFirstChainOfDay) {",
      "R4 uygunluk kapısı sökülür: misafire de ödenir"),
-    ("M9", SERVIS, ODEME_KAPISI, "if (isFirstChainOfDay && !rewardEligible) {",
+    ("M9", SERVIS, SUIT, ODEME_KAPISI, "if (isFirstChainOfDay && !rewardEligible) {",
      "R4 uygunluk ters: misafire ödenir, bağlı hesaba ödenmez"),
     # ── R5 · anahtar çifte ödemeyi keser, replay "0" der ────────────────────
-    ("M10", SERVIS, REPLAY_SIFIR,
+    ("M10", SERVIS, SUIT, REPLAY_SIFIR,
      "logger.warn('streak.dailyReward.replayed', { userId, streak: newStreak });",
      "R5 replay sıfırlaması sökülür: ödenmeyen para '+N' diye söylenir"),
-    ("M11", SERVIS, ANAHTAR,
+    ("M11", SERVIS, SUIT, ANAHTAR,
      "idempotencyKey: `streak-daily-v2:${userId}:${today.toISOString().slice(0, 10)}`,",
      "R5 anahtar biçimi kayar: önceki ödeme tanınmaz, ikinci kez ödenir"),
+    # ── RT1 · telafi: --uygula yoksa yazmaz ──────────────────────────────────
+    ("T1", TELAFI, SUIT_T, "const uygula = argv.includes('--uygula');", "const uygula = true;",
+     "RT1 kuru koşu kapısı sökülür: her koşu yazar"),
+    ("T2", TELAFI, SUIT_T, "const uygula = argv.includes('--uygula');",
+     "const uygula = !argv.includes('--kuru');",
+     "RT1 kapı ters kurulur: yazmamak için bayrak gerekir"),
+    # ── RT2 · telafi: o gün uygun olmayana ödenmez ───────────────────────────
+    ("T3", TELAFI, SUIT_T, "const uygunluk = oGunUygunlugu(kullanicilar.get(z.userId), gun);",
+     "const uygunluk = null as AtlamaSebebi | null;",
+     "RT2 uygunluk süzgeci sökülür: misafir/bot/sonradan bağlanan da ödenir"),
+    ("T4", TELAFI, SUIT_T,
+     "if (kullanici.linkedAt && kullanici.linkedAt.getTime() >= gun.getTime() + GUN_MS) return 'o-gun-misafirdi';",
+     "",
+     "RT2 'o gün misafirdi' sökülür: bağlanmadan önceki günlere de ödenir"),
+    # ── RT3 · telafi: tutar o günkü seriden ──────────────────────────────────
+    ("T5", TELAFI, SUIT_T, "const seri = oGunkuSeri(ilerlemeler.get(z.userId), gun);",
+     "const seri = ilerlemeler.get(z.userId)?.currentStreak ?? null;",
+     "RT3 tutar BUGÜNKÜ seriden: geçmiş gün fazla ödenir"),
+    ("T6", TELAFI, SUIT_T, "return seri >= 1 ? seri : null;", "return Math.max(1, seri);",
+     "RT3 belirsiz tutar 1'e yuvarlanır: kırık serili güne uydurma ödeme"),
+    # ── RT4 · telafi: ödenmiş/telafi edilmiş gün yeniden ödenmez ─────────────
+    ("T7", TELAFI, SUIT_T, "if (mevcutAnahtarlar.has(asilAnahtar(z.userId, g))) { atla('odenmis'); continue; }",
+     "",
+     "RT4 asıl ödül kontrolü sökülür: zaten ödenmiş gün telafi edilir"),
+    ("T8", TELAFI, SUIT_T,
+     "export const telafiAnahtari = (userId: string, gun: string): string => `streak-daily-telafi:${userId}:${gun}`;",
+     "export const telafiAnahtari = (userId: string, gun: string): string => `streak-daily-telafi:${userId}`;",
+     "RT4 telafi anahtarı günü kaybeder: ikinci gün replay sayılır, ödenmez"),
 ]
 
 KONTROLLER = [
-    ("K1", SERVIS, "const DAY_MS = 86_400_000;",
+    ("K1", SERVIS, SUIT, "const DAY_MS = 86_400_000;",
      "const DAY_MS = 86_400_000; // kontrol: yalnız yorum"),
+    ("K2", TELAFI, SUIT_T, "const GUN_MS = 86_400_000;",
+     "const GUN_MS = 86_400_000; // kontrol: yalnız yorum"),
 ]
 
 
@@ -143,17 +182,17 @@ def uygula(hedef: str, eski, yeni) -> str:
 def main(secili: list[str]) -> int:
     karne: list[str] = [
         "GÜNLÜK SERİ P1X'İ — MUTASYON KARNESİ (2026-12-03, kol S-seri)",
-        f"Süit: {SUIT}",
+        f"Süitler: {SUIT} · {SUIT_T}",
         "",
     ]
     kirilan = toplam = 0
     kontrol_tamam = True
-    for ad, hedef, eski, yeni, kural in MUTASYONLAR:
+    for ad, hedef, suit, eski, yeni, kural in MUTASYONLAR:
         if secili and ad not in secili:
             continue
         asil = uygula(hedef, eski, yeni)
         try:
-            sonuc, satir, dusen = kos(SUIT)
+            sonuc, satir, dusen = kos(suit)
         finally:
             (KOK / hedef).write_text(asil, encoding="utf-8")
         toplam += 1
@@ -165,12 +204,12 @@ def main(secili: list[str]) -> int:
         for d in dusen:
             karne.append(f"      ✕ {d}")
             print(f"      ✕ {d}", flush=True)
-    for ad, hedef, eski, yeni in KONTROLLER:
+    for ad, hedef, suit, eski, yeni in KONTROLLER:
         if secili and ad not in secili:
             continue
         asil = uygula(hedef, eski, yeni)
         try:
-            sonuc, satir, _ = kos(SUIT)
+            sonuc, satir, _ = kos(suit)
         finally:
             (KOK / hedef).write_text(asil, encoding="utf-8")
         tamam = sonuc == "YEŞİL"
