@@ -27,6 +27,8 @@
  *  O2–O4        açılış doğrulaması `getActiveSeason`ten (/health status'e bakar, açılışı
  *               ayırt etmez); geciken açılışın karanlıkta geçen süresi ⚠ ile basılır,
  *               pencere değişmez (onarım #5).
+ *  A8           `ALLOW_WRITE=1` (S3 alışkanlığı) tek başına KURU koşar ve bunu iki
+ *               betik de sonucun üstünde SÖYLER (onarım #8).
  *
  * Mutasyon kanıtı: tools/nobet/sezon-4-mutasyon.sh
  * Koşum: npm run test:izole -- tests/season/sezon-4-hazirlik.test.ts
@@ -45,6 +47,7 @@ import { getEventCalendar } from '../../src/features/events/events.service';
 import { processSeasonRollover } from '../../src/jobs/season-rollover.job';
 import { SEASON_MAX_TIER, SEASON_XP_PER_TIER } from '../../src/features/season/season.config';
 import {
+  allowWriteUyarisi,
   argumanlariCoz,
   baslik,
   kademeEtiketi,
@@ -55,8 +58,9 @@ import {
   SEZON_4_KODU,
   SEZON_4_PREMIUM_ANAHTARI,
   VARSAYILAN_AD,
+  main as seedMain,
 } from '../../scripts/seed-season-4';
-import { sezon4Ac } from '../../scripts/open-season-4';
+import { main as acilisMain, sezon4Ac } from '../../scripts/open-season-4';
 import { resetDatabase } from '../utils/resetDatabase';
 
 type Kademe = { tier: number; track: string; deltaGold: number; itemsJson: unknown[]; label: string | null };
@@ -604,5 +608,37 @@ describe('O2–O4 · açılış doğrulaması — /health değil getActiveSeason
     const ac = await sezon4Ac({ uygula: true, simdi: new Date(SIMDI.getTime() + DAKIKA) });
     expect(ac.durum).toBe('ACILDI');
     expect(ac.satirlar.join('\n')).not.toContain('KARANLIKTA GEÇEN');
+  });
+});
+
+describe('A8 · ALLOW_WRITE=1 (S3 alışkanlığı) tek başına KURU koşar ve bunu SÖYLER (onarım #8)', () => {
+  const UYARI = 'ALLOW_WRITE=1 bu betikte YAZDIRMAZ';
+
+  it('saf kural: yalnız ALLOW_WRITE=1 verilip --uygula verilmediğinde uyarı', () => {
+    expect(allowWriteUyarisi({ ALLOW_WRITE: '1' }, false)).toContain('--uygula');
+    expect(allowWriteUyarisi({ ALLOW_WRITE: '1' }, true)).toBeNull();
+    expect(allowWriteUyarisi({}, false)).toBeNull();
+  });
+
+  it('iki betiğin main()i de uyarıyı basar ve hiçbir şey yazmaz', async () => {
+    const eski = process.env.ALLOW_WRITE;
+    const basilan: string[] = [];
+    const casus = jest.spyOn(console, 'log').mockImplementation((...a: unknown[]) => {
+      basilan.push(a.join(' '));
+    });
+    try {
+      process.env.ALLOW_WRITE = '1';
+      const sezonSayisi = await prisma.seasonDefinition.count();
+      expect(await seedMain([])).toBe(0); // KURU koşu → PLAN
+      expect(await prisma.seasonDefinition.count()).toBe(sezonSayisi);
+      expect(basilan.join('\n')).toContain(UYARI);
+      basilan.length = 0;
+      expect(await acilisMain([])).toBe(1); // season_4 yok → DURDU, yazım yok
+      expect(basilan.join('\n')).toContain(UYARI);
+    } finally {
+      casus.mockRestore();
+      if (eski === undefined) delete process.env.ALLOW_WRITE;
+      else process.env.ALLOW_WRITE = eski;
+    }
   });
 });

@@ -48,7 +48,7 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import prisma from '../src/core/config/db';
 import { gorunenSezonKodu } from '../src/features/season/season.service';
-import { premiumZinciri, SEZON_4_KODU } from './seed-season-4';
+import { allowWriteUyarisi, premiumZinciri, SEZON_4_KODU } from './seed-season-4';
 
 type Tx = Prisma.TransactionClient;
 
@@ -230,8 +230,11 @@ export async function main(argv: string[]): Promise<number> {
     console.error(`HATA: bilinmeyen argüman: ${bilinmeyen.join(' ')}`);
     return 2;
   }
-  const sonuc = await sezon4Ac({ uygula: argv.includes('--uygula'), simdi: new Date() });
+  const uygula = argv.includes('--uygula');
+  const sonuc = await sezon4Ac({ uygula, simdi: new Date() });
   for (const satir of sonuc.satirlar) console.log(satir);
+  const acilisUyarisi = allowWriteUyarisi(process.env, uygula);
+  if (acilisUyarisi) console.log(`\n${acilisUyarisi}`);
   console.log(`\nSONUÇ: ${sonuc.durum}`);
   return sonuc.durum === 'DURDU' ? 1 : 0;
 }

@@ -429,6 +429,17 @@ export async function sezon4Kur(s: Sezon4Secenek, db: PrismaClient = prisma): Pr
   }
 }
 
+/**
+ * S3 betikleri `ALLOW_WRITE=1` ile yazar, S4 betikleri `--uygula` ile (onarım S-sezon #8).
+ * Hata güvenli tarafa düşer — `ALLOW_WRITE=1` tek başına KURU koşar — ama runbook'u S3
+ * satırından okuyan operatör "yazdı" sanabilir. Betik bunu sonucun hemen üstünde KENDİSİ
+ * söyler. (Operatör çıktısı; oyuncu metni değil.)
+ */
+export function allowWriteUyarisi(env: NodeJS.ProcessEnv, uygula: boolean): string | null {
+  if (uygula || env.ALLOW_WRITE !== '1') return null;
+  return '⚠ ALLOW_WRITE=1 bu betikte YAZDIRMAZ (S3 kalıbıdır) — bu koşu KURU; yazmak için --uygula.';
+}
+
 export async function main(argv: string[]): Promise<number> {
   const secenek = argumanlariCoz(argv);
   if ('hata' in secenek) {
@@ -437,6 +448,8 @@ export async function main(argv: string[]): Promise<number> {
   }
   const sonuc = await sezon4Kur(secenek);
   for (const satir of sonuc.satirlar) console.log(satir);
+  const seedUyarisi = allowWriteUyarisi(process.env, secenek.uygula);
+  if (seedUyarisi) console.log(`\n${seedUyarisi}`);
   console.log(`\nSONUÇ: ${sonuc.durum}`);
   return sonuc.durum === 'DURDU' ? 1 : 0;
 }

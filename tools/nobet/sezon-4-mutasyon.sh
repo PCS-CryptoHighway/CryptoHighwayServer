@@ -263,6 +263,19 @@ ESKI='  if (!sezon.active && karanliktaGecenMs > KARANLIK_UYARI_MS) {'
 YENI='  if (karanliktaGecenMs > KARANLIK_UYARI_MS) {'
 kos "W2" "KIRMIZI" "açılmış (oyuncunun gördüğü) sezonda da 'karanlık' uyarısı basılır — gürültü sinyali boğar" "$OPEN"
 
+# ── ONARIM #8 (inceleme, düşük — yarısı): ALLOW_WRITE=1 tek başına kuru koşar ve SÖYLER ──
+ESKI="  if (uygula || env.ALLOW_WRITE !== '1') return null;"
+YENI="  if (uygula || env.ALLOW_WRITE !== '1' || env.ALLOW_WRITE === '1') return null;"
+kos "Y1" "KIRMIZI" "uyarı kuralı susarsa S3 alışkanlığıyla koşan operatör kuru koşuyu yazım sanır" "$SEED"
+
+ESKI='  if (seedUyarisi) console.log(`\n${seedUyarisi}`);'
+YENI=''
+kos "Y2" "KIRMIZI" "seed main() uyarıyı basmazsa kural var ama ekrana ulaşmaz" "$SEED"
+
+ESKI='  if (acilisUyarisi) console.log(`\n${acilisUyarisi}`);'
+YENI=''
+kos "Y3" "KIRMIZI" "açılış main() uyarıyı basmazsa (ikiz betik) kural yarım kalır" "$OPEN"
+
 geri_yukle
 trap - EXIT
 echo "─────────────────────────────────────────────────────────────────────" >> "$KARNE"
