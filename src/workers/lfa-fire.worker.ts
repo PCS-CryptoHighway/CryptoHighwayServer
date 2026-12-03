@@ -86,12 +86,13 @@ async function processFireTick(userId: string, nowMs: number) {
             await redisClient.sRem(FIRE_ACTIVE_SET, userId);
 
             // Stale combo/score okuma kabul — yalnız "söndü" sinyali için
-            const stale = await redisClient.hmGet(key, ['combo', 'score']);
+            const stale = await redisClient.hmGet(key, ['combo', 'score', 'omegatsu_end_ts']);
             redisClient.publish('lfa:decay_update', JSON.stringify({
                 userId,
                 combo: stale[0] ?? "0",
                 score: stale[1] ?? "0",
                 fireStacks: 0,
+                omegatsuEndTs: stale[2] ?? "0",
             })).catch(() => {});
         } catch {
             // Silent
@@ -147,6 +148,7 @@ async function processFireTick(userId: string, nowMs: number) {
                     combo: comboBN.toString(),
                     score: data.score ?? "0",
                     fireStacks: currentStacks,
+                    omegatsuEndTs: data.omegatsu_end_ts, // boss fazı bayrağı bundan türer (omegatsu-fazi.ts)
                 })).catch(() => {});
 
                 return; // Success

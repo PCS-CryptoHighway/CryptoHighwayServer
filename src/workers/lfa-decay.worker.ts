@@ -194,6 +194,9 @@ const processDecayFallback = async (userId: string, nowMs: number) => {
                     combo: combo.toString(),
                     score,
                     fireStacks,
+                    // Boss fazı bayrağı bundan türer (omegatsu-fazi.ts). Combo 0'a indiyse bu SON yayındır:
+                    // bayrak açık giderse sıradaki dokunuşa dek kapatacak kare gelmez.
+                    omegatsuEndTs: combo > 0n ? data.omegatsu_end_ts : "0",
                 })).catch(() => {});
 
                 return; // Success

@@ -11,6 +11,7 @@ import { NOTIFICATION_CHANNEL } from '../workers/notification-event.worker';
 import { handleLFAAction, resendPendingDrop } from '../features/lfa/lfa.socket';
 import { formatHugeNumber } from '../features/lfa/lfa.service';
 import { getLFAState, initLFAState } from '../features/lfa/lfa.redis';
+import { omegatsuFaziAcikMi } from '../features/lfa/omegatsu-fazi';
 import { ensureDailySync } from '../features/mission/mission.progress.service';
 import { dmKey, partiUyesiMi } from '../features/chat/chat.service';
 import { wsNabziKur } from './wsNabiz';
@@ -944,9 +945,10 @@ export async function initializeRedisSubscriptionsForWs(wss: WebSocketServer) {
     // Subscribe to LFA Decay updates — push combo drops to clients in real-time.
     // fireStacks worker payload'ında geliyor; eskiden hardcoded 0 idi → her tick
     // iOS rozeti sıfırlıyordu ("FireMaster calismiyor" bug'ı). Artık doğru değer.
+    // Boss fazı bayrağı da aynı yoldan: sabit `false` fazın ortasında "kapandı" diyordu.
     await subscriber.subscribe('lfa:decay_update', (msg: string) => {
       try {
-        const evt = JSON.parse(msg) as { userId: string; combo: string; score?: string; fireStacks?: number };
+        const evt = JSON.parse(msg) as { userId: string; combo: string; score?: string; fireStacks?: number; omegatsuEndTs?: string };
         if (!evt?.userId) return;
         const rawCombo = evt.combo;
         const rawScore = evt.score ?? "0";
@@ -957,7 +959,7 @@ export async function initializeRedisSubscriptionsForWs(wss: WebSocketServer) {
             displayCombo: rawCombo,
             rawScore,
             displayScore: formatHugeNumber(rawScore),
-            isOmegatsuActive: false,
+            isOmegatsuActive: omegatsuFaziAcikMi(evt.omegatsuEndTs, Date.now()),
             isOmegatsuTriggered: false,
             p1xEarned: "0",
             fireStacks: evt.fireStacks ?? 0,
@@ -1099,8 +1101,7 @@ async function pushCurrentLFAState(userId: string) {
     if (!state) return;
 
     const now = Date.now();
-    const omegatsuEndTs = parseInt(state.omegatsu_end_ts ?? "0", 10);
-    const isOmegatsuActive = omegatsuEndTs > 0 && now <= omegatsuEndTs;
+    const isOmegatsuActive = omegatsuFaziAcikMi(state.omegatsu_end_ts, now);
 
     // Fire expiry check — 100s geçtiyse stack'ler sönmüş
     let fireStacks = parseInt(state.fire_stacks ?? "0", 10);
