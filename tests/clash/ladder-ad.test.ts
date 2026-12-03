@@ -23,9 +23,30 @@
  *  ③ Geriye uyum: eski alanlar ve değerleri aynen, sıra (puan ↓) aynen,
  *     `user` ilişkisi yanıta SIZMAZ (anahtar kümesi tam çivili).
  *  ④ Hiçbir satırın adı kimliğin ilk 8 harfi değil.
+ *
+ * ═══ NEDEN BAYRAK KAPISI TAKLİT — ÖLÇÜLDÜ (2026-12-03) ════════════════════
+ *   İlk sürüm misafir bayrağını DB'de açıp `feature-flags:all` önbelleğini
+ *   siliyordu. O anahtar TEK Redis'te durur ve her izole test kutusu onu
+ *   paylaşır: mutasyon sınavı sırasında üç başka çalışma ağacından 9 jest
+ *   süreci aynı Redis'e yazıyordu. Bir koşuda başka bir kutunun "misafir
+ *   kapalı" seti araya girdi → `createGuestUser` 403 → `beforeAll` düştü →
+ *   7/7 kırmızı (L6 tek başına 1/7 — tasarlandığı gibi). Ters yön de vardı:
+ *   bu test o anahtara 60 sn "misafir AÇIK" yazıp başkalarının "kapalıyken
+ *   403" iddiasını bozabiliyordu.
+ *   ⇒ Yalnız BAYRAK KAPISI taklit edilir; yaratılışın kendisi (kod adı
+ *   üretimi, `name` yazılmaması, rol + MemoryCore) GERÇEK koşar. Ödül olayı
+ *   da taklit: paylaşılan kuyrukta artık iş bırakılmaz.
  */
+jest.mock('../../src/features/configuration/feature-flag.service', () => ({
+  ...jest.requireActual('../../src/features/configuration/feature-flag.service'),
+  evaluateFlagsForUser: jest.fn().mockResolvedValue({ GUEST_ENABLED: { enabled: true } }),
+}));
+jest.mock('../../src/features/reward/reward.queue', () => ({
+  ...jest.requireActual('../../src/features/reward/reward.queue'),
+  sendRewardEvent: jest.fn().mockResolvedValue(undefined),
+}));
+
 import prisma from '../../src/core/config/db';
-import redisClient from '../../src/core/config/redis';
 import { getClashLadder, gorunenAd } from '../../src/features/clash/clash.service';
 import { createGuestUser } from '../../src/features/user/guest.service';
 import { resetDatabase } from '../utils/resetDatabase';
@@ -51,23 +72,7 @@ async function kullanici(id: string, username: string, name: string | null) {
   });
 }
 
-async function misafirBayragiAc() {
-  await prisma.featureFlag.upsert({
-    where: { key: 'GUEST_ENABLED' },
-    update: { enabled: true, rolloutPercent: 100 },
-    create: { key: 'GUEST_ENABLED', description: 'test', enabled: true, rolloutPercent: 100 },
-  });
-  // Bayrak önbelleği (60 sn) bayat 'kapalı' setini taşımasın.
-  try {
-    await redisClient.del('feature-flags:all');
-  } catch {
-    /* önbellek yumuşak bağımlılık */
-  }
-}
-
 beforeAll(async () => {
-  if (!redisClient.isOpen) await redisClient.connect();
-  await redisClient.del('feature-flags:all');
   await resetDatabase();
   // Roller + izinler — misafir yaratılışı `assignRole('USER')`a muhtaç.
   await seed();
@@ -76,7 +81,7 @@ beforeAll(async () => {
   await kullanici(ADSIZ, 'ladder_plain', null);
   await kullanici(BOS, 'ladder_blank', '   ');
 
-  await misafirBayragiAc();
+  // Bayrak kapısı yukarıda taklit (paylaşılan Redis önbelleği yarışı); yaratılış GERÇEK.
   await createGuestUser({
     uid: MISAFIR_UID,
     provider: 'anonymous',
@@ -93,10 +98,6 @@ beforeAll(async () => {
     await prisma.clashRank.create({ data: { userId, points, wins, losses, draws, retreats } });
   }
 }, 120000);
-
-afterAll(async () => {
-  if (redisClient.isOpen) await redisClient.del('feature-flags:all').catch(() => undefined);
-});
 
 describe('H-clash-3 · sıralama satırı adı taşır', () => {
   it('🔴 ① adı olan → adı · adı olmayan → username · boş ad → username', async () => {
