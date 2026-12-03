@@ -74,6 +74,9 @@ aktifse +1, bugün zaten aktifse aynı, arada boşluk varsa 1'e döner + kırıl
 - LFA Omegatsu zinciri → `'EXECUTE'` (`src/features/lfa/lfa.socket.ts`) — günün ilk zincirinde
   günlük P1X: `src/features/mission/mission.progress.service.ts#computeDailyStreakP1xReward`
   (misafire ödenmez: `src/features/mission/mission.progress.service.ts#isDailyStreakRewardEligible`).
+  "Günün ilk zinciri" bugünün zincir sayacından okunur, olay SIRASINDAN bağımsız
+  (`src/features/mission/mission.progress.service.ts#bugunZincirVardi`, 2026-12-03): önce REACTION
+  gelse de günün ilk EXECUTE'u öder; gün başına tek ödeme, anahtar `streak-daily:<user>:<gün>`.
 - Elle pozisyon kapatma → `'REACTION'` (`src/features/leverage/activeMission/activeMission.service.ts`).
 - Daily Challenge ödülü → `'REACTION'` (`src/features/daily-challenge/daily-challenge.service.ts`).
 - **Sinyal uygulamak → `'REACTION'`** (2026-12-02 birleşme) — zincir sayacına ve günlük P1X'e dokunmaz.
@@ -119,6 +122,15 @@ tören onayı `src/features/mission/mission.progress.service.ts#ackStreakCeremon
    cevap DAILY_SEALED ("Your positions already follow it — day sealed."), seri sayılır; oysa pozisyon
    hedefte değil. 2026-12-03 V2'den beri bu basışta bildirim GİTMEZ; cevap ve seri davranışı
    DEĞİŞTİRİLMEDİ (ayrı kalem).
+9. **Günün ilk kaydı REACTION olunca günlük P1X ödenmiyordu** (sessiz kayıp). Eski kural "ilk zinciri"
+   `lastActiveDate`ten okuyordu; REACTION de onu bugüne çektiği için aynı günün ilk LFA zinciri ödülsüz
+   kalıyordu. 2026-12-02 birleşmesiyle (sinyal Uygula = REACTION) Activity'nin olağan akışı — önce
+   Uygula, sonra LFA — bunu her gün üretir hâle geldi. Düzeltme dalı `fix/seri-odulu-ilk-yurutme`
+   (kural §3'te; canlıya inişi şefin yayın yolunda). Canlı salt-okur ölçüm (2026-12-03T04:31Z, eski kural
+   canlıyken; `tools/prod-yaz/seri-odulu-kayip-oku.js`): 2026-12-02'den beri **1 oyuncu-gün** ödenmedi,
+   ~1.000 P1X (o gün sinyal pozisyonu ilk zincirden 14 dk ÖNCE açılmış); 2026-08-22 → 12-01 arası uygun
+   kayıp 0. Telafi betiği `scripts/telafi-seri-odulu.ts` kuru koşu varsayılan; ödeme prod yazımıdır →
+   Reader'ın evet'iyle.
 
 ## 5 · KAYNAK HARİTASI (bu kartın dayandıkları)
 
