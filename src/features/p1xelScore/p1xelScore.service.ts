@@ -144,8 +144,9 @@ export const calculateCurrentNetWorth = async (
   // - Inventory Value: sahip olunan item'lar (adet × son fiyat)
   // - Position Value: açık pozisyonlar, kapanışta iade edilecek tutar (`acikPozisyonDegeri`)
   //
-  // Item alımı fonu Balance'tan Inventory'ye, pozisyon açma/büyütme Balance'tan
-  // pozisyon teminatına taşır ⇒ net servet sabit kalır (fiyat oynayana dek).
+  // Pozisyon açma/büyütme fonu Balance'tan pozisyon teminatına taşır ⇒ net servet
+  // sabit kalır (fiyat oynayana dek). Item alımında servet ancak item'ın P1X
+  // paritesinin son fiyatı alış fiyatına eşitse sabit kalır (paritesi yoksa item 0 sayılır).
   const acikPozisyonlar = acikPozisyonlarPnlIle ?? (await acikPozisyonlariOku(userId));
   const positionValue = acikPozisyonDegeri(acikPozisyonlar);
 
