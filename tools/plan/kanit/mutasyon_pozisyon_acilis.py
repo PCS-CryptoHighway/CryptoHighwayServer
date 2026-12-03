@@ -15,6 +15,8 @@ AÇILIŞ CEVABINDAKİ POZİSYON (TH-4 b) — mutasyon koşusu (2026-12-03)
   M8  · FILLED kapısı sökülür                         → P5 PENDING
   M9  · sessiz düşüş yerine fırlatır                  → P4
   M10 · sinyal (MISSION) filtresi sökülür             → P5 sinyal
+  M11 · `orderId` süzgeci sökülür                     → P6
+  M12 · `orderId` yerine "en yeni açık pozisyon"      → P6 (yalnız sıradan bağımsız sonda yakalar)
   KONTROL · yalnız yorum değişir                      → yeşil
 
 Hüküm `✕` satırlarından okunur: her mutasyonun BEKLENEN testleri kırmızı
@@ -24,6 +26,10 @@ DERLENMEDİ/KÖR — kanıt değildir. Yedek DİSKTE (`.mutasyon-pozisyon-acilis
 kirliyse BAŞLAMAZ. Koşu İZOLE DB'de (`scripts/test-izole.sh`); `.env.test` bu
 ağaçta yoksa ANA deponun betiği `--rootDir <bu ağaç>` ile koşar — `.env*`
 hiçbir yere kopyalanmaz.
+
+Bir mutasyon BİRDEN ÇOK düzenleme taşıyabilir (sırayla uygulanır; her çıpa o
+anki metinde TEKİL olmak zorundadır). `--yalniz M11,M12` yalnız M0 + seçilen
+mutasyonları koşar (ara doğrulama); depodaki karne TAM koşunun çıktısıdır.
 """
 import hashlib
 import re
@@ -46,44 +52,59 @@ SHORT = "Short (ATTACK)"
 P2 = "data − position"
 P3 = "LIMIT (PENDING)"
 P4 = "canlı PnL katmanı patlar"
+P6 = "ikinci cevap BU emrin pozisyonunu taşır"
 
+# (ad, dosya, [(eski, yeni), ...], beklenen kırmızı testler)
 MUTASYONLAR = [
     ("M1 temizleyici atlanır", HELPER,
-     "    return sanitizeMission(canli);",
-     "    return { ...canli } as Record<string, unknown>;",
+     [("    return sanitizeMission(canli);",
+       "    return { ...canli } as Record<string, unknown>;")],
      [LONG, SHORT, "OPEN + kendi + MARKETPLACE"]),
     ("M2 canlı PnL katmanı atlanır", HELPER,
-     "    const [canli] = await getActiveMissionsWithPnl([satir]);",
-     "    const [canli] = [satir];",
+     [("    const [canli] = await getActiveMissionsWithPnl([satir]);",
+       "    const [canli] = [satir];")],
      [LONG, SHORT, P4]),
     ("M3 controller pozisyonu eklemez", CTRL,
-     CEVAP, "    res.status(201).json({ data });",
+     [(CEVAP, "    res.status(201).json({ data });")],
      [LONG, SHORT, P2]),
     ("M4 alan yokken null yazılır", CTRL,
-     CEVAP, "    res.status(201).json({ data: { ...data, position: position ?? null } });",
+     [(CEVAP, "    res.status(201).json({ data: { ...data, position: position ?? null } });")],
      [P3, P4]),
     ("M5 pozisyon emrin alanlarını ezer", CTRL,
-     CEVAP, "    res.status(201).json({ data: position ? { ...data, ...position, position } : data });",
+     [(CEVAP, "    res.status(201).json({ data: position ? { ...data, ...position, position } : data });")],
      [LONG, P2]),
     ("M6 OPEN filtresi sökülür", HELPER,
-     "        status: ActiveMissionStatus.OPEN,\n", "",
+     [("        status: ActiveMissionStatus.OPEN,\n", "")],
      ["kapanmış satır"]),
     ("M7 sahiplik filtresi sökülür", HELPER,
-     "        orderId: order.id,\n        userId,\n", "        orderId: order.id,\n",
+     [("        orderId: order.id,\n        userId,\n", "        orderId: order.id,\n")],
      ["başkasının satırı"]),
     ("M8 FILLED kapısı sökülür", HELPER,
-     "  if (order.status !== DeploymentStatus.FILLED) return undefined;\n", "",
+     [("  if (order.status !== DeploymentStatus.FILLED) return undefined;\n", "")],
      ["dolmamış emir (PENDING)"]),
     ("M9 sessiz düşüş yerine fırlatır", HELPER,
-     "{ orderId: order.id, error });\n    return undefined;",
-     "{ orderId: order.id, error });\n    throw error;",
+     [("{ orderId: order.id, error });\n    return undefined;",
+       "{ orderId: order.id, error });\n    throw error;")],
      [P4]),
     ("M10 sinyal filtresi sökülür", HELPER,
-     "        source: { not: DeploymentSource.MISSION },\n", "",
+     [("        source: { not: DeploymentSource.MISSION },\n", "")],
      ["sinyal (MISSION) satırı"]),
+    # Onarım (2026-12-03): şüpheci inceleme `orderId` satırını sildi ve süit
+    # 10/10 YEŞİL kaldı — her fikstür oyuncusunun tek pozisyonu vardı.
+    ("M11 orderId süzgeci sökülür", HELPER,
+     [("        orderId: order.id,\n", "")],
+     [P6]),
+    # "Az önce açılan = en yeni açık pozisyon" — makul görünen ama yanlış
+    # uygulama: ikinci cevapta DOĞRU satırı verir, yalnız sıradan bağımsız
+    # sonda (ilk emir ayrıca sorulur) onu yakalar.
+    ("M12 orderId yerine en yeni açık pozisyon", HELPER,
+     [("        orderId: order.id,\n        userId,\n", "        userId,\n"),
+      ("      },\n    });\n    if (!satir) return undefined;\n",
+       "      },\n      orderBy: { openedAt: 'desc' },\n    });\n    if (!satir) return undefined;\n")],
+     [P6]),
     ("KONTROL yalnız yorum değişir", HELPER,
-     "  // Dolmamış emrin pozisyonu yoktur — DB'ye hiç gidilmez.",
-     "  // Dolmamış emrin pozisyonu yoktur — DB'ye hiç gidilmez. (kontrol)",
+     [("  // Dolmamış emrin pozisyonu yoktur — DB'ye hiç gidilmez.",
+       "  // Dolmamış emrin pozisyonu yoktur — DB'ye hiç gidilmez. (kontrol)")],
      []),
 ]
 
@@ -126,6 +147,24 @@ def kos():
     return p.returncode, (int(m.group(1) or 0), int(m.group(2) or 0), int(m.group(3))), kirmizi, ""
 
 
+def uygula(metin: str, degisiklikler, ad: str) -> str:
+    for eski, yeni in degisiklikler:
+        n = metin.count(eski)
+        assert n == 1, f"çıpa tekil değil ({n}): {ad} · {eski[:60]!r}"
+        metin = metin.replace(eski, yeni, 1)
+    return metin
+
+
+def secim():
+    """`--yalniz M11,M12` → {"M11", "M12"}; yoksa None (tam koşu)."""
+    if "--yalniz" not in sys.argv:
+        return None
+    i = sys.argv.index("--yalniz")
+    if i + 1 >= len(sys.argv):
+        sys.exit("kullanım: --yalniz M11,M12")
+    return {k.strip() for k in sys.argv[i + 1].split(",") if k.strip()}
+
+
 def main() -> int:
     kirli = subprocess.run(
         ["git", "-C", str(KOK), "status", "--porcelain", "--", *[str(d) for d in DOSYALAR], TEST],
@@ -134,6 +173,12 @@ def main() -> int:
     if kirli:
         print("🔴 hedef dosyalar kirli — mutasyon koşusu başlamaz:\n" + kirli)
         return 1
+    secilen = secim()
+    koslacak = [m for m in MUTASYONLAR if secilen is None or m[0].split()[0] in secilen]
+    if secilen is not None:
+        bilinmeyen = secilen - {m[0].split()[0] for m in MUTASYONLAR}
+        if bilinmeyen:
+            sys.exit(f"🔴 bilinmeyen mutasyon: {sorted(bilinmeyen)}")
     for d in DOSYALAR:
         shutil.copyfile(d, yedek(d))
     ilk = {d: sha(d) for d in DOSYALAR}
@@ -144,10 +189,9 @@ def main() -> int:
         if t == 0 or f:
             print("🔴 M0 yeşil değil ya da 0 test\n" + ham)
             return 1
-        for ad, dosya, eski, yeni, beklenen in MUTASYONLAR:
+        for ad, dosya, degisiklikler, beklenen in koslacak:
             s = dosya.read_text(encoding="utf-8")
-            assert s.count(eski) == 1, f"çıpa tekil değil ({s.count(eski)}): {ad}"
-            dosya.write_text(s.replace(eski, yeni, 1), encoding="utf-8")
+            dosya.write_text(uygula(s, degisiklikler, ad), encoding="utf-8")
             try:
                 rc, (f, ps, t), kir, ham = kos()
             finally:
@@ -172,7 +216,12 @@ def main() -> int:
         geri()
     son = {d: sha(d) for d in DOSYALAR}
     print("SHA geri dönüş:", "AYNI ✓" if son == ilk else "FARKLI ✗")
-    print("SONUÇ:", "10/10 MUTASYON BEKLENEN YERDE KIRMIZI · KONTROL YEŞİL" if not sorun else f"SORUN: {sorun}")
+    n = sum(1 for m in koslacak if m[3])
+    kontrol = any(not m[3] for m in koslacak)
+    ozet = f"{n}/{n} MUTASYON BEKLENEN YERDE KIRMIZI" + (" · KONTROL YEŞİL" if kontrol else "")
+    if secilen is not None:
+        ozet = "KISMİ KOŞU (" + ",".join(sorted(secilen)) + ") · " + ozet
+    print("SONUÇ:", ozet if not sorun else f"SORUN: {sorun}")
     return 0 if not sorun and son == ilk else 1
 
 

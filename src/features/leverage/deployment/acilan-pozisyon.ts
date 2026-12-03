@@ -29,6 +29,14 @@
  * ek alanı yüzünden başarılı bir emri 500'e çevirmek, oyuncuya "açılmadı"
  * deyip pozisyonu arkada açık bırakmak olurdu — yeni bir yalan.
  *
+ * ═══ HANGİ SATIR ═══════════════════════════════════════════════════════════
+ * Elle ticarette aynı anda birden çok açık pozisyon MEŞRUDUR (kademeli giriş —
+ * `tests/mission/tek-acik-pozisyon.test.ts`). Bu yüzden satır "oyuncunun açık
+ * pozisyonu" ya da "en yeni açık pozisyon" diye DEĞİL, yalnız `orderId` ile —
+ * BU emrin açtığı satır olarak — bulunur. Aksi hâlde ikinci emrin cevabı ESKİ
+ * satırı taşır; iOS onu `id` ile listeye işlerken yeni satır görünmez —
+ * sessiz bir başarı taklidi (nöbet P6).
+ *
  * Para/teminat hesabına DOKUNMAZ: yalnız OKUR (tek satır + fiyat künyesi).
  */
 import { ActiveMissionStatus, DeploymentSource, DeploymentStatus } from '@prisma/client';

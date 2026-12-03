@@ -20,6 +20,11 @@
  *   P5  `acilanPozisyonSatiri` yalnız listede GÖRÜNECEK satırı döner:
  *       kapanmış · başkasının · sinyal satırı dönmez; dolmamış emirde DB'ye
  *       hiç gidilmez.
+ *   P6  Satır BU emrin satırıdır (`orderId`). Aynı oyuncunun iki açık
+ *       pozisyonu varken (kademeli giriş meşru) ikinci cevap ikinci emrin
+ *       satırını taşır, eskisini değil. P1'in tek satırlı fikstürü bunu
+ *       ısıramaz (onarım 2026-12-03: `orderId` süzgeci sökülünce 10/10 yeşil
+ *       kalıyordu). Sıradan bağımsız sonda: iki emir ayrı ayrı sorulur.
  *
  * Kapsam itirafı: iOS'un satırı gerçekten listeye eklediği BU depoda ölçülmez
  * (istemci işi, TH-4 a); burası yalnız sözleşmeyi çiviler.
@@ -417,5 +422,54 @@ describe('P5 — acilanPozisyonSatiri yalnız listede GÖRÜNECEK satırı döne
     } finally {
       oku.mockRestore();
     }
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+describe('P6 — iki açık pozisyonlu oyuncu: satır BU emrin satırıdır', () => {
+  it('iki açık pozisyon: ikinci cevap BU emrin pozisyonunu taşır (eskisini değil)', async () => {
+    // Elle ticarette kademeli giriş meşrudur (tek-acik-pozisyon nöbeti):
+    // aynı oyuncu aynı sembolde ikinci MARKET emrini açar.
+    const u = await mkOyuncu('kademe');
+
+    const ilk = await ac(u, { side: 'REINFORCE', type: 'MARKET' });
+    expect(ilk.statusKodu).toBe(201);
+    expect(ilk.govde.data.position.orderId).toBe(ilk.govde.data.id);
+
+    const ikinci = await ac(u, { side: 'REINFORCE', type: 'MARKET' });
+    expect(ikinci.next).not.toHaveBeenCalled();
+    expect(ikinci.statusKodu).toBe(201);
+    expect(ikinci.govde.data.status).toBe('FILLED');
+    // vakum: oyuncunun gerçekten İKİ açık pozisyonu var (tek satırlı fikstür
+    // bu kuralı ısıramaz — P1'in `orderId` satırı orada her durumda geçer).
+    expect(await prisma.activeMission.count({ where: { userId: u, status: 'OPEN' } })).toBe(2);
+
+    // Ana kural: ikinci cevabın satırı İKİNCİ emrin satırı.
+    expect(ikinci.govde.data.position.orderId).toBe(ikinci.govde.data.id);
+    expect(ikinci.govde.data.position.id).not.toBe(ilk.govde.data.position.id);
+    // …ve o an listenin AYNI kimlikli satırıyla birebir aynı.
+    const liste = await pozisyonListesi(u);
+    expect(liste.govde.data).toHaveLength(2);
+    const listedeki = liste.govde.data.find(
+      (p: { id: string }) => p.id === ikinci.govde.data.position.id,
+    );
+    expect(listedeki).toBeDefined();
+    expect(ikinci.govde.data.position).toEqual(listedeki);
+
+    // SIRADAN BAĞIMSIZ SONDA — yukarıdaki iddia, `orderId` süzgeci sökülünce
+    // veritabanının satırı HANGİ sırayla verdiğine bağlı kalır (yeni satırı
+    // önce verirse mutasyon yeşil kalır; "en yeni açık pozisyon" uygulaması
+    // da ikinci cevapta doğru görünür). Her iki emri ayrı ayrı sormak sırayı
+    // devreden çıkarır: süzgeçsiz sorgu iki soruya AYNI satırı verir ⇒ biri
+    // mutlaka yanlış satırla döner.
+    const satirIlk = await acilanPozisyonSatiri({ id: ilk.govde.data.id, status: 'FILLED' }, u);
+    const satirIkinci = await acilanPozisyonSatiri(
+      { id: ikinci.govde.data.id, status: 'FILLED' },
+      u,
+    );
+    expect(satirIlk?.id).toBe(ilk.govde.data.position.id);
+    expect(satirIlk?.orderId).toBe(ilk.govde.data.id);
+    expect(satirIkinci?.id).toBe(ikinci.govde.data.position.id);
+    expect(satirIkinci?.orderId).toBe(ikinci.govde.data.id);
   });
 });
