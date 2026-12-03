@@ -15,6 +15,9 @@
  *     kind STREAK_DAILY_REWARD · source SYSTEM · havuz MAIN.
  *  T5 İkinci koşu para oynatmaz: plan "telafi-edilmis" der; bayat plan bile
  *     anahtarda replay olur.
+ *  T6 Pencerenin ALT SINIRI 2026-08-22: `streak-daily:` anahtarı 2026-08-21'de
+ *     doğdu; daha eski gün "ödenmemiş" görünür ama ödenmişti → reddedilir
+ *     (onarım 2026-12-03).
  */
 import { Prisma } from '@prisma/client';
 import prisma from '../../src/core/config/db';
@@ -255,5 +258,15 @@ describe('seri ödülü telafisi', () => {
 
     expect(await mutasyonSayisi()).toBe(onceM);
     expect(await bakiyeler()).toEqual(onceB);
+  }, 30000);
+
+  it('🔴 T6 ALT SINIR: --bas 2026-08-22\'den önce olamaz (anahtar yoktu → "ödenmemiş" yalan olur)', async () => {
+    await expect(calistir(['--bas', '2026-08-21', '--bit', '2026-08-23'])).rejects.toThrow(/2026-08-22/);
+    // Kapı planın kendisinde: betiği atlayıp plan çıkaran da geçemez.
+    await expect(
+      telafiPlaniCikar({ bas: new Date('2026-08-01T00:00:00.000Z'), bit: new Date('2026-08-23T00:00:00.000Z') }),
+    ).rejects.toThrow(/2026-08-22/);
+    const r = await calistir(['--bas', '2026-08-22', '--bit', '2026-08-23']);
+    expect([r.uygulandi, r.plan.bas, r.plan.bit]).toEqual([false, '2026-08-22', '2026-08-23']);
   }, 30000);
 });

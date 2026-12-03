@@ -31,6 +31,7 @@ Kurallar → kıran mutasyonlar (her kural ≥2):
   RT8 kural tek ödül predikatına bağlı (Z3) + eksik alan bağırır (Z1)  U1 · U4 · U2 · U3
   RT9 dosya okuyan iki nöbet DALI sınar (yol __dirname'den; --rootDir
       altında process.cwd() ANA depodur)                              SF1 · SF2 · SK1 · SK2
+  RT10 telafi penceresi 2026-08-22'den önce başlayamaz (T6)              T14 · T15
   KÖR KANITI (beklenen YEŞİL): nöbet process.cwd()'ye geri döndürülünce
       aynı mutasyonu GÖRMEZ — onarımın neyi kapattığının ölçüsü        KR1 · KR2
 
@@ -215,6 +216,12 @@ MUTASYONLAR = [
     ("U3", KURAL_DOSYA, SUIT_K,
      "  alanVar(kullanici, ['id', 'isBot', 'isGuest', 'linkedAt', 'isVerified'], 'seriGunuUygunlugu');\n", "",
      "RT8 kullanıcının alan denetimi sökülür: eksik isBot sessiz geçer"),
+    # ── RT10 · telafi penceresi alt sınırı ───────────────────────────────────
+    ("T14", TELAFI, SUIT_T, "if (bas.getTime() < Date.parse(`${ALT_SINIR}T00:00:00.000Z`)) {",
+     "if (bas.getTime() < Date.parse('2000-01-01T00:00:00.000Z')) {",
+     "RT10 alt sınır sökülür: anahtarsız eski günler 'ödenmemiş' sayılıp ödenir"),
+    ("T15", TELAFI, SUIT_T, "export const ALT_SINIR = '2026-08-22';", "export const ALT_SINIR = '2026-08-21';",
+     "RT10 alt sınır bir gün kayar: anahtarın doğduğu YARIM gün açılır"),
     # ── RT9 · dosya okuyan nöbetler DALI sınar ───────────────────────────────
     ("SF1", SERVIS, SUIT_F,
      "logger.warn('streak.dailyReward.memoryCoreMissing', { userId });\n                dailyP1xReward = '0';",

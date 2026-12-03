@@ -32,7 +32,8 @@
  *   npx tsx scripts/telafi-seri-odulu.ts                      → sayar/basar, YAZMAZ
  *   npx tsx scripts/telafi-seri-odulu.ts --uygula             → yazar
  *   --bas 2026-12-02 --bit 2026-12-04                          (UTC gün; bit HARİÇ;
- *                                                               varsayılan bas 2026-12-02, bit yarın)
+ *                                                               varsayılan bas 2026-12-02, bit yarın;
+ *                                                               bas ≥ ALT_SINIR 2026-08-22)
  * Kimlik basılmaz; satırlar kısaltılmış kimlik (8 hane) + gün + seri + tutar.
  */
 import { Prisma } from '@prisma/client';
@@ -47,6 +48,29 @@ import {
 
 const GUN_MS = 86_400_000;
 export const VARSAYILAN_BAS = '2026-12-02';
+
+/**
+ * PENCERENİN ALT SINIRI (2026-12-03 onarımı). `streak-daily:` anahtarı 20018d7 ile doğdu
+ * (2026-08-21) — o güne dek ödül fasadsız ve ANAHTARSIZ yazılıyordu. Daha eski zincirli
+ * bir gün "ödenmemiş" GÖRÜNÜR ama ödenmişti; seri kırılmadıysa tutar da hesaplanır →
+ * FAZLA ödeme. İlk tam gün 2026-08-22 (anahtarın doğduğu gün yarım). Ölçüm tutarlı:
+ * 08-22 → 12-01 arası 30 ödenmiş, 0 ödenmemiş-uygun (rapor §4) — anahtar o günlerde
+ * canlıydı. Salt-okur sayımın BAGLAM_BAS'ı da bu gündür.
+ */
+export const ALT_SINIR = '2026-08-22';
+
+/** Pencere kapısı — her plan buradan geçer; geçmezse tek satır okunmaz. */
+export function pencereyiDogrula(bas: Date, bit: Date): void {
+  if (Number.isNaN(bas.getTime()) || Number.isNaN(bit.getTime()) || bas >= bit) {
+    throw new Error('--bas / --bit geçersiz (YYYY-MM-DD, bas < bit)');
+  }
+  if (bas.getTime() < Date.parse(`${ALT_SINIR}T00:00:00.000Z`)) {
+    throw new Error(
+      `--bas ${ALT_SINIR} gününden önce olamaz: streak-daily anahtarı 2026-08-21'de doğdu, ` +
+        'öncesinde "ödenmemiş" görünen gün ödenmişti',
+    );
+  }
+}
 
 export type AtlamaSebebi = SeriGunuSebebi | 'odenmis' | 'telafi-edilmis' | 'memorycore-yok' | 'tutar-belirsiz';
 
@@ -100,6 +124,7 @@ async function dilimle<T, R>(liste: T[], boy: number, is: (dilim: T[]) => Promis
 export async function telafiPlaniCikar(opts: { bas: Date; bit: Date }): Promise<TelafiPlani> {
   const bas = utcGece(opts.bas);
   const bit = utcGece(opts.bit);
+  pencereyiDogrula(bas, bit);
   const veri = await prisma.$transaction(
     async tx => {
       await tx.$executeRawUnsafe('SET TRANSACTION READ ONLY');
@@ -213,11 +238,7 @@ export async function calistir(argv: string[]): Promise<{ plan: TelafiPlani; uyg
   const yarin = new Date(utcGece(new Date()).getTime() + GUN_MS);
   const bas = new Date(`${bayrakDegeri(argv, '--bas') ?? VARSAYILAN_BAS}T00:00:00.000Z`);
   const bit = new Date(`${bayrakDegeri(argv, '--bit') ?? gunMetni(yarin)}T00:00:00.000Z`);
-  if (Number.isNaN(bas.getTime()) || Number.isNaN(bit.getTime()) || bas >= bit) {
-    throw new Error('--bas / --bit geçersiz (YYYY-MM-DD, bas < bit)');
-  }
-
-  const plan = await telafiPlaniCikar({ bas, bit });
+  const plan = await telafiPlaniCikar({ bas, bit }); // pencere kapısı içeride
   const sebepler: Record<string, number> = {};
   for (const a of plan.atlananlar) sebepler[a.sebep] = (sebepler[a.sebep] ?? 0) + 1;
   console.log(
